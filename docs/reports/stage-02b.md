@@ -21,6 +21,7 @@ Date: 2026-12-10
 - **FILE menu project list**: scans `app_local_data_dir/projects/*.lyrx`, shows project names with the modified date, newest first, and opens one on click.
 - **Project switcher on the chip**: the project chip has its own dropdown in the same style, with a `PROJECTS` list and `Open project…`; it no longer opens the FILE menu. FILE and the chip highlight independently.
 - **Focus styling**: topbar menu buttons and the project chip have no focus outline, so no white or green halo after a click.
+- **Menu strip polish**: the strip sits above the drag region, so hover works; pressed and open states both use the light highlight, with no dark press flash.
 - Media cache constants: proxies, thumbs, autosave.
 
 ## Still to do before Stage 2 closes

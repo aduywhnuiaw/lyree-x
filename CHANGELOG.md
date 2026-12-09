@@ -24,6 +24,7 @@ The format follows Keep a Changelog and Semantic Versioning.
 - **FILE** menu in the topbar: Open, Save, Save As and a newest-first list of local projects by name.
 - Project chip gets its own project-switcher dropdown in the same style; it no longer opens FILE.
 - No focus outline on topbar menu buttons or the project chip.
+- Menu strip layered above the titlebar drag region: hover works, and the pressed state stays light instead of flashing dark.
 
 ### Stage 2A — chassis and media import
 

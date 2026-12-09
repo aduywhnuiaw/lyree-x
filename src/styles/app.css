@@ -151,6 +151,7 @@ button:disabled {
 }
 
 .topbar > .brand,
+.topbar > .app-menu,
 .topbar > .project-chip-wrap,
 .topbar > .top-actions,
 .topbar > .window-controls {
@@ -230,7 +231,8 @@ button:disabled {
 }
 
 .app-menu-item:active {
-  background: var(--panel-soft);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
 }
 
 .app-menu-item.active {
