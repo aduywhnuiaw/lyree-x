@@ -19,6 +19,32 @@ export function nearestBeat(time: number, bpm: number, offset = 0): number {
   return Math.round((time - offset) / beatDuration(bpm));
 }
 
+export function parseTimecode(value: string): number | null {
+  const trimmed = value.trim().replace(",", ".");
+  if (!trimmed) {
+    return null;
+  }
+
+  const parts = trimmed.split(":");
+  if (parts.length > 3) {
+    return null;
+  }
+
+  const numeric = parts.map((part) => Number(part));
+  if (numeric.some((part) => !Number.isFinite(part))) {
+    return null;
+  }
+
+  if (parts.length === 1) {
+    return numeric[0];
+  }
+
+  const seconds = numeric[numeric.length - 1];
+  const minutes = numeric[numeric.length - 2];
+  const hours = numeric.length === 3 ? numeric[0] : 0;
+  return hours * 3600 + minutes * 60 + seconds;
+}
+
 export function formatTimecode(seconds: number, includeMs = true): string {
   if (!Number.isFinite(seconds) || seconds < 0) {
     return "00:00.000";

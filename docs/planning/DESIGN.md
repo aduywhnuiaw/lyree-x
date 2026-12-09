@@ -74,19 +74,20 @@ Layout at 1440+:
 - Inspector 320 px.
 - Timeline 40% of height, resizable.
 
-Layout at 1280×800:
+Minimum window: **1440×900**.
 
-- Context panel collapses into the rail; inspector becomes a drawer; timeline remains whole.
-- Minimum supported window: 1280×800. Below that, show a clear warning, do not silently break.
+- The context panel and inspector never collapse or disappear. The app enforces the minimum width.
+- Height stays flexible down to 800 px; only width is constrained.
+- This was corrected after a Stage 1 width-compression bug: shrinking the window used to hide the Generate/settings panel. That is not allowed.
 
 ## Component style
 
-- Primary button: lime fill, black text. Secondary: graphite fill, border. Ghost: transparent. Danger: red text/border.
-- Tabs: underline with lime. Segmented controls for modes.
+- Primary button: signal fill, dark text. Secondary: steel/graphite, border. Ghost: transparent. Danger: red text/border.
+- Tabs: underline with signal. Segmented controls for modes.
 - Sliders: 2 px track, 12 px thumb; drag-number fields in mono.
 - Preset cards: filmstrip thumbnail, 1 px border, duration badge; no auto-play, no gradient placeholders.
 - Timeline clips: filmstrip, name, trim handles on hover; text clips show word blocks.
-- Beat grid: thin lines; bar lines brighter; playhead lime.
+- Beat grid: thin lines; bar lines brighter; playhead signal.
 - Icons: Lucide, 1.5 px stroke; no emoji as icons.
 - Five states everywhere: default, hover, focus, active, disabled.
 
@@ -101,7 +102,7 @@ At rest, before any input:
 - The Generate panel shows seed, intensity and the generated state.
 - The Text inspector shows the current line.
 
-Wide frame: timeline takes the width; inspector 320 px; preview 16:9. Narrow 1280: context panel collapses, inspector drawer, timeline stays whole. If no project exists, the same screen appears with a `Demo` badge and `New Project` action; not an empty canvas.
+At the minimum 1440-wide frame all panels stay visible: rail 64, context 280, preview flexible, inspector 320, timeline full width. No panel hides. If no project exists, the same screen appears with a `Demo` badge and `New Project` action; not an empty canvas.
 
 Demo media must be generated placeholder footage or user-provided material. Do not use the reference photo.
 
@@ -164,6 +165,57 @@ Mono timecodes, hairline rules, lime LED active states, filmstrip textures, tick
 - Purple in the interface chrome.
 - Neon glows around active controls.
 
+## Feedback after Stage 0
+
+The acid-lime palette was rejected as too harsh. The muted replacement is accepted as an interim, but the owner says it now reads too gray. The next direction is **strict metallic graphite**: not bright, not washed out — a dense mid-contrast instrument with steel edges, readable type and one restrained signal.
+
+Stage 1 must add hierarchy without returning to acid or neon:
+
+- two or three neutral elevations with clearer separation (base, panel, raised, well);
+- more typographic contrast: display/brand, UI body, mono timecodes;
+- restrained chartreuse only on action, playhead, selection and progress;
+- desaturated content violet only inside the preview/presets;
+- readable secondary text, no 8–9 px body labels;
+- depth from hairlines, inset wells and soft popover shadows — not glow;
+- validate at the 1440×900 minimum and a wider 1600/1920 frame with the owner before feature work.
+
+### Stage 1 direction — strict metallic graphite
+
+**Reference logic:** FL Studio's spatial hierarchy — menu/toolbar, browser, playlist with track headers, compact controls — without its toolbar clutter. Do not copy FL Studio colors. Do not copy its density. Take the structure, remove the noise.
+
+**Palette proposal (to validate in Stage 1):**
+
+| Role | Hex | Job |
+|---|---|---|
+| base | `#111316` | app background |
+| panel | `#181B1F` | panels |
+| raised | `#1F2328` | hover/popovers |
+| well | `#0C0E10` | inputs, timeline wells |
+| border | `#31353C` | 1 px lines |
+| highlight | `#4A4F57` | top bevel, active edge |
+| text | `#ECEEF0` | primary |
+| muted | `#A6ABB3` | secondary |
+| steel | `#C3C9D1` | secondary buttons, metallic accents |
+| signal | `#A3B86C` | playhead, selection, progress; not acid |
+| content | `#8E74AE` | lyrics/preset content only |
+| danger | `#D96A6A` | delete/record |
+| warning | `#C9A45E` | warnings |
+
+**Surfaces:** subtle vertical gradients, 1 px top highlight, 1 px bottom shadow, 3 px radii, inset wells. No glass, no glow, no colorful shadows.
+
+**Typography:** propose **IBM Plex Sans** for UI (technical, Cyrillic), **IBM Plex Mono** for timecodes and numbers, **Unbounded** only for the wordmark/logo. Validate the switch before bundling.
+
+**Layout change:** remove the permanent lyrics/timing drawer under the preview. Add a **Timings** button to the toolbar. It opens a modal workspace:
+
+- left: line list and import (JSON/CSV);
+- center: selected line with word/start/end table;
+- right: tap sync, playhead set-start/set-end, nudge, snap to onset;
+- footer: apply, cancel, undo.
+
+The preview gets the reclaimed height. The timeline stays the main workspace. This is Stage 1 work, not a Stage 0 patch.
+
+**Libraries for Stage 1:** Radix UI primitives (dialog, menu, tabs, tooltip), Lucide icons, `react-resizable-panels` for panel/timeline resizing, `@tanstack/react-virtual` for long media/lyrics lists, Motion for 120–180 ms micro-interactions. Timeline stays custom Canvas/DOM. No dependency is installed before the Stage 1 gate.
+
 ## Design QA checklist
 
 - [ ] Every color, spacing and radius comes from `MASTER.md`.
@@ -172,7 +224,8 @@ Mono timecodes, hairline rules, lime LED active states, filmstrip textures, tick
 - [ ] Five states on every interactive component.
 - [ ] Focus rings visible; contrast checked.
 - [ ] Reduced motion works.
-- [ ] 1280×800 no clipping; 1440+ layout correct.
+- [ ] 1440×900 minimum: no clipping, context panel and inspector always visible.
+- [ ] The window cannot be resized below 1440 px.
 - [ ] No forbidden patterns.
 - [ ] The first screen shows the product's mechanism at rest.
 - [ ] The one motion works and has a reduced-motion form.

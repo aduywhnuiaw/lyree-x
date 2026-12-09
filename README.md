@@ -2,7 +2,7 @@
 
 Desktop lyric-video editor with beat-synced auto-assembly and an FL Studio-like timeline.
 
-> Status: **Stage 0 — foundation and spike**. The product is being built in gated stages; see [`docs/planning/STAGES.md`](docs/planning/STAGES.md).
+> Status: **Stage 1 — design system and app shell**. The product is being built in gated stages; see [`docs/planning/STAGES.md`](docs/planning/STAGES.md) and [`MASTER.md`](MASTER.md).
 
 ## What it will do
 

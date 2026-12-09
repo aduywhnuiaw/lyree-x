@@ -97,7 +97,9 @@ Hard rules:
 
 ## Stage 1 — Design system and app shell
 
-**Goal:** build the full visual shell with no real media logic.
+**Goal:** build the full visual shell with no real media logic, starting with the visual polish requested after Stage 0: **strict metallic graphite**, FL Studio spatial logic without toolbar clutter, mid-contrast and readable — not acid, not flat gray. The full glassy/skeuomorphic look is not the goal; a dense, confident studio instrument is.
+
+**Structural change in this stage:** remove the permanent lyrics/timing drawer under the preview. Add a **Timings** toolbar button that opens a modal workspace with line list, word/start/end table, tap sync, nudge, snap and JSON/CSV import. The preview gets the reclaimed height; the timeline remains the main workspace.
 
 **Branch:** `design/app-shell`
 
@@ -109,19 +111,20 @@ Hard rules:
 - Static timeline skeleton: ruler, grid, lanes, clips, playhead.
 - Static preview with a lyric line and beat grid.
 - First-run demo state.
-- Responsive 1280×800 and 1440+; focus rings; reduced motion.
+- Responsive at the 1440 px minimum and wider; context panel/inspector never hide; focus rings; reduced motion.
 - Russian strings externalized.
 
 **Out of scope:** real import, playback, analysis, editing logic.
 
 **Deliverables:** rendered screenshots/video; component page; no rogue colors.
 
-**Demo:** desktop recording of the shell at 1280 and 1440, component states, reduced-motion toggle.
+**Demo:** desktop recording of the shell at the 1440 minimum and a wider frame, component states, reduced-motion toggle.
 
 **Acceptance criteria:**
 - [ ] Every color/spacing value comes from tokens.
 - [ ] All interactive components have five states.
-- [ ] 1280×800 has no clipped content or horizontal scroll.
+- [ ] 1440×900 has no clipped content; context panel and inspector never hide.
+- [ ] The window cannot be resized below 1440 px wide.
 - [ ] Focus visible; contrast checked.
 - [ ] Reduced motion works.
 - [ ] User approves the visual language.

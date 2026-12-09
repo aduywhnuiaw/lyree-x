@@ -16,7 +16,7 @@
         "title": "Lyree X",
         "width": 1440,
         "height": 900,
-        "minWidth": 1280,
+        "minWidth": 1440,
         "minHeight": 800,
         "resizable": true,
         "fullscreen": false

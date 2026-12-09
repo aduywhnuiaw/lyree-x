@@ -4,14 +4,13 @@ Last updated: 2026-12-10
 
 ## Current
 
-- Stage: **0 — Foundation, spike and delivery skeleton**
-- State: **ready for review — CI green, local installer passed**
-- Branch: `spike/foundation`
-- PR: [#1](https://github.com/aduywhnuiaw/lyree-x/pull/1)
-- Stage report: `docs/reports/stage-00.md`
-- Local installer check: `docs/qa/install-local.md` — passed
-- Scope proposal: move in-app update skeleton and clean-VM proof to Stage 11/12.
-- Next step: user review and approval; visual polish starts in Stage 1.
+- Stage: **1 — Design system and app shell**
+- State: **ready for review — metallic graphite shell and Timings modal**
+- Branch: `design/app-shell`
+- PR: [#10](https://github.com/aduywhnuiaw/lyree-x/pull/10)
+- Stage 0: approved and merged in PR #1
+- Stage 1 report: `docs/reports/stage-01.md`
+- Next step: user visual review; do not merge until approved.
 
 ## Approved decisions
 
@@ -40,8 +39,8 @@ Last updated: 2026-12-10
 
 | Stage | Name | State | PR | Approved |
 |---|---|---|---|---|
-| 0 | Foundation, spike and delivery skeleton | in progress | #1 | — |
-| 1 | Design system and app shell | not started | — | — |
+| 0 | Foundation, spike and delivery skeleton | approved, merged | #1 | yes |
+| 1 | Design system and app shell | ready for review | #10 | — |
 | 2 | Project core and media import | not started | — | — |
 | 3 | Timeline core | not started | — | — |
 | 4 | Audio analysis and beat grid | not started | — | — |

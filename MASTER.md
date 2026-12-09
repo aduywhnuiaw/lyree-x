@@ -1,0 +1,131 @@
+# Lyree X — MASTER design system
+
+Status: Stage 1 implementation
+Last updated: 2026-12-10
+
+Direction: **strict metallic graphite**. A dense, confident studio instrument with FL Studio's spatial logic but without its toolbar clutter. Not acid, not washed out. Mid-contrast surfaces, readable type, one restrained signal.
+
+## Color
+
+| Token | Hex | Job |
+|---|---|---|
+| `--bg` | `#111316` | App background |
+| `--panel` | `#181B1F` | Panels |
+| `--panel-raised` | `#1F2328` | Hover, popovers |
+| `--panel-soft` | `#0C0E10` | Inputs, timeline wells |
+| `--border` | `#31353C` | 1 px borders |
+| `--border-soft` | `#24282E` | Internal dividers |
+| `--text` | `#ECEEF0` | Primary text |
+| `--muted` | `#A6ABB3` | Secondary text, labels |
+| `--accent` | `#A3B86C` | Playhead, selection, progress, primary action |
+| `--accent-strong` | `#B7CB80` | Hover on primary action |
+| `--steel` | `#C3C9D1` | Metallic secondary actions, timing accents |
+| `--content` | `#8E74AE` | Lyrics and preset content only |
+| `--danger` | `#D96A6A` | Delete, record |
+| `--warning` | `#C9A45E` | Warnings, low confidence |
+
+Rules:
+
+- Accent is a muted signal, never fluorescent. It does not flood controls.
+- Steel is the metallic secondary; it marks timing and structural actions without competing with the signal.
+- Content violet is never used in the chrome.
+- No glows, colored shadows or glass. Depth comes from bevels, wells and borders.
+
+## Typography
+
+| Role | Face | Weights | Use |
+|---|---|---|---|
+| UI | **IBM Plex Sans** | 400 / 500 / 600 / 700 | Labels, controls, panels |
+| Numbers | **IBM Plex Mono** | 400 / 500 / 600 | Timecodes, BPM, seeds, timing fields |
+| Brand | **Unbounded** | 700 | Wordmark and major display only |
+
+Sizes:
+
+- Body 13.5 px / 1.5.
+- Controls 12.5–13 px.
+- Section labels 10.5–11 px, uppercase, 0.075–0.1 em.
+- Mono timecodes 10.5–11.5 px.
+- Timing table inputs 11.5 px.
+- No 8 px body text. 9 px is reserved for ruler ticks and tertiary hints.
+
+## Spacing and layout
+
+- Base 4 px; scale 4, 8, 12, 16, 24, 32.
+- Panel padding 12–16 px; toolbar 40 px; row 28–32 px; timeline lane 56 px; track header 156 px.
+- Radii: 3 px panels, buttons, inputs and clips. No 16 px cards.
+- Surfaces: `linear-gradient(180deg, #1B1E22, #17191D)`, 1 px border, `inset 0 1px 0 rgba(255,255,255,.045)`, `0 1px 0 rgba(0,0,0,.35)`.
+- Wells: `#0C0E10` with inset border.
+- Top bar 48 px; workspace padding 10; timeline 300 px, resizable later.
+
+At 1440×900: rail 64, context 280, preview flexible, inspector 320, timeline 300.
+
+Minimum window: **1440 px wide**. The context panel and inspector never collapse or disappear; the app enforces the minimum width. Height stays flexible down to 800 px. No 1280 layout.
+
+## Components
+
+### Buttons
+
+- Primary: signal fill, dark text, inset top highlight.
+- Secondary (`ghost`): metal gradient, 1 px border, text.
+- Icon: 30×30, transparent, border on hover.
+- Danger: red text/border, no fill by default.
+- Five states: default, hover, focus-visible, active, disabled.
+
+### Inputs and sliders
+
+- 30 px height, 1 px border, `#0C0E10` well, 3 px radius.
+- Focus: steel border; no glow.
+- Sliders: thin track, 12 px signal thumb.
+
+### Tabs
+
+- Underline with signal; active label signal.
+- Timing line list uses selected steel row, not a filled accent card.
+
+### Panels
+
+- Metal gradient, 1 px border, 3 px radius, bevel.
+- Headers: eyebrow + title; no oversized cards.
+- Timeline track headers: color strip, name, `M/S/L` controls.
+
+### Timing dialog
+
+- Radix Dialog with focus trap.
+- 1160 px max width, 88 vh.
+- Left: line list, import.
+- Center: word/start/end table, nudge, add word.
+- Right: tap sync, align, line settings.
+- Footer: line count, cancel, apply.
+- The **Timings** trigger sits in the timeline toolbar, immediately next to the BPM selector. No permanent timing drawer under the preview.
+
+## Motion
+
+- 120–180 ms for hover/press; 200–260 ms for panels/dialog; no bounce.
+- `cubic-bezier(0.2, 0.8, 0.2, 1)`.
+- Radix dialog uses a simple fade/scale from 0.98, 180 ms.
+- Reduced motion: no scale; opacity only; instant focus movement.
+
+## Accessibility
+
+- Focus-visible: 2 px steel outline with 2 px offset.
+- Dialog has `Title` and `Description`.
+- Contrast: primary text on panel ≥ 7:1; muted text ≥ 4.5:1; signal on dark ≥ 4.5:1.
+- Keyboard: Tab works through the timing table; Esc closes the dialog (Radix default).
+- No color-only status; labels accompany states.
+
+## Do not
+
+- Acid lime, fluorescent accents, neon glows.
+- Flat pale gray with no hierarchy.
+- Glassmorphism, colored shadows, floating orbs.
+- Rounded 16 px cards and oversized empty panels.
+- Purple in chrome.
+- Permanent lyrics panel under the player.
+
+## Implementation
+
+- Tokens: `src/styles/app.css`.
+- Fonts: `@fontsource` packages imported in `src/main.tsx`.
+- Timing modal: `src/features/timings/TimingsDialog.tsx`, Radix Dialog.
+- Shell: `src/App.tsx`.
+- Screenshots: `docs/qa/stage-1-shell.png`, `docs/qa/stage-1-timings.png`.
