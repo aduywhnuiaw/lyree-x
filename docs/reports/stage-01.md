@@ -2,7 +2,7 @@
 
 Status: ready for review
 Branch: `design/app-shell`
-PR: pending
+PR: [#10](https://github.com/aduywhnuiaw/lyree-x/pull/10)
 Date: 2026-12-10
 
 ## What was done

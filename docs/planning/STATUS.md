@@ -5,12 +5,12 @@ Last updated: 2026-12-10
 ## Current
 
 - Stage: **1 — Design system and app shell**
-- State: **in progress — metallic graphite shell and Timings modal**
+- State: **ready for review — metallic graphite shell and Timings modal**
 - Branch: `design/app-shell`
-- PR: pending
+- PR: [#10](https://github.com/aduywhnuiaw/lyree-x/pull/10)
 - Stage 0: approved and merged in PR #1
 - Stage 1 report: `docs/reports/stage-01.md`
-- Next step: visual QA screenshots ready; run checks, open Stage 1 PR for review.
+- Next step: user visual review; do not merge until approved.
 
 ## Approved decisions
 
@@ -40,7 +40,7 @@ Last updated: 2026-12-10
 | Stage | Name | State | PR | Approved |
 |---|---|---|---|---|
 | 0 | Foundation, spike and delivery skeleton | approved, merged | #1 | yes |
-| 1 | Design system and app shell | in progress | — | — |
+| 1 | Design system and app shell | ready for review | #10 | — |
 | 2 | Project core and media import | not started | — | — |
 | 3 | Timeline core | not started | — | — |
 | 4 | Audio analysis and beat grid | not started | — | — |
