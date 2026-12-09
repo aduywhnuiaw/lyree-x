@@ -196,6 +196,25 @@ export default function App() {
     }
   }
 
+  async function newProject() {
+    try {
+      if (currentProjectPath) {
+        const current = await invoke("load_project_state");
+        await invoke("save_project_to", { path: currentProjectPath, state: current });
+      }
+      const empty = { version: 1, media: [] };
+      await invoke("save_project_state", { state: empty });
+      window.dispatchEvent(new CustomEvent("lyree:project-loaded", { detail: empty }));
+      setProjectName("Untitled project");
+      setCurrentProjectPath(null);
+      setFileMenuOpen(false);
+      setProjectMenuOpen(false);
+      await refreshProjects();
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
   async function saveProject() {
     if (!currentProjectPath) {
       await saveProjectAs();
@@ -332,6 +351,9 @@ export default function App() {
 
             {fileMenuOpen && (
               <div className="file-menu">
+                <button className="file-menu-item" type="button" onClick={() => void newProject()}>
+                  New project
+                </button>
                 <button className="file-menu-item" type="button" onClick={() => void openProjectDialog()}>
                   Open project…
                 </button>

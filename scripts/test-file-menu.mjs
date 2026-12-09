@@ -80,12 +80,40 @@ const opened = {
   }),
 };
 
+await fileButton.click();
+await page.waitForTimeout(250);
+await page.locator(".file-menu .file-menu-item", { hasText: "New project" }).click();
+await page.waitForTimeout(600);
+const afterNew = {
+  chip: (await chip.innerText()).replace(/\s+/g, " ").trim(),
+  media: await page.evaluate(async () => {
+    const state = await window.__TAURI_INTERNALS__.invoke("load_project_state");
+    return state?.media?.length ?? 0;
+  }),
+};
+
+await chip.click();
+await page.waitForTimeout(300);
+await page.locator(".project-menu .file-menu-project", { hasText: "QA Checkpoint" }).click();
+await page.waitForTimeout(600);
+const restored = {
+  chip: (await chip.innerText()).replace(/\s+/g, " ").trim(),
+  media: await page.evaluate(async () => {
+    const state = await window.__TAURI_INTERNALS__.invoke("load_project_state");
+    return state?.media?.length ?? 0;
+  }),
+};
+
 await page.screenshot({ path: "C:/Users/Kirill/AppData/Local/Temp/opencode/lyree-project-menu.png" });
 await rm(project.path, { force: true });
 await page.reload();
 await page.waitForTimeout(800);
 
 console.log(
-  JSON.stringify({ fileOpen, projectOpen, alignment, opened, mediaBefore: project.media }, null, 2),
+  JSON.stringify(
+    { fileOpen, projectOpen, alignment, opened, afterNew, restored, mediaBefore: project.media },
+    null,
+    2,
+  ),
 );
 process.exit(0);

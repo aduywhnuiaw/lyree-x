@@ -15,7 +15,8 @@ Date: 2026-12-10
 - **Waveform peaks** for audio: 160 normalized peaks per track, rendered as a compact waveform in the media row.
 - **VFR detection** from `r_frame_rate` vs `avg_frame_rate`; flag returned as `vfr`.
 - **Project files**:
-  - Open, Save and Save As live in the topbar **FILE** menu, not in Media;
+  - New project, Open, Save and Save As live in the topbar **FILE** menu, not in Media;
+  - New project saves the current file-backed project first, then resets autosave to an empty media library and sets the chip to `Untitled project`;
   - Rust commands `save_project_to` and `load_project_from`;
   - autosave remains in `projects/autosave.json`.
 - **FILE menu project list**: scans `app_local_data_dir/projects/*.lyrx`, shows project names with the modified date, newest first, and opens one on click.
@@ -43,12 +44,13 @@ Date: 2026-12-10
 - Project chip (WebView2 CDP): opens its own dropdown; FILE stays inactive; chip and dropdown are both 180 px; labels start at the same x (400.078 px), same computed font `12.5px/500/-0.125px`; `project-menu-in` animation active; only project names are listed; `Midnight City` opens; all 11 autosaved media items kept; no outline on the chip.
 - Fixed chip: default label `88/88` px with `mask-image: none`; a 46-character test project keeps the chip at 180 px, gets `is-faded`, and applies a 24 px `mask-image` gradient with `text-overflow: clip` (`88/283` px), while `DRAFT` and the chevron stay in place. Menu rows use the same fade.
 - Fake projects for visual QA: `Неоновый драйв.lyrx`, `Midnight City.lyrx`, `Летний луп 2026.lyrx` in the app projects folder (copies of the current autosave, so opening one does not drop media).
+- New project (WebView2 CDP): FILE → New project resets the chip to `Untitled project` and the autosave media count from 11 to 0; reopening the QA project restores all 11 items, so the reset does not touch saved project files.
 - Native Save As / Open dialogs are implemented but not driven by Playwright; a manual pass is still pending.
 - Autosave load verified.
 
 ## Demo
 
-- `docs/qa/stage-2-file-menu.png` — FILE menu with Open / Save / Save As and the empty projects list.
+- `docs/qa/stage-2-file-menu.png` — FILE menu with New project / Open / Save / Save As and the project list.
 - `docs/qa/stage-2-project-menu.png` — the chip's own project switcher, same width as the chip, with three project names.
 - `docs/qa/stage-2-project-chip-fade.png` — fixed 180 px chip with a long project name fading toward `DRAFT`.
 
@@ -59,4 +61,5 @@ The committed `docs/qa/stage-2-media.png` intentionally contains only the four s
 - Import is synchronous; a large folder blocks the command until probes, proxies and filmstrips finish.
 - Scene detection and relink are not wired yet.
 - VFR is detected but not yet surfaced as a warning badge.
+- New project clears an unsaved `Untitled project` media library without a confirmation dialog. File-backed projects are saved first; dirty tracking and a confirm come before the timeline/lyrics state is added.
 - Native save/open dialogs are not covered by Playwright; Rust commands need a manual check.
