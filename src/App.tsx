@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Activity,
   ChevronDown,
@@ -85,6 +85,39 @@ const rulerMarks = ["0:00", "0:05", "0:10", "0:15", "0:20", "0:25", "0:30", "0:3
 const autoSpike =
   typeof window !== "undefined" &&
   new URLSearchParams(window.location.search).get("spike") === "auto";
+
+function FadingName({ text, className }: { text: string; className: string }) {
+  const ref = useRef<HTMLSpanElement | null>(null);
+  const [faded, setFaded] = useState(false);
+
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) {
+      return;
+    }
+    let cancelled = false;
+    const measure = () => {
+      if (!cancelled) {
+        setFaded(element.scrollWidth > element.clientWidth + 1);
+      }
+    };
+    measure();
+    void document.fonts?.ready.then(measure);
+    return () => {
+      cancelled = true;
+    };
+  }, [text]);
+
+  return (
+    <span
+      ref={ref}
+      className={`${className}${faded ? " is-faded" : ""}`}
+      title={text}
+    >
+      {text}
+    </span>
+  );
+}
 
 export default function App() {
   const [activeNav, setActiveNav] = useState("generate");
@@ -251,7 +284,7 @@ export default function App() {
         type="button"
         onClick={() => void openProjectPath(project.path)}
       >
-        <span className="file-menu-project-name">{project.name}</span>
+        <FadingName className="file-menu-project-name" text={project.name} />
         <span className="mono file-menu-date">
           {project.modified
             ? new Date(project.modified * 1000).toLocaleDateString("ru-RU")
@@ -275,7 +308,7 @@ export default function App() {
         title={project.name}
         onClick={() => void openProjectPath(project.path)}
       >
-        <span className="file-menu-project-name">{project.name}</span>
+        <FadingName className="file-menu-project-name" text={project.name} />
       </button>
     ));
   }
@@ -337,9 +370,7 @@ export default function App() {
             aria-expanded={projectMenuOpen}
             aria-haspopup="dialog"
           >
-            <span className="project-name" title={projectName}>
-              {projectName}
-            </span>
+            <FadingName className="project-name" text={projectName} />
             <span className="badge">Draft</span>
             <ChevronDown size={14} />
           </button>

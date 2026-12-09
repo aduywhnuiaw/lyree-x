@@ -308,7 +308,6 @@ button:disabled {
 
 .file-menu-project-name {
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -442,13 +441,28 @@ button:disabled {
   font-weight: 500;
   letter-spacing: -0.01em;
   line-height: 1;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .project-chip .badge,
 .project-chip > svg {
   flex-shrink: 0;
+}
+
+.project-name.is-faded,
+.file-menu-project-name.is-faded {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    #000 0%,
+    #000 calc(100% - 24px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    #000 0%,
+    #000 calc(100% - 24px),
+    transparent 100%
+  );
 }
 
 .badge {
