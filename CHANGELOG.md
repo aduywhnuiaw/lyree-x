@@ -8,7 +8,8 @@ The format follows Keep a Changelog and Semantic Versioning.
 ### Added
 
 - Stage 1 design system: `MASTER.md`, strict metallic graphite tokens, IBM Plex Sans/Mono + Unbounded bundled locally.
-- Timings toolbar button and Radix Dialog editor: line list, word/start/end table, nudge, tap-sync state, align controls.
+- Timings button in the timeline toolbar next to the BPM selector, with a Radix Dialog editor: line list, word/start/end table, nudge, tap-sync state, align controls.
+- Removed the dev-only `Stage 1 · metallic graphite` status text; the toolbar status shows `4/4 · 30 fps`.
 - FL-like track headers with color strips and `M/S/L` controls.
 - 16:9 letterboxed preview stage.
 - Stage 1 screenshots at 1440×900 and 1280×800.

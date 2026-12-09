@@ -76,18 +76,8 @@ export default function App() {
         </button>
 
         <div className="top-actions">
-          <span className="top-stat">
-            <Activity size={14} /> 128 BPM
-          </span>
           <button className="ghost compact" type="button">
             16:9 <ChevronDown size={13} />
-          </button>
-          <button
-            className="ghost compact timings-trigger"
-            type="button"
-            onClick={() => setTimingsOpen(true)}
-          >
-            <Clock3 size={14} /> Timings
           </button>
           <button className="primary compact" type="button">
             <Download size={15} /> Export
@@ -363,9 +353,24 @@ export default function App() {
             <span className="tool-pill muted">Bar · Beat · Frame</span>
           </div>
 
+          <div className="tool-group bpm-group">
+            <button className="tool-pill bpm-pill" type="button" aria-label="Выбор BPM">
+              <Activity size={14} />
+              <span className="mono">128 BPM</span>
+              <ChevronDown size={12} />
+            </button>
+            <button
+              className="tool-pill timings-trigger"
+              type="button"
+              onClick={() => setTimingsOpen(true)}
+            >
+              <Clock3 size={14} /> Timings
+            </button>
+          </div>
+
           <div className="timeline-status">
-            <span className="mono">128 BPM</span>
-            <span className="mono muted">Stage 1 · metallic graphite</span>
+            <span className="mono">4/4</span>
+            <span className="mono muted">30 fps</span>
           </div>
         </div>
 

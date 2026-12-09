@@ -96,7 +96,7 @@ At 1280×800: context panel collapses; inspector remains 300; timeline track hea
 - Center: word/start/end table, nudge, add word.
 - Right: tap sync, align, line settings.
 - Footer: line count, cancel, apply.
-- No permanent timing drawer under the preview.
+- The **Timings** trigger sits in the timeline toolbar, immediately next to the BPM selector. No permanent timing drawer under the preview.
 
 ## Motion
 

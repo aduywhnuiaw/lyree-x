@@ -13,7 +13,7 @@ Date: 2026-12-10
 - Reworked the shell: top bar, rail, Generate panel, preview, inspector, timeline.
 - Preview is now a 16:9 letterboxed stage with a dark metal frame, not a stretched panel.
 - Removed the permanent lyrics/timing drawer under the player.
-- Added a **Timings** button to the top toolbar. It opens a Radix Dialog with:
+- Added a **Timings** button to the timeline toolbar, next to the BPM selector. It opens a Radix Dialog with:
   - line list and add-line;
   - word/start/end table;
   - nudge ±50 ms;
@@ -23,6 +23,7 @@ Date: 2026-12-10
   - cancel/apply footer.
 - Added FL Studio-like track headers with color strip, name and `M/S/L` controls.
 - Removed the debug Spike button from the product shell; `?spike=auto` remains a QA hook.
+- Added a BPM selector pill in the timeline toolbar; `Timings` sits next to it. Removed the dev-only `Stage 1 · metallic graphite` status text; the status now shows `4/4 · 30 fps`.
 - Added 1440×900 and 1280×800 screenshots.
 - Installed only UI dependencies: `@radix-ui/react-dialog`, font packages; `playwright-core` is dev-only for screenshots.
 

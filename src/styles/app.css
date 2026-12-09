@@ -193,12 +193,27 @@ button:disabled {
   margin-left: auto;
 }
 
-.timings-trigger {
-  color: var(--steel);
-  border-color: var(--border);
+.bpm-group {
+  gap: 4px;
+  padding-left: 6px;
+  border-left: 1px solid var(--border);
 }
 
-.timings-trigger:hover {
+.bpm-pill {
+  gap: 6px;
+  color: var(--accent);
+}
+
+.bpm-pill .mono {
+  color: var(--text);
+}
+
+.tool-pill.timings-trigger {
+  gap: 6px;
+  color: var(--steel);
+}
+
+.tool-pill.timings-trigger:hover {
   color: var(--text);
   border-color: var(--steel);
 }
