@@ -11,11 +11,11 @@ const page = await browser.newPage({
 
 await page.goto("http://localhost:1420/", { waitUntil: "networkidle" });
 await page.evaluate(() => document.fonts.ready);
-await page.screenshot({ path: "docs/qa/stage-1-shell.png" });
+await page.screenshot({ path: "docs/qa/stage-2-shell.png" });
 await page.getByRole("button", { name: "Timings", exact: true }).click();
 await page.waitForSelector(".timing-dialog");
 await page.waitForTimeout(250);
-await page.screenshot({ path: "docs/qa/stage-1-timings.png" });
+await page.screenshot({ path: "docs/qa/stage-2-timings.png" });
 
 console.log("captured 1440x900");
 await browser.close();

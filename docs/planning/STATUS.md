@@ -4,13 +4,13 @@ Last updated: 2026-12-10
 
 ## Current
 
-- Stage: **1 — Design system and app shell**
-- State: **ready for review — metallic graphite shell and Timings modal**
-- Branch: `design/app-shell`
-- PR: [#10](https://github.com/aduywhnuiaw/lyree-x/pull/10)
-- Stage 0: approved and merged in PR #1
-- Stage 1 report: `docs/reports/stage-01.md`
-- Next step: user visual review; do not merge until approved.
+- Stage: **2 — Project core and media import (2A checkpoint)**
+- State: **in progress — custom chrome, media import, thumbnails and autosave**
+- Branch: `feat/media-import`
+- PR: pending
+- Stage 1: approved and merged in PR #10
+- Stage 2A report: `docs/reports/stage-02a.md`
+- Next step: Stage 2B — proxies, waveform, scenes, relink, open/save dialogs.
 
 ## Approved decisions
 
@@ -40,8 +40,8 @@ Last updated: 2026-12-10
 | Stage | Name | State | PR | Approved |
 |---|---|---|---|---|
 | 0 | Foundation, spike and delivery skeleton | approved, merged | #1 | yes |
-| 1 | Design system and app shell | ready for review | #10 | — |
-| 2 | Project core and media import | not started | — | — |
+| 1 | Design system and app shell | approved, merged | #10 | yes |
+| 2 | Project core and media import | in progress (2A checkpoint) | — | — |
 | 3 | Timeline core | not started | — | — |
 | 4 | Audio analysis and beat grid | not started | — | — |
 | 5 | Lyrics import and timing editor | not started | — | — |

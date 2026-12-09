@@ -139,6 +139,10 @@ Hard rules:
 
 **Branch:** `feat/media-import`
 
+**Execution split:**
+- **2A (checkpoint):** custom window chrome, FL-style menu, media folder import, ffprobe, thumbnails, media pool, library autosave/load, selection guard.
+- **2B (next):** proxies, filmstrip, waveform peaks, scene detection, relink, project open/save dialogs, VFR warning, drag/drop, background import queue.
+
 **Scope:**
 - Project JSON model, save/load, autosave, recovery, schema version.
 - Import files/folders; ffprobe metadata; VFR warning.

@@ -14,6 +14,15 @@ The format follows Keep a Changelog and Semantic Versioning.
 - 16:9 letterboxed preview stage.
 - Stage 1 screenshots at 1440×900 and 1280×800.
 
+### Stage 2A — chassis and media import
+
+- Custom metallic window chrome: native decorations disabled, draggable titlebar, functional minimize/maximize/close, 1440 px minimum width.
+- FL-style menu strip: FILE / EDIT / ADD / PATTERNS / VIEW / OPTIONS / TOOLS / HELP (placeholders).
+- Global selection guard: text selects only in inputs, textareas, selects and contenteditable fields.
+- Native folder import with Tauri dialog plugin.
+- ffprobe media metadata, video/image thumbnails and media pool with favorites/ban.
+- Media library autosave/load via `projects/autosave.json`.
+
 ### Changed
 
 - Removed the permanent lyrics/timing drawer under the player.

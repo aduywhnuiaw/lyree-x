@@ -8,6 +8,7 @@ import {
   FolderOpen,
   Magnet,
   Maximize2,
+  Minus,
   MousePointer2,
   Music2,
   Pause,
@@ -19,14 +20,31 @@ import {
   SkipForward,
   SlidersHorizontal,
   Sparkles,
+  Square,
   Trash2,
   Type,
   Undo2,
   Volume2,
   Wand2,
+  X,
 } from "lucide-react";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { GeneratePanel } from "./features/generate/GeneratePanel";
+import { MediaPanel } from "./features/media/MediaPanel";
 import { SpikePanel } from "./features/spike/SpikePanel";
 import { TimingsDialog } from "./features/timings/TimingsDialog";
+import { isTauri } from "./lib/tauri";
+
+const menuItems = [
+  "FILE",
+  "EDIT",
+  "ADD",
+  "PATTERNS",
+  "VIEW",
+  "OPTIONS",
+  "TOOLS",
+  "HELP",
+] as const;
 
 const navItems = [
   { id: "generate", label: "Generate", icon: Wand2 },
@@ -61,17 +79,41 @@ export default function App() {
   const [timingsOpen, setTimingsOpen] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
 
+  async function windowAction(action: "minimize" | "maximize" | "close") {
+    if (!isTauri()) {
+      return;
+    }
+    const appWindow = getCurrentWindow();
+    if (action === "minimize") {
+      await appWindow.minimize();
+    } else if (action === "maximize") {
+      await appWindow.toggleMaximize();
+    } else {
+      await appWindow.close();
+    }
+  }
+
   return (
     <div className="app-shell">
       <header className="topbar">
-        <div className="brand">
-          <span className="brand-mark">X</span>
-          <span className="brand-name">Lyree X</span>
-        </div>
+        <div className="titlebar-drag" data-tauri-drag-region />
+
+        <nav className="app-menu" aria-label="Главное меню">
+          {menuItems.map((item) => (
+            <button
+              key={item}
+              type="button"
+              className="app-menu-item"
+              title={`${item} — placeholder`}
+            >
+              <span className="app-menu-label">{item}</span>
+            </button>
+          ))}
+        </nav>
 
         <button className="project-chip" type="button">
           <span className="project-name">Untitled project</span>
-          <span className="badge">Stage 1</span>
+          <span className="badge">Draft</span>
           <ChevronDown size={14} />
         </button>
 
@@ -81,6 +123,33 @@ export default function App() {
           </button>
           <button className="primary compact" type="button">
             <Download size={15} /> Export
+          </button>
+        </div>
+
+        <div className="window-controls">
+          <button
+            className="window-control"
+            type="button"
+            aria-label="Свернуть"
+            onClick={() => void windowAction("minimize")}
+          >
+            <Minus size={14} />
+          </button>
+          <button
+            className="window-control"
+            type="button"
+            aria-label="Развернуть"
+            onClick={() => void windowAction("maximize")}
+          >
+            <Square size={12} />
+          </button>
+          <button
+            className="window-control close"
+            type="button"
+            aria-label="Закрыть"
+            onClick={() => void windowAction("close")}
+          >
+            <X size={14} />
           </button>
         </div>
       </header>
@@ -102,75 +171,7 @@ export default function App() {
         </nav>
 
         <aside className="context-panel">
-          <div className="panel-heading">
-            <div>
-              <p className="eyebrow">Pulse engine</p>
-              <h2>Generate</h2>
-            </div>
-            <span className="status-dot" />
-          </div>
-
-          <div className="seed-row">
-            <div>
-              <span className="field-label">Seed</span>
-              <span className="mono seed-value">4821</span>
-            </div>
-            <button className="icon-button" type="button" aria-label="Новый seed">
-              <Sparkles size={16} />
-            </button>
-          </div>
-
-          <label className="field">
-            <span className="field-row">
-              <span className="field-label">Intensity</span>
-              <span className="mono muted">Balanced</span>
-            </span>
-            <input type="range" min={0} max={100} defaultValue={58} />
-          </label>
-
-          <div className="preset-stack">
-            {[
-              ["Calm", "длинные шоты", 24],
-              ["Balanced", "по битам", 58],
-              ["Hype", "плотный монтаж", 86],
-            ].map(([name, note, value]) => (
-              <button
-                key={name}
-                type="button"
-                className={`preset-row ${name === "Balanced" ? "selected" : ""}`}
-              >
-                <span>
-                  <strong>{name}</strong>
-                  <small>{note}</small>
-                </span>
-                <span className="preset-meter">
-                  <i style={{ width: `${value}%` }} />
-                </span>
-              </button>
-            ))}
-          </div>
-
-          <div className="context-note">
-            <span className="mono">4/4</span>
-            <span>Кривая интенсивности появится на таймлайне.</span>
-          </div>
-
-          <button className="primary wide" type="button">
-            <Wand2 size={16} /> Generate draft
-          </button>
-
-          <div className="lock-row">
-            <span>Locked clips</span>
-            <span className="mono">3</span>
-          </div>
-
-          <div className="variants">
-            {[1, 2, 3, 4].map((n) => (
-              <button key={n} type="button" className="variant" aria-label={`Вариант ${n}`}>
-                <span>{n}</span>
-              </button>
-            ))}
-          </div>
+          {activeNav === "media" ? <MediaPanel /> : <GeneratePanel />}
         </aside>
 
         <main className="center-stage">

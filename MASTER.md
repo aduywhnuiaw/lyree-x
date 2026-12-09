@@ -61,6 +61,16 @@ At 1440×900: rail 64, context 280, preview flexible, inspector 320, timeline 30
 
 Minimum window: **1440 px wide**. The context panel and inspector never collapse or disappear; the app enforces the minimum width. Height stays flexible down to 800 px. No 1280 layout.
 
+## Window chrome and menu
+
+- Native decorations are disabled; the 48 px topbar is the titlebar.
+- Drag region: the empty topbar area; buttons remain interactive.
+- Window controls at the right edge: minimize, maximize/restore, close. Close hover uses danger.
+- Menu: `FILE / EDIT / ADD / PATTERNS / VIEW / OPTIONS / TOOLS / HELP`, IBM Plex Sans 11.5 px, weight 400, compact 6 px padding, 28 px hit height. Placeholders until their menus are specified.
+- Project chip: 12.5 px project name, mono `DRAFT` badge, separated from the menu.
+- Minimum width 1440 px.
+- Global `user-select: none`; only `input`, `textarea`, `select` and `contenteditable` are selectable.
+
 ## Components
 
 ### Buttons

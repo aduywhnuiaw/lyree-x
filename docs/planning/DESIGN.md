@@ -165,6 +165,15 @@ Mono timecodes, hairline rules, lime LED active states, filmstrip textures, tick
 - Purple in the interface chrome.
 - Neon glows around active controls.
 
+## Custom window chassis (implemented in Stage 2A)
+
+- Native Windows decorations are disabled. The topbar is the window chrome.
+- The titlebar has a drag region, project chip, compact FL-style menu (`FILE / EDIT / ADD / PATTERNS / VIEW / OPTIONS / TOOLS / HELP`) and functional window controls.
+- Minimize, maximize/restore and close use the Tauri window API; no fake controls.
+- Minimum width 1440 px is enforced; the context panel and inspector never disappear.
+- Menu items are placeholders for now; they must not be styled as bright buttons.
+- Text selection is disabled globally; only inputs, textareas, selects and contenteditable fields are selectable.
+
 ## Feedback after Stage 0
 
 The acid-lime palette was rejected as too harsh. The muted replacement is accepted as an interim, but the owner says it now reads too gray. The next direction is **strict metallic graphite**: not bright, not washed out — a dense mid-contrast instrument with steel edges, readable type and one restrained signal.
