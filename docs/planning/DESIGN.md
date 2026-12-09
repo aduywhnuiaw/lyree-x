@@ -7,9 +7,11 @@ This file is the approved brief. The full `MASTER.md` with production tokens and
 
 ## Visual thesis
 
-**Lyree X looks like a night studio machine: a graphite body, cold metal and one lime action signal; color, neon and gradients live only inside lyrics, preview and presets.**
+**Lyree X looks like a strict night studio machine: a graphite body, cold metal and one muted chartreuse action signal; color lives only inside lyrics, preview and presets, and it is desaturated rather than neon.**
 
-Not a generic dark NLE with a blue accent. Not a neon SaaS dashboard. The chrome is neutral; the content is colorful.
+Not a generic dark NLE with a blue accent. Not a neon SaaS dashboard. The chrome is neutral; the content is colorful but controlled. No acid shades, no glow-heavy chrome.
+
+Design correction from user feedback (2026-12-10): the first pass used an acid lime and saturated violet; this was rejected as too harsh. The current direction uses muted chartreuse, desaturated content violet, brighter secondary text and no neon shadows.
 
 ## Color
 
@@ -17,22 +19,24 @@ Dark theme only in v1. No light theme.
 
 | Token | Hex | Job |
 |---|---|---|
-| `bg` | `#0A0B0D` | App background |
-| `panel` | `#121316` | Panels, timeline lanes |
-| `panel-raised` | `#17181C` | Popovers, hover surfaces |
-| `border` | `#26272D` | 1 px borders, dividers |
-| `text` | `#ECECEE` | Primary text |
-| `text-muted` | `#8C8E96` | Secondary labels, hints |
-| `accent` | `#C6FF3D` | Action, playhead, selection, progress, beat pulse |
-| `danger` | `#FF5C5C` | Delete, record, errors |
-| `warning` | `#FFB454` | Warnings, low confidence |
-| `content-accent` | `#A855F7` | Lyrics, preset previews only; never chrome |
+| `bg` | `#0B0C0E` | App background |
+| `panel` | `#15161A` | Panels, timeline lanes |
+| `panel-raised` | `#1B1C21` | Popovers, hover surfaces |
+| `border` | `#2B2D33` | 1 px borders, dividers |
+| `text` | `#EEF0F2` | Primary text |
+| `text-muted` | `#A2A5AD` | Secondary labels, hints |
+| `accent` | `#B0C77A` | Action, playhead, selection, progress, beat pulse (muted chartreuse, not acid) |
+| `accent-strong` | `#C2D894` | Hover on primary actions |
+| `danger` | `#E06A6A` | Delete, record, errors |
+| `warning` | `#D3A564` | Warnings, low confidence |
+| `content-accent` | `#9276B8` | Desaturated lyrics/preset preview only; never chrome |
 
 Rules:
 
-- Lime is the signal color: it marks both the action and the timing signal because the product is about timing.
-- Purple is content, not chrome. No purple buttons, borders, glows or gradients in the interface.
-- No color accent on every control. Lime appears only where the user acts or where time is indicated.
+- The accent is muted chartreuse, not fluorescent lime. It marks action and timing, but never floods the chrome.
+- Purple is content, not chrome. No purple buttons, borders, glows or gradients in the interface. Content violet is desaturated.
+- No color accent on every control. The accent appears only where the user acts or where time is indicated.
+- No neon shadows or glow around controls. Structure comes from borders, contrast and spacing.
 - Contrast: body text ≥ 4.5:1; large text and UI boundaries ≥ 3:1; compute exact ratios in `MASTER.md`.
 
 ## Typography
@@ -46,7 +50,8 @@ Rules:
 
 Usage:
 
-- UI body 13 px / 1.45; controls 12–13 px; captions 11 px; panel titles 16–20 px; page titles 24–28 px.
+- UI body 13.5 px / 1.5; controls 12.5–13 px; captions 10.5–11 px; panel titles 16–20 px; page titles 24–28 px.
+- Secondary text is `#A2A5AD`, not a barely visible gray. Small 9–10 px type is reserved for ruler ticks and tertiary hints.
 - Timecodes, BPM, seeds always mono and tabular.
 - Display face only for brand, major section headers and empty-state titles. Do not set paragraphs in it.
 - Brush/rough lyric font is selected later with a confirmed Cyrillic license.
@@ -57,7 +62,7 @@ Usage:
 - Panel padding 12–16 px; toolbar height 40 px; row height 28–32 px; timeline lane 56 px.
 - Radii: 4 px clips, 6 px panels/buttons, 6 px inputs. No 16 px cards everywhere.
 - Borders: 1 px hairline; no glass blur.
-- Shadows: flat by default; light inset for wells; one soft popover shadow. No glow except a restrained lime active state.
+- Shadows: flat by default; light inset for wells; one soft popover shadow. No glow around controls; active states use border and fill, not halos.
 - Dense but not cramped; no giant empty areas.
 
 Layout at 1440+:
@@ -155,7 +160,9 @@ Mono timecodes, hairline rules, lime LED active states, filmstrip textures, tick
 - Shimmer skeletons.
 - Confetti, emoji icons, decorative gradients in chrome.
 - Lime on every control.
+- Acid/fluorescent shades in the chrome.
 - Purple in the interface chrome.
+- Neon glows around active controls.
 
 ## Design QA checklist
 

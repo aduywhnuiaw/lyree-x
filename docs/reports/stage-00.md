@@ -13,6 +13,7 @@ Date: 2026-12-10
 - Tauri 2 + React 19 + TypeScript + Vite scaffold.
 - Rust workspace: `lyree-core`, `lyree-media`, `lyree-audio`, `lyree-whisper`.
 - Stage 0 shell: top bar, rail, Generate panel, preview, lyrics quick-entry, inspector, timeline, status bar.
+- Design correction after user feedback: muted chartreuse instead of acid lime, desaturated content violet, neutral waveform, no neon glows, brighter secondary text and slightly larger labels for legibility.
 - Stage 0 spike panel: WebCodecs support, 1080p encode, FFmpeg version, 5-second test clip, canvas FPS, decode/play test.
 - Tauri commands: `app_info`, `demo_project`, `ffmpeg_version`, `generate_test_clip`, `spike_paths`.
 - Tauri asset protocol enabled for cache/local data.
@@ -92,6 +93,7 @@ node scripts/spike-webview.mjs
 
 ## Known issues
 
+- The first palette was acid-lime and too harsh; corrected in this stage. The screenshots in this report are the corrected palette.
 - Stage 0 fonts fall back to system fonts; the design system stage bundles Golos Text, Unbounded and JetBrains Mono.
 - The preview initially collapsed at 1440×900; fixed with a flex/min-height update.
 - The updater is not wired yet; the release workflow currently creates a draft release with the NSIS artifact only.
