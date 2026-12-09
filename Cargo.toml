@@ -1,0 +1,27 @@
+[workspace]
+members = [
+  "src-tauri",
+  "crates/lyree-core",
+  "crates/lyree-media",
+  "crates/lyree-audio",
+  "crates/lyree-whisper",
+]
+resolver = "2"
+
+[workspace.package]
+version = "0.0.1"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+repository = "https://github.com/aduywhnuiaw/lyree-x"
+authors = ["Lyree X contributors"]
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

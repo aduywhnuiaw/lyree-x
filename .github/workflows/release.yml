@@ -1,0 +1,55 @@
+name: Release (draft only)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build Windows installer
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: npm ci
+      - run: npm run tauri build
+      - name: Collect artifacts
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path artifacts | Out-Null
+          Get-ChildItem src-tauri/target/release/bundle/nsis -Filter *.exe | Copy-Item -Destination artifacts
+          Get-ChildItem artifacts | Select-Object Name, Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lyree-x-windows
+          path: artifacts/*
+          if-no-files-found: error
+
+  draft-release:
+    name: Draft GitHub release
+    runs-on: ubuntu-latest
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: lyree-x-windows
+          path: artifacts
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" artifacts/* \
+            --draft \
+            --title "Lyree X ${GITHUB_REF_NAME}" \
+            --notes "Draft release. Not visible to the in-app updater until manually published."

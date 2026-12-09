@@ -1,0 +1,21 @@
+[package]
+name = "lyree-x"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Lyree X desktop application"
+
+[lib]
+name = "lyree_x_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["protocol-asset"] }
+serde.workspace = true
+serde_json.workspace = true
+lyree-core = { path = "../crates/lyree-core" }
+lyree-media = { path = "../crates/lyree-media" }

@@ -1,0 +1,10 @@
+[package]
+name = "lyree-audio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Beat grid and audio analysis model for Lyree X"
+
+[dependencies]
+serde.workspace = true
