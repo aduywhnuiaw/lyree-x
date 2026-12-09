@@ -1,0 +1,32 @@
+node_modules/
+dist/
+.vite/
+target/
+src-tauri/target/
+src-tauri/gen/
+*.log
+.DS_Store
+Thumbs.db
+
+# Local generated assets, models, binaries
+public/test/
+models/
+binaries/
+*.exe
+*.msi
+*.nsis
+*.dmg
+*.AppImage
+
+# Env and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.pfx
+*.key
+
+# Local tooling and design references
+.idea/
+.vscode/
+Lyree X_visual_ref.png
