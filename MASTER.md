@@ -59,7 +59,7 @@ Sizes:
 
 At 1440×900: rail 64, context 280, preview flexible, inspector 320, timeline 300.
 
-At 1280×800: context panel collapses; inspector remains 300; timeline track headers stay 156; no horizontal clipping.
+Minimum window: **1440 px wide**. The context panel and inspector never collapse or disappear; the app enforces the minimum width. Height stays flexible down to 800 px. No 1280 layout.
 
 ## Components
 

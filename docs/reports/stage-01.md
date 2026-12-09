@@ -24,7 +24,7 @@ Date: 2026-12-10
 - Added FL Studio-like track headers with color strip, name and `M/S/L` controls.
 - Removed the debug Spike button from the product shell; `?spike=auto` remains a QA hook.
 - Added a BPM selector pill in the timeline toolbar; `Timings` sits next to it. Removed the dev-only `Stage 1 · metallic graphite` status text; the status now shows `4/4 · 30 fps`.
-- Added 1440×900 and 1280×800 screenshots.
+- Added a 1440×900 screenshot and enforced a 1440 px minimum window width: the context panel and inspector never collapse or disappear. The 1280 layout was removed.
 - Installed only UI dependencies: `@radix-ui/react-dialog`, font packages; `playwright-core` is dev-only for screenshots.
 
 ## What was not done
@@ -47,17 +47,15 @@ The release EXE from the Stage 0 installer does not contain this shell yet. Use 
 
 ## Demo
 
-- `docs/qa/stage-1-shell.png` — 1440×900
+- `docs/qa/stage-1-shell.png` — 1440×900 minimum
 - `docs/qa/stage-1-timings.png` — Timings dialog at 1440
-- `docs/qa/stage-1-shell-1280.png` — 1280×800
-- `docs/qa/stage-1-timings-1280.png` — Timings dialog at 1280
 
 ## Acceptance criteria
 
 - [x] `MASTER.md` with tokens and component rules.
 - [x] IBM Plex Sans/Mono and Unbounded bundled locally.
 - [x] Strict metallic graphite shell at 1440×900.
-- [x] 1280×800 layout without the context panel; inspector and timeline intact.
+- [x] Context panel and inspector never hide; the window cannot be resized below 1440 px wide.
 - [x] 16:9 preview letterboxing.
 - [x] Permanent timing drawer removed.
 - [x] Timings toolbar button opens a modal editor.
@@ -72,14 +70,14 @@ The release EXE from the Stage 0 installer does not contain this shell yet. Use 
 - `npm.cmd run test` — 9 tests pass (added `parseTimecode`)
 - `npm.cmd run build` — pass
 - `npm audit` — 0 vulnerabilities
-- Playwright/Edge screenshots at 1440 and 1280 — pass
+- Playwright/Edge screenshot at 1440 — pass
 - Cargo checks are unchanged from Stage 0; CI will re-run them.
 
 ## Known issues
 
 - The timing modal is a functional visual prototype, not wired to a project model.
 - The inspector overflows vertically at 900 px height; it scrolls, which is acceptable for now.
-- The 1280 layout hides the context panel entirely; a collapsible browser drawer comes with the editor stage.
+- The minimum width is 1440 px; on smaller displays the native window is clamped. A compact layout is not supported in Stage 1.
 - Font bundle includes Cyrillic + Latin only; Greek/Vietnamese are intentionally excluded.
 - A first-pass visual comparison with Golos Text is still possible if IBM Plex feels too technical.
 

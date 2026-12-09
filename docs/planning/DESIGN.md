@@ -74,19 +74,20 @@ Layout at 1440+:
 - Inspector 320 px.
 - Timeline 40% of height, resizable.
 
-Layout at 1280×800:
+Minimum window: **1440×900**.
 
-- Context panel collapses into the rail; inspector becomes a drawer; timeline remains whole.
-- Minimum supported window: 1280×800. Below that, show a clear warning, do not silently break.
+- The context panel and inspector never collapse or disappear. The app enforces the minimum width.
+- Height stays flexible down to 800 px; only width is constrained.
+- This was corrected after a Stage 1 width-compression bug: shrinking the window used to hide the Generate/settings panel. That is not allowed.
 
 ## Component style
 
-- Primary button: lime fill, black text. Secondary: graphite fill, border. Ghost: transparent. Danger: red text/border.
-- Tabs: underline with lime. Segmented controls for modes.
+- Primary button: signal fill, dark text. Secondary: steel/graphite, border. Ghost: transparent. Danger: red text/border.
+- Tabs: underline with signal. Segmented controls for modes.
 - Sliders: 2 px track, 12 px thumb; drag-number fields in mono.
 - Preset cards: filmstrip thumbnail, 1 px border, duration badge; no auto-play, no gradient placeholders.
 - Timeline clips: filmstrip, name, trim handles on hover; text clips show word blocks.
-- Beat grid: thin lines; bar lines brighter; playhead lime.
+- Beat grid: thin lines; bar lines brighter; playhead signal.
 - Icons: Lucide, 1.5 px stroke; no emoji as icons.
 - Five states everywhere: default, hover, focus, active, disabled.
 
@@ -101,7 +102,7 @@ At rest, before any input:
 - The Generate panel shows seed, intensity and the generated state.
 - The Text inspector shows the current line.
 
-Wide frame: timeline takes the width; inspector 320 px; preview 16:9. Narrow 1280: context panel collapses, inspector drawer, timeline stays whole. If no project exists, the same screen appears with a `Demo` badge and `New Project` action; not an empty canvas.
+At the minimum 1440-wide frame all panels stay visible: rail 64, context 280, preview flexible, inspector 320, timeline full width. No panel hides. If no project exists, the same screen appears with a `Demo` badge and `New Project` action; not an empty canvas.
 
 Demo media must be generated placeholder footage or user-provided material. Do not use the reference photo.
 
@@ -176,7 +177,7 @@ Stage 1 must add hierarchy without returning to acid or neon:
 - desaturated content violet only inside the preview/presets;
 - readable secondary text, no 8–9 px body labels;
 - depth from hairlines, inset wells and soft popover shadows — not glow;
-- validate at 1280×800 and 1440×900 with the owner before feature work.
+- validate at the 1440×900 minimum and a wider 1600/1920 frame with the owner before feature work.
 
 ### Stage 1 direction — strict metallic graphite
 
@@ -223,7 +224,8 @@ The preview gets the reclaimed height. The timeline stays the main workspace. Th
 - [ ] Five states on every interactive component.
 - [ ] Focus rings visible; contrast checked.
 - [ ] Reduced motion works.
-- [ ] 1280×800 no clipping; 1440+ layout correct.
+- [ ] 1440×900 minimum: no clipping, context panel and inspector always visible.
+- [ ] The window cannot be resized below 1440 px.
 - [ ] No forbidden patterns.
 - [ ] The first screen shows the product's mechanism at rest.
 - [ ] The one motion works and has a reduced-motion form.
