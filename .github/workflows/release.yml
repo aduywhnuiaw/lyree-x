@@ -29,7 +29,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path artifacts | Out-Null
           Get-ChildItem target/release/bundle/nsis -Filter *.exe | Copy-Item -Destination artifacts
           Get-ChildItem artifacts | Select-Object Name, Length
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: lyree-x-windows
           path: artifacts/*
