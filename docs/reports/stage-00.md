@@ -88,7 +88,7 @@ node scripts/spike-webview.mjs
 - Canvas synthetic 3-layer composite: 80–177 fps across runs (latest 176.8; not a vsync benchmark).
 - Video playback through asset protocol: 61 frames / 2 s window (includes startup), 30.1 fps.
 - H.264 1080p encode: 30 frames → 30 chunks → 105.8 KB.
-- Installer build time: pending.
+- Release compile: 5m27s on the target machine (thin LTO, codegen-units 1). NSIS bundling then downloads the WebView2 offline installer.
 
 ## Known issues
 
