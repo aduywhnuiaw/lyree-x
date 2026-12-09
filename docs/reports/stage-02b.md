@@ -43,6 +43,8 @@ Date: 2026-12-10
 
 ## Demo
 
+- `docs/qa/stage-2-file-menu.png` — FILE menu with Open / Save / Save As and the empty projects list.
+
 The committed `docs/qa/stage-2-media.png` intentionally contains only the four synthetic QA assets (test clip, vertical test, title card, loop audio). User media names are not committed. Automated QA no longer writes screenshots into the public repo.
 
 ## Known issues
