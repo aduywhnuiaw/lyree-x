@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { invokeIfTauri, isTauri } from "../../lib/tauri";
 
@@ -11,6 +11,7 @@ type LogEntry = {
 
 type Props = {
   onClose: () => void;
+  autoRun?: boolean;
 };
 
 const codecCases = [
@@ -26,7 +27,7 @@ const encodeCases = [
   { label: "VP9", codec: "vp09.00.10.08" },
 ];
 
-export function SpikePanel({ onClose }: Props) {
+export function SpikePanel({ onClose, autoRun = false }: Props) {
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [busy, setBusy] = useState(false);
   const [clipSrc, setClipSrc] = useState<string | null>(null);
@@ -34,6 +35,7 @@ export function SpikePanel({ onClose }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const logId = useRef(0);
+  const autoRunStarted = useRef(false);
 
   function addLog(message: string, kind: LogEntry["kind"] = "info") {
     const entry: LogEntry = {
@@ -262,6 +264,32 @@ export function SpikePanel({ onClose }: Props) {
     requestAnimationFrame(draw);
   }
 
+  useEffect(() => {
+    if (!autoRun || autoRunStarted.current) {
+      return;
+    }
+    autoRunStarted.current = true;
+
+    const run = async () => {
+      addLog("Auto-spike: старт.", "info");
+      await runWebCodecsCheck();
+      await runEncodeTest();
+      await runFfmpegVersion();
+      await generateClip();
+      runCanvasFps();
+      window.setTimeout(() => runDecodeTest(), 1500);
+      window.setTimeout(() => {
+        addLog("Auto-spike: готово.", "ok");
+        document.body.dataset.spikeDone = "true";
+        document.title = "SPIKE_DONE";
+      }, 9000);
+    };
+
+    void run();
+    // The auto-run intentionally executes once on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoRun]);
+
   function runDecodeTest() {
     const video = videoRef.current;
     if (!video) {
@@ -350,6 +378,10 @@ export function SpikePanel({ onClose }: Props) {
               </div>
             ))}
           </div>
+
+          <pre className="spike-json" aria-hidden="true">
+            {JSON.stringify({ logs, fps })}
+          </pre>
 
           <div className="spike-visuals">
             <canvas ref={canvasRef} width={720} height={405} className="spike-canvas" />

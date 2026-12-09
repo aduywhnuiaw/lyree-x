@@ -7,8 +7,8 @@ Last updated: 2026-12-10
 - Stage: **0 — Foundation, spike and delivery skeleton**
 - State: **in progress**
 - Branch: `spike/foundation`
-- PR: —
-- Next step: create public repo, scaffold Tauri + React + Rust workspace, run spike.
+- PR: [#1](https://github.com/aduywhnuiaw/lyree-x/pull/1)
+- Next step: finish spike checks, Tauri build, installer/update skeleton, stage report and demo.
 
 ## Approved decisions
 

@@ -50,9 +50,13 @@ const videoBlocks = [
 
 const rulerMarks = ["0:00", "0:05", "0:10", "0:15", "0:20", "0:25", "0:30", "0:35"];
 
+const autoSpike =
+  typeof window !== "undefined" &&
+  new URLSearchParams(window.location.search).get("spike") === "auto";
+
 export default function App() {
   const [activeNav, setActiveNav] = useState("generate");
-  const [spikeOpen, setSpikeOpen] = useState(false);
+  const [spikeOpen, setSpikeOpen] = useState(autoSpike);
   const [isPlaying, setIsPlaying] = useState(false);
 
   return (
@@ -457,7 +461,7 @@ export default function App() {
         </div>
       </section>
 
-      {spikeOpen && <SpikePanel onClose={() => setSpikeOpen(false)} />}
+      {spikeOpen && <SpikePanel onClose={() => setSpikeOpen(false)} autoRun={autoSpike} />}
     </div>
   );
 }

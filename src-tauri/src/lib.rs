@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 use std::process::Command;
 
+use lyree_core::Project;
 use tauri::Manager;
 
 #[tauri::command]
@@ -15,22 +16,13 @@ fn app_info() -> serde_json::Value {
 }
 
 #[tauri::command]
+fn demo_project() -> Project {
+    Project::demo()
+}
+
+#[tauri::command]
 fn ffmpeg_version() -> Result<String, String> {
-    let output = Command::new("ffmpeg")
-        .args(["-version"])
-        .output()
-        .map_err(|error| format!("ffmpeg не найден в PATH: {error}"))?;
-
-    if !output.status.success() {
-        return Err(String::from_utf8_lossy(&output.stderr).to_string());
-    }
-
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    Ok(stdout
-        .lines()
-        .next()
-        .unwrap_or("ffmpeg: неизвестная версия")
-        .to_string())
+    lyree_media::binary_version("ffmpeg")
 }
 
 #[tauri::command]
@@ -45,36 +37,10 @@ fn generate_test_clip(app: tauri::AppHandle) -> Result<String, String> {
         .map_err(|error| format!("Не удалось создать cache dir: {error}"))?;
 
     let output_path = cache_dir.join("test_clip.mp4");
-    let output_arg = output_path.to_string_lossy().to_string();
+    let args = lyree_media::test_clip_args(&output_path);
 
     let output = Command::new("ffmpeg")
-        .args([
-            "-y",
-            "-f",
-            "lavfi",
-            "-i",
-            "testsrc2=size=1920x1080:rate=30",
-            "-f",
-            "lavfi",
-            "-i",
-            "sine=frequency=440:sample_rate=48000",
-            "-t",
-            "5",
-            "-c:v",
-            "libx264",
-            "-preset",
-            "veryfast",
-            "-pix_fmt",
-            "yuv420p",
-            "-c:a",
-            "aac",
-            "-b:a",
-            "192k",
-            "-shortest",
-            "-movflags",
-            "+faststart",
-            &output_arg,
-        ])
+        .args(args)
         .output()
         .map_err(|error| format!("ffmpeg не найден в PATH: {error}"))?;
 
@@ -110,6 +76,7 @@ pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             app_info,
+            demo_project,
             ffmpeg_version,
             generate_test_clip,
             spike_paths

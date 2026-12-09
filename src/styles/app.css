@@ -598,6 +598,7 @@ input[type="range"] {
 
 .preview-card {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
@@ -605,8 +606,8 @@ input[type="range"] {
 
 .preview-frame {
   position: relative;
-  flex: 1;
-  min-height: 0;
+  flex: 1 1 auto;
+  min-height: 240px;
   overflow: hidden;
   background:
     radial-gradient(ellipse at 70% 20%, rgba(168, 85, 247, 0.2), transparent 55%),

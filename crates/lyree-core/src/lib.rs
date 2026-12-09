@@ -175,12 +175,7 @@ pub fn beat_time(index: i64, bpm: f64, offset: f64) -> Result<f64, TimeError> {
     Ok(offset + index as f64 * beat_duration(bpm)?)
 }
 
-pub fn bar_time(
-    index: i64,
-    beats_per_bar: u32,
-    bpm: f64,
-    offset: f64,
-) -> Result<f64, TimeError> {
+pub fn bar_time(index: i64, beats_per_bar: u32, bpm: f64, offset: f64) -> Result<f64, TimeError> {
     if beats_per_bar == 0 {
         return Err(TimeError::InvalidBeatsPerBar);
     }
