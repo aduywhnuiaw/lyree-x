@@ -2,88 +2,88 @@
   "logs": [
     {
       "id": 1,
-      "time": "04:05:10",
-      "message": "Auto-spike: ÑÑ‚Ð°Ñ€Ñ‚.",
+      "time": "04:10:19",
+      "message": "Auto-spike: старт.",
       "kind": "info"
     },
     {
       "id": 2,
-      "time": "04:05:10",
-      "message": "ÐŸÑ€Ð¾Ð²ÐµÑ€ÑÑŽ WebCodecs Ð¸ ÐºÐ¾Ð´ÐµÐºÐ¸â€¦",
+      "time": "04:10:19",
+      "message": "Проверяю WebCodecs и кодеки…",
       "kind": "info"
     },
     {
       "id": 3,
-      "time": "04:05:10",
-      "message": "H.264 baseline L3.1 Â· 720p: supported",
+      "time": "04:10:20",
+      "message": "H.264 baseline L3.1 · 720p: supported",
       "kind": "ok"
     },
     {
       "id": 4,
-      "time": "04:05:10",
-      "message": "H.264 baseline L3.1 Â· 1080p: not supported",
+      "time": "04:10:20",
+      "message": "H.264 baseline L3.1 · 1080p: not supported",
       "kind": "error"
     },
     {
       "id": 5,
-      "time": "04:05:10",
-      "message": "H.264 main L4.2 Â· 1080p: supported",
+      "time": "04:10:20",
+      "message": "H.264 main L4.2 · 1080p: supported",
       "kind": "ok"
     },
     {
       "id": 6,
-      "time": "04:05:11",
-      "message": "H.264 high L5.1 Â· 4K: supported",
+      "time": "04:10:20",
+      "message": "H.264 high L5.1 · 4K: supported",
       "kind": "ok"
     },
     {
       "id": 7,
-      "time": "04:05:11",
-      "message": "VP9 Â· 1080p: supported",
+      "time": "04:10:20",
+      "message": "VP9 · 1080p: supported",
       "kind": "ok"
     },
     {
       "id": 8,
-      "time": "04:05:11",
-      "message": "H.264 main: 30 ÐºÐ°Ð´Ñ€Ð¾Ð², 30 chunks, 105.8 KB",
+      "time": "04:10:21",
+      "message": "H.264 main: 30 кадров, 30 chunks, 105.8 KB",
       "kind": "ok"
     },
     {
       "id": 9,
-      "time": "04:05:11",
-      "message": "VP9: ÐºÐ¾Ð½Ñ„Ð¸Ð³ Ð½Ðµ Ð¿Ð¾Ð´Ð´ÐµÑ€Ð¶Ð°Ð½, Ð¿Ñ€Ð¾Ð¿ÑƒÑÐºÐ°ÑŽ.",
+      "time": "04:10:21",
+      "message": "VP9: конфиг не поддержан, пропускаю.",
       "kind": "error"
     },
     {
       "id": 10,
-      "time": "04:05:12",
+      "time": "04:10:21",
       "message": "FFmpeg: ffmpeg version 9.0.2-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
       "kind": "ok"
     },
     {
       "id": 11,
-      "time": "04:05:13",
-      "message": "Ð¢ÐµÑÑ‚Ð¾Ð²Ñ‹Ð¹ ÐºÐ»Ð¸Ð¿: <user>\\AppData\\Local\\com.lyreex.app\\spike\\test_clip.mp4",
+      "time": "04:10:22",
+      "message": "Тестовый клип: ~\\AppData\\Local\\com.lyreex.app\\spike\\test_clip.mp4",
       "kind": "ok"
     },
     {
       "id": 12,
-      "time": "04:05:15",
-      "message": "Canvas 3 ÑÐ»Ð¾Ñ: 80.0 fps Ð·Ð° 2 Ñ.",
+      "time": "04:10:24",
+      "message": "Canvas 3 слоя: 176.8 fps за 2 с.",
       "kind": "ok"
     },
     {
       "id": 13,
-      "time": "04:05:17",
-      "message": "Ð’Ð¸Ð´ÐµÐ¾-Ð¿Ñ€ÐµÐ²ÑŒÑŽ: 53 ÐºÐ°Ð´Ñ€Ð¾Ð², 26.3 fps.",
+      "time": "04:10:25",
+      "message": "Видео-превью: 61 кадров, 30.1 fps.",
       "kind": "ok"
     },
     {
       "id": 14,
-      "time": "04:05:22",
-      "message": "Auto-spike: Ð³Ð¾Ñ‚Ð¾Ð²Ð¾.",
+      "time": "04:10:31",
+      "message": "Auto-spike: готово.",
       "kind": "ok"
     }
   ],
-  "fps": 79.99600020001236
+  "fps": 176.8320095909051
 }

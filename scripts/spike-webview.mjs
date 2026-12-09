@@ -16,7 +16,7 @@ await page.waitForFunction(() => document.title === "SPIKE_DONE", null, {
   timeout: 60_000,
 });
 
-const logs = await page.locator(".spike-json").innerText();
+const logs = await page.locator(".spike-json").textContent();
 const parsed = JSON.parse(logs);
 await mkdir("docs/qa", { recursive: true });
 await writeFile("docs/qa/stage-0-spike.json", JSON.stringify(parsed, null, 2), "utf8");

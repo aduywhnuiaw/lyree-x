@@ -29,8 +29,8 @@ Measured through the Stage 0 spike panel inside the real Tauri WebView2 window v
 | H.264 main 1080p encode | 30 frames, 30 chunks, 105.8 KB |
 | FFmpeg sidecar command | `ffmpeg version 9.0.2-full_build-www.gyan.dev` |
 | Test clip generation | 1920×1080, 30 fps, H.264 + AAC, 5.000 s, 3.6 MB |
-| Video playback through asset protocol | 53 frames in 2 s window, 26.3 fps (includes startup) |
-| Canvas 3-layer synthetic composite | 80.0 fps over 2 s |
+| Video playback through asset protocol | 61 frames in 2 s window, 30.1 fps (includes startup) |
+| Canvas 3-layer synthetic composite | 80–177 fps across runs (latest 176.8); not a vsync benchmark |
 
 Screenshots and raw spike log:
 

@@ -203,8 +203,9 @@ export function SpikePanel({ onClose, autoRun = false }: Props) {
     try {
       const path = await invokeIfTauri<string>("generate_test_clip");
       const src = convertFileSrc(path);
+      const displayPath = path.replace(/^[A-Za-z]:\\Users\\[^\\]+/, "~");
       setClipSrc(src);
-      addLog(`Тестовый клип: ${path}`, "ok");
+      addLog(`Тестовый клип: ${displayPath}`, "ok");
     } catch (error) {
       addLog(String(error), "error");
     } finally {

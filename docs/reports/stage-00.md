@@ -1,6 +1,6 @@
 # Stage 0 — Foundation, spike and delivery skeleton
 
-Status: ready for review (installer verification in progress)
+Status: in progress — core spike complete, installer/update verification pending
 Branch: `spike/foundation`
 PR: [#1](https://github.com/aduywhnuiaw/lyree-x/pull/1)
 Date: 2026-12-10
@@ -85,8 +85,8 @@ node scripts/spike-webview.mjs
 
 ## Performance
 
-- Canvas synthetic 3-layer composite: 80.0 fps.
-- Video playback through asset protocol: 53 frames / 2 s window (includes startup), 26.3 fps.
+- Canvas synthetic 3-layer composite: 80–177 fps across runs (latest 176.8; not a vsync benchmark).
+- Video playback through asset protocol: 61 frames / 2 s window (includes startup), 30.1 fps.
 - H.264 1080p encode: 30 frames → 30 chunks → 105.8 KB.
 - Installer build time: pending.
 

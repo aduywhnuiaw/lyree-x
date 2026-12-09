@@ -1300,6 +1300,10 @@ input[type="range"] {
   min-height: 0;
 }
 
+.spike-json {
+  display: none;
+}
+
 .spike-log {
   height: 330px;
   padding: 8px 10px;
