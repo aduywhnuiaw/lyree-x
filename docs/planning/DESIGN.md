@@ -171,7 +171,8 @@ Mono timecodes, hairline rules, lime LED active states, filmstrip textures, tick
 - The titlebar has a drag region, project chip, compact FL-style menu (`FILE / EDIT / ADD / PATTERNS / VIEW / OPTIONS / TOOLS / HELP`) and functional window controls.
 - Minimize, maximize/restore and close use the Tauri window API; no fake controls.
 - Minimum width 1440 px is enforced; the context panel and inspector never disappear.
-- Menu items are placeholders for now; they must not be styled as bright buttons.
+- Menu items except FILE are placeholders for now; they must not be styled as bright buttons.
+- FILE is a working dropdown: Open project…, Save, Save as… and a newest-first list of local `.lyrx` projects by name. The project chip opens the same menu.
 - Text selection is disabled globally; only inputs, textareas, selects and contenteditable fields are selectable.
 
 ## Feedback after Stage 0

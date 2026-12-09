@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Activity,
   ChevronDown,
@@ -28,7 +28,9 @@ import {
   Wand2,
   X,
 } from "lucide-react";
+import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { GeneratePanel } from "./features/generate/GeneratePanel";
 import { MediaPanel } from "./features/media/MediaPanel";
 import { SpikePanel } from "./features/spike/SpikePanel";
@@ -45,6 +47,17 @@ const menuItems = [
   "TOOLS",
   "HELP",
 ] as const;
+
+type ProjectSummary = {
+  name: string;
+  path: string;
+  modified: number;
+};
+
+function projectNameFromPath(path: string): string {
+  const name = path.split(/[\\/]/).pop() ?? "Untitled project";
+  return name.replace(/\.lyrx$/i, "");
+}
 
 const navItems = [
   { id: "generate", label: "Generate", icon: Wand2 },
@@ -78,6 +91,121 @@ export default function App() {
   const [spikeOpen, setSpikeOpen] = useState(autoSpike);
   const [timingsOpen, setTimingsOpen] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [fileMenuOpen, setFileMenuOpen] = useState(false);
+  const [projects, setProjects] = useState<ProjectSummary[]>([]);
+  const [projectsDir, setProjectsDir] = useState("");
+  const [projectName, setProjectName] = useState("Untitled project");
+  const [currentProjectPath, setCurrentProjectPath] = useState<string | null>(null);
+  const fileMenuRef = useRef<HTMLDivElement | null>(null);
+
+  async function refreshProjects() {
+    if (!isTauri()) {
+      return;
+    }
+    try {
+      const list = await invoke<ProjectSummary[]>("list_projects");
+      setProjects(list);
+      const directory = await invoke<string>("projects_directory");
+      setProjectsDir(directory);
+    } catch {
+      // Project discovery is non-critical; the app still works with autosave.
+    }
+  }
+
+  async function openProjectPath(path: string) {
+    try {
+      const state = await invoke<{ media?: unknown[] }>("load_project_from", { path });
+      await invoke("save_project_state", { state });
+      window.dispatchEvent(new CustomEvent("lyree:project-loaded", { detail: state }));
+      setProjectName(projectNameFromPath(path));
+      setCurrentProjectPath(path);
+      setFileMenuOpen(false);
+      await refreshProjects();
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
+  async function openProjectDialog() {
+    const source = await openDialog({
+      title: "Открыть проект",
+      multiple: false,
+      filters: [{ name: "Lyree X project", extensions: ["lyrx"] }],
+    });
+    if (source) {
+      await openProjectPath(Array.isArray(source) ? source[0] : source);
+    }
+  }
+
+  async function saveProjectAs() {
+    const safeName = projectName.replace(/[\\/:*?"<>|]/g, "-");
+    const target = await saveDialog({
+      title: "Сохранить проект",
+      defaultPath: projectsDir ? `${projectsDir}\\${safeName}.lyrx` : `${safeName}.lyrx`,
+      filters: [{ name: "Lyree X project", extensions: ["lyrx"] }],
+    });
+    if (!target) {
+      return;
+    }
+    try {
+      const state = await invoke("load_project_state");
+      await invoke("save_project_to", { path: target, state });
+      setProjectName(projectNameFromPath(target));
+      setCurrentProjectPath(target);
+      setFileMenuOpen(false);
+      await refreshProjects();
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
+  async function saveProject() {
+    if (!currentProjectPath) {
+      await saveProjectAs();
+      return;
+    }
+    try {
+      const state = await invoke("load_project_state");
+      await invoke("save_project_to", { path: currentProjectPath, state });
+      setFileMenuOpen(false);
+      await refreshProjects();
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
+  function toggleFileMenu() {
+    setFileMenuOpen((current) => !current);
+    void refreshProjects();
+  }
+
+  useEffect(() => {
+    if (!fileMenuOpen) {
+      return;
+    }
+    const handlePointer = (event: MouseEvent) => {
+      if (!fileMenuRef.current?.contains(event.target as Node)) {
+        setFileMenuOpen(false);
+      }
+    };
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setFileMenuOpen(false);
+      }
+    };
+    window.addEventListener("mousedown", handlePointer);
+    window.addEventListener("keydown", handleKey);
+    return () => {
+      window.removeEventListener("mousedown", handlePointer);
+      window.removeEventListener("keydown", handleKey);
+    };
+  }, [fileMenuOpen]);
+
+  useEffect(() => {
+    void refreshProjects();
+    // Discovery runs once on startup; the FILE menu refreshes it again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function windowAction(action: "minimize" | "maximize" | "close") {
     if (!isTauri()) {
@@ -99,20 +227,77 @@ export default function App() {
         <div className="titlebar-drag" data-tauri-drag-region />
 
         <nav className="app-menu" aria-label="Главное меню">
-          {menuItems.map((item) => (
+          <div className="app-menu-wrap" ref={fileMenuRef}>
             <button
-              key={item}
               type="button"
-              className="app-menu-item"
-              title={`${item} — placeholder`}
+              className={`app-menu-item ${fileMenuOpen ? "active" : ""}`}
+              onClick={toggleFileMenu}
+              aria-expanded={fileMenuOpen}
+              aria-haspopup="dialog"
             >
-              <span className="app-menu-label">{item}</span>
+              <span className="app-menu-label">FILE</span>
             </button>
-          ))}
+
+            {fileMenuOpen && (
+              <div className="file-menu">
+                <button className="file-menu-item" type="button" onClick={() => void openProjectDialog()}>
+                  Open project…
+                </button>
+                <button className="file-menu-item" type="button" onClick={() => void saveProject()}>
+                  Save
+                </button>
+                <button className="file-menu-item" type="button" onClick={() => void saveProjectAs()}>
+                  Save as…
+                </button>
+                <div className="file-menu-sep" />
+                <div className="file-menu-caption">Projects</div>
+                {projects.length === 0 ? (
+                  <div className="file-menu-empty">No projects yet</div>
+                ) : (
+                  projects.map((project) => (
+                    <button
+                      key={project.path}
+                      className={`file-menu-item file-menu-project ${
+                        project.path === currentProjectPath ? "current" : ""
+                      }`}
+                      type="button"
+                      onClick={() => void openProjectPath(project.path)}
+                    >
+                      <span className="file-menu-project-name">{project.name}</span>
+                      <span className="mono file-menu-date">
+                        {project.modified
+                          ? new Date(project.modified * 1000).toLocaleDateString("ru-RU")
+                          : ""}
+                      </span>
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
+
+          {menuItems
+            .filter((item) => item !== "FILE")
+            .map((item) => (
+              <button
+                key={item}
+                type="button"
+                className="app-menu-item"
+                title={`${item} — placeholder`}
+              >
+                <span className="app-menu-label">{item}</span>
+              </button>
+            ))}
         </nav>
 
-        <button className="project-chip" type="button">
-          <span className="project-name">Untitled project</span>
+        <button
+          className={`project-chip ${fileMenuOpen ? "active" : ""}`}
+          type="button"
+          onClick={toggleFileMenu}
+          aria-expanded={fileMenuOpen}
+          aria-haspopup="dialog"
+        >
+          <span className="project-name">{projectName}</span>
           <span className="badge">Draft</span>
           <ChevronDown size={14} />
         </button>

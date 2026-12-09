@@ -242,6 +242,65 @@ fn load_project_state(app: tauri::AppHandle) -> Result<Option<serde_json::Value>
     Ok(Some(state))
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct ProjectSummary {
+    name: String,
+    path: String,
+    modified: u64,
+}
+
+fn projects_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    let path = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|error| format!("Не удалось получить app data dir: {error}"))?
+        .join("projects");
+    std::fs::create_dir_all(&path)
+        .map_err(|error| format!("Не удалось создать папку проектов: {error}"))?;
+    Ok(path)
+}
+
+#[tauri::command]
+fn projects_directory(app: tauri::AppHandle) -> Result<String, String> {
+    Ok(projects_dir(&app)?.to_string_lossy().to_string())
+}
+
+#[tauri::command]
+fn list_projects(app: tauri::AppHandle) -> Result<Vec<ProjectSummary>, String> {
+    let directory = projects_dir(&app)?;
+    let mut projects = Vec::new();
+
+    if let Ok(entries) = std::fs::read_dir(&directory) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.extension().and_then(|extension| extension.to_str()) != Some("lyrx") {
+                continue;
+            }
+            let modified = entry
+                .metadata()
+                .and_then(|metadata| metadata.modified())
+                .ok()
+                .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
+                .map(|duration| duration.as_secs())
+                .unwrap_or(0);
+            let name = path
+                .file_stem()
+                .and_then(|name| name.to_str())
+                .unwrap_or("Untitled project")
+                .to_string();
+            projects.push(ProjectSummary {
+                name,
+                path: path.to_string_lossy().to_string(),
+                modified,
+            });
+        }
+    }
+
+    projects.sort_by_key(|project| std::cmp::Reverse(project.modified));
+    projects.truncate(20);
+    Ok(projects)
+}
+
 #[tauri::command]
 fn save_project_to(path: String, state: serde_json::Value) -> Result<String, String> {
     let path = PathBuf::from(path);
@@ -293,6 +352,8 @@ pub fn run() {
             load_project_state,
             save_project_to,
             load_project_from,
+            projects_directory,
+            list_projects,
             spike_paths
         ])
         .run(tauri::generate_context!())

@@ -21,7 +21,8 @@ The format follows Keep a Changelog and Semantic Versioning.
 - 160-peak waveform data rendered in the media pool for audio.
 - VFR detection from ffprobe frame-rate metadata.
 - Save As / Open project dialogs (`*.lyrx`) with Rust file commands.
-- Media panel save/open actions.
+- **FILE** menu in the topbar: Open, Save, Save As and a newest-first list of local projects by name; the project chip opens the same menu.
+- Neutral steel focus rings; no green outline on the project chip.
 
 ### Stage 2A — chassis and media import
 

@@ -1,5 +1,5 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
-import { open, save } from "@tauri-apps/plugin-dialog";
+import { open } from "@tauri-apps/plugin-dialog";
 import {
   Ban,
   Film,
@@ -7,7 +7,6 @@ import {
   Image as ImageIcon,
   LoaderCircle,
   Music2,
-  Save,
   Star,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -77,6 +76,17 @@ export function MediaPanel() {
       });
   }, []);
 
+  useEffect(() => {
+    const handleProject = (event: Event) => {
+      const state = (event as CustomEvent<{ media?: MediaItem[] }>).detail;
+      if (state?.media) {
+        setItems(state.media);
+      }
+    };
+    window.addEventListener("lyree:project-loaded", handleProject);
+    return () => window.removeEventListener("lyree:project-loaded", handleProject);
+  }, []);
+
   async function persist(next: MediaItem[]) {
     if (!isTauri()) {
       return;
@@ -125,46 +135,6 @@ export function MediaPanel() {
     }
   }
 
-  async function saveProject() {
-    const target = await save({
-      title: "Сохранить проект",
-      defaultPath: "lyree-project.lyrx",
-      filters: [{ name: "Lyree X project", extensions: ["lyrx"] }],
-    });
-    if (!target) {
-      return;
-    }
-    try {
-      await invoke("save_project_to", {
-        path: target,
-        state: { version: 2, media: items },
-      });
-    } catch (cause) {
-      setError(String(cause));
-    }
-  }
-
-  async function openProject() {
-    const source = await open({
-      title: "Открыть проект",
-      multiple: false,
-      filters: [{ name: "Lyree X project", extensions: ["lyrx"] }],
-    });
-    if (!source) {
-      return;
-    }
-    try {
-      const state = await invoke<{ media?: MediaItem[] }>("load_project_from", {
-        path: Array.isArray(source) ? source[0] : source,
-      });
-      if (state.media) {
-        setItems(state.media);
-      }
-    } catch (cause) {
-      setError(String(cause));
-    }
-  }
-
   function toggle(setter: typeof setFavorites, id: string) {
     setter((current) => {
       const next = new Set(current);
@@ -184,15 +154,7 @@ export function MediaPanel() {
           <p className="eyebrow">Library</p>
           <h2>Media</h2>
         </div>
-        <div className="media-head-actions">
-          <button className="icon-button" type="button" title="Открыть проект" onClick={() => void openProject()} aria-label="Открыть проект">
-            <FolderOpen size={14} />
-          </button>
-          <button className="icon-button" type="button" title="Сохранить проект" onClick={() => void saveProject()} aria-label="Сохранить проект">
-            <Save size={14} />
-          </button>
-          <span className="mono muted">{items.length}</span>
-        </div>
+        <span className="mono muted">{items.length}</span>
       </div>
 
       <button className="primary wide" type="button" onClick={() => void importFolder()} disabled={busy}>
