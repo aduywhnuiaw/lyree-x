@@ -5,10 +5,13 @@ Last updated: 2026-12-10
 ## Current
 
 - Stage: **0 — Foundation, spike and delivery skeleton**
-- State: **in progress**
+- State: **ready for review — CI green, local installer passed**
 - Branch: `spike/foundation`
 - PR: [#1](https://github.com/aduywhnuiaw/lyree-x/pull/1)
-- Next step: finish spike checks, Tauri build, installer/update skeleton, stage report and demo.
+- Stage report: `docs/reports/stage-00.md`
+- Local installer check: `docs/qa/install-local.md` — passed
+- Scope proposal: move in-app update skeleton and clean-VM proof to Stage 11/12.
+- Next step: user review and approval; visual polish starts in Stage 1.
 
 ## Approved decisions
 
@@ -37,7 +40,7 @@ Last updated: 2026-12-10
 
 | Stage | Name | State | PR | Approved |
 |---|---|---|---|---|
-| 0 | Foundation, spike and delivery skeleton | not started | — | — |
+| 0 | Foundation, spike and delivery skeleton | in progress | #1 | — |
 | 1 | Design system and app shell | not started | — | — |
 | 2 | Project core and media import | not started | — | — |
 | 3 | Timeline core | not started | — | — |

@@ -24,10 +24,12 @@ Write-Host "Silent install..."
 Start-Process -FilePath $Installer -ArgumentList "/S" -Wait
 
 $candidates = @(
-  (Join-Path $env:LOCALAPPDATA "Programs\Lyree X\Lyree X.exe"),
+  (Join-Path $env:LOCALAPPDATA "Lyree X\lyree-x.exe"),
   (Join-Path $env:LOCALAPPDATA "Lyree X\Lyree X.exe"),
-  (Join-Path $env:ProgramFiles "Lyree X\Lyree X.exe"),
-  (Join-Path ${env:ProgramFiles(x86)} "Lyree X\Lyree X.exe")
+  (Join-Path $env:LOCALAPPDATA "Programs\Lyree X\lyree-x.exe"),
+  (Join-Path $env:LOCALAPPDATA "Programs\Lyree X\Lyree X.exe"),
+  (Join-Path $env:ProgramFiles "Lyree X\lyree-x.exe"),
+  (Join-Path $env:ProgramFiles "Lyree X\Lyree X.exe")
 )
 
 $exe = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
