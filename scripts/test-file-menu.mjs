@@ -52,6 +52,23 @@ const projectOpen = {
   listed: await page.locator(".project-menu .file-menu-project-name").allInnerTexts(),
 };
 
+const chipName = page.locator(".project-chip .project-name");
+const rowName = page.locator(".project-menu .file-menu-project-name").first();
+const fontOf = (locator) =>
+  locator.evaluate((element) => {
+    const styles = getComputedStyle(element);
+    return `${styles.fontSize}/${styles.fontWeight}/${styles.letterSpacing}`;
+  });
+const alignment = {
+  chipX: (await chipName.boundingBox()).x,
+  rowX: (await rowName.boundingBox()).x,
+  chipFont: await fontOf(chipName),
+  rowFont: await fontOf(rowName),
+  animation: await page
+    .locator(".project-menu")
+    .evaluate((element) => getComputedStyle(element).animationName),
+};
+
 await page.locator(".project-menu .file-menu-project", { hasText: "QA Checkpoint" }).click();
 await page.waitForTimeout(600);
 const opened = {
@@ -68,5 +85,7 @@ await rm(project.path, { force: true });
 await page.reload();
 await page.waitForTimeout(800);
 
-console.log(JSON.stringify({ fileOpen, projectOpen, opened, mediaBefore: project.media }, null, 2));
+console.log(
+  JSON.stringify({ fileOpen, projectOpen, alignment, opened, mediaBefore: project.media }, null, 2),
+);
 process.exit(0);
