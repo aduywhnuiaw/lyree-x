@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   Activity,
   ChevronDown,
+  Clock3,
   Copy,
   Download,
   FolderOpen,
@@ -11,7 +12,6 @@ import {
   Music2,
   Pause,
   Play,
-  Plus,
   Redo2,
   Scissors,
   Settings,
@@ -26,6 +26,7 @@ import {
   Wand2,
 } from "lucide-react";
 import { SpikePanel } from "./features/spike/SpikePanel";
+import { TimingsDialog } from "./features/timings/TimingsDialog";
 
 const navItems = [
   { id: "generate", label: "Generate", icon: Wand2 },
@@ -57,6 +58,7 @@ const autoSpike =
 export default function App() {
   const [activeNav, setActiveNav] = useState("generate");
   const [spikeOpen, setSpikeOpen] = useState(autoSpike);
+  const [timingsOpen, setTimingsOpen] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
 
   return (
@@ -69,7 +71,7 @@ export default function App() {
 
         <button className="project-chip" type="button">
           <span className="project-name">Untitled project</span>
-          <span className="badge">Stage 0</span>
+          <span className="badge">Stage 1</span>
           <ChevronDown size={14} />
         </button>
 
@@ -80,8 +82,12 @@ export default function App() {
           <button className="ghost compact" type="button">
             16:9 <ChevronDown size={13} />
           </button>
-          <button className="ghost compact" type="button" onClick={() => setSpikeOpen(true)}>
-            Spike
+          <button
+            className="ghost compact timings-trigger"
+            type="button"
+            onClick={() => setTimingsOpen(true)}
+          >
+            <Clock3 size={14} /> Timings
           </button>
           <button className="primary compact" type="button">
             <Download size={15} /> Export
@@ -179,8 +185,9 @@ export default function App() {
 
         <main className="center-stage">
           <section className="preview-card">
-            <div className="preview-frame">
-              <div className="preview-glow" />
+            <div className="preview-stage">
+              <div className="preview-frame">
+                <div className="preview-glow" />
               <div className="preview-hud">
                 <span className="mono">PREVIEW · 16:9</span>
                 <span className="mono">128 BPM</span>
@@ -190,9 +197,10 @@ export default function App() {
                 <span className="lyric-accent">ХОЧУ</span>
               </div>
               <div className="safe-zone" />
-              <div className="preview-footer">
-                <span className="mono">00:12.480 / 00:36.000</span>
-                <span className="mono muted">Bar 7 · Chorus</span>
+                <div className="preview-footer">
+                  <span className="mono">00:12.480 / 00:36.000</span>
+                  <span className="mono muted">Bar 7 · Chorus</span>
+                </div>
               </div>
             </div>
 
@@ -232,41 +240,6 @@ export default function App() {
             </div>
           </section>
 
-          <section className="lyrics-drawer">
-            <div className="lyrics-head">
-              <div>
-                <p className="eyebrow">Sync</p>
-                <h3>Я так хочу</h3>
-              </div>
-              <div className="lyrics-meta">
-                <span className="mono muted">Line 04 / 32</span>
-                <button className="ghost compact" type="button">
-                  Tap sync
-                </button>
-                <button className="ghost compact" type="button">
-                  Table
-                </button>
-              </div>
-            </div>
-            <form className="quick-entry" onSubmit={(event) => event.preventDefault()}>
-              <label>
-                <span className="field-label">Word</span>
-                <input defaultValue="хочу" aria-label="Слово" />
-              </label>
-              <label>
-                <span className="field-label">Start</span>
-                <input className="mono" defaultValue="00:13.100" aria-label="Начало" />
-              </label>
-              <label>
-                <span className="field-label">End</span>
-                <input className="mono" defaultValue="00:14.020" aria-label="Конец" />
-              </label>
-              <button className="icon-button add-button" type="submit" aria-label="Добавить слово">
-                <Plus size={17} />
-              </button>
-              <span className="quick-hint">Enter добавляет и переводит playhead</span>
-            </form>
-          </section>
         </main>
 
         <aside className="inspector">
@@ -392,7 +365,7 @@ export default function App() {
 
           <div className="timeline-status">
             <span className="mono">128 BPM</span>
-            <span className="mono muted">Stage 0 · foundation</span>
+            <span className="mono muted">Stage 1 · metallic graphite</span>
           </div>
         </div>
 
@@ -400,16 +373,31 @@ export default function App() {
           <div className="track-labels">
             <div className="track-label ruler-spacer" />
             <div className="track-label">
-              <span className="mono muted">T</span>
-              <span>Text</span>
+              <span className="track-color track-color-text" />
+              <span className="track-name">Text</span>
+              <span className="track-controls">
+                <button type="button" className="track-btn active" aria-label="Mute Text">M</button>
+                <button type="button" className="track-btn" aria-label="Solo Text">S</button>
+                <button type="button" className="track-btn" aria-label="Lock Text">L</button>
+              </span>
             </div>
             <div className="track-label">
-              <span className="mono muted">V</span>
-              <span>Video</span>
+              <span className="track-color track-color-video" />
+              <span className="track-name">Video</span>
+              <span className="track-controls">
+                <button type="button" className="track-btn" aria-label="Mute Video">M</button>
+                <button type="button" className="track-btn" aria-label="Solo Video">S</button>
+                <button type="button" className="track-btn" aria-label="Lock Video">L</button>
+              </span>
             </div>
             <div className="track-label">
-              <span className="mono muted">A</span>
-              <span>Audio</span>
+              <span className="track-color track-color-audio" />
+              <span className="track-name">Audio</span>
+              <span className="track-controls">
+                <button type="button" className="track-btn" aria-label="Mute Audio">M</button>
+                <button type="button" className="track-btn" aria-label="Solo Audio">S</button>
+                <button type="button" className="track-btn" aria-label="Lock Audio">L</button>
+              </span>
             </div>
           </div>
 
@@ -460,6 +448,8 @@ export default function App() {
           </div>
         </div>
       </section>
+
+      <TimingsDialog open={timingsOpen} onOpenChange={setTimingsOpen} />
 
       {spikeOpen && <SpikePanel onClose={() => setSpikeOpen(false)} autoRun={autoSpike} />}
     </div>

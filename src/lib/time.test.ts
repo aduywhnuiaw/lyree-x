@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { beatDuration, beatTime, formatTimecode, nearestBeat } from "./time";
+import {
+  beatDuration,
+  beatTime,
+  formatTimecode,
+  nearestBeat,
+  parseTimecode,
+} from "./time";
 
 describe("beat math", () => {
   it("computes beat duration at 120 BPM", () => {
@@ -31,5 +37,16 @@ describe("timecode", () => {
 
   it("handles invalid values", () => {
     expect(formatTimecode(-1)).toBe("00:00.000");
+  });
+
+  it("parses mm:ss.mmm and hh:mm:ss.mmm", () => {
+    expect(parseTimecode("00:12.480")).toBeCloseTo(12.48, 6);
+    expect(parseTimecode("01:02:03.500")).toBeCloseTo(3723.5, 6);
+  });
+
+  it("parses raw seconds and rejects garbage", () => {
+    expect(parseTimecode("12.5")).toBeCloseTo(12.5, 6);
+    expect(parseTimecode("abc")).toBeNull();
+    expect(parseTimecode("")).toBeNull();
   });
 });

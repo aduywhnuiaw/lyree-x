@@ -97,7 +97,9 @@ Hard rules:
 
 ## Stage 1 — Design system and app shell
 
-**Goal:** build the full visual shell with no real media logic.
+**Goal:** build the full visual shell with no real media logic, starting with the visual polish requested after Stage 0: **strict metallic graphite**, FL Studio spatial logic without toolbar clutter, mid-contrast and readable — not acid, not flat gray. The full glassy/skeuomorphic look is not the goal; a dense, confident studio instrument is.
+
+**Structural change in this stage:** remove the permanent lyrics/timing drawer under the preview. Add a **Timings** toolbar button that opens a modal workspace with line list, word/start/end table, tap sync, nudge, snap and JSON/CSV import. The preview gets the reclaimed height; the timeline remains the main workspace.
 
 **Branch:** `design/app-shell`
 

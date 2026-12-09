@@ -7,7 +7,21 @@ The format follows Keep a Changelog and Semantic Versioning.
 
 ### Added
 
-- Stage 0 foundation: Tauri 2 + React 19 + TypeScript shell.
+- Stage 1 design system: `MASTER.md`, strict metallic graphite tokens, IBM Plex Sans/Mono + Unbounded bundled locally.
+- Timings toolbar button and Radix Dialog editor: line list, word/start/end table, nudge, tap-sync state, align controls.
+- FL-like track headers with color strips and `M/S/L` controls.
+- 16:9 letterboxed preview stage.
+- Stage 1 screenshots at 1440×900 and 1280×800.
+
+### Changed
+
+- Removed the permanent lyrics/timing drawer under the player.
+- Replaced the pale interim palette with mid-contrast metallic graphite; no acid/neon/glow.
+- Removed the debug Spike button from the product shell; `?spike=auto` remains for QA.
+
+### Stage 0 foundation (prior)
+
+- Tauri 2 + React 19 + TypeScript shell.
 - Rust workspace: core, media, audio, whisper crates.
 - Stage 0 spike panel: WebCodecs checks, FFmpeg version, 5-second test clip, canvas FPS, decode/play test.
 - WebView2 spike verified: H.264 main L4.2 1080p encode, FFmpeg 9.0.2, 5-second H.264/AAC test clip, asset protocol playback.
@@ -20,5 +34,5 @@ The format follows Keep a Changelog and Semantic Versioning.
 
 ### Known limitations
 
-- Real media import, timeline editing, lyrics, Pulse, export and installer are later stages.
-- The Stage 0 UI uses system font fallbacks until the design system stage bundles fonts.
+- Real media import, timeline editing, lyrics, Pulse and export are later stages.
+- Stage 1 typography is bundled; Greek and Vietnamese font subsets are intentionally excluded.
