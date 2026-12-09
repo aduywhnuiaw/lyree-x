@@ -21,6 +21,6 @@ await page.locator(".media-panel .primary").click();
 await page.waitForSelector(".media-item", { timeout: 45_000 });
 await page.waitForTimeout(400);
 const text = await page.locator(".media-panel").innerText();
-await page.screenshot({ path: "docs/qa/stage-2-media.png" });
+// Keep automated QA screenshots out of the public repo: they may contain user media names.
 console.log(text);
 process.exit(0);

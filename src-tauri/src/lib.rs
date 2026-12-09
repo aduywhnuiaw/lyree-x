@@ -19,6 +19,10 @@ struct ImportedMedia {
     height: Option<u32>,
     fps: Option<f64>,
     thumbnail: Option<String>,
+    proxy: Option<String>,
+    filmstrip: Vec<String>,
+    waveform: Option<Vec<f32>>,
+    vfr: bool,
 }
 
 #[tauri::command]
@@ -110,8 +114,11 @@ fn import_media(app: tauri::AppHandle, paths: Vec<String>) -> Result<Vec<Importe
         .map_err(|error| format!("Не удалось получить app cache dir: {error}"))?
         .join("media");
     let thumbs_dir = cache_root.join("thumbs");
+    let proxies_dir = cache_root.join("proxies");
     std::fs::create_dir_all(&thumbs_dir)
         .map_err(|error| format!("Не удалось создать кэш медиа: {error}"))?;
+    std::fs::create_dir_all(&proxies_dir)
+        .map_err(|error| format!("Не удалось создать кэш прокси: {error}"))?;
 
     let mut collected = Vec::new();
     let mut seen = HashSet::new();
@@ -145,6 +152,38 @@ fn import_media(app: tauri::AppHandle, paths: Vec<String>) -> Result<Vec<Importe
             None
         };
 
+        let proxy = if matches!(probe.kind, MediaKind::Video) {
+            let proxy_path = proxies_dir.join(format!("{id}.mp4"));
+            if proxy_path.exists() || lyree_media::generate_proxy(&path, &proxy_path).is_ok() {
+                Some(proxy_path.to_string_lossy().to_string())
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+
+        let mut filmstrip = Vec::new();
+        if matches!(probe.kind, MediaKind::Video) {
+            if let Some(duration) = probe.duration.filter(|duration| *duration > 0.2) {
+                for (index, fraction) in [0.15, 0.5, 0.85].iter().enumerate() {
+                    let frame_path = thumbs_dir.join(format!("{id}-{index}.jpg"));
+                    let seek = duration * fraction;
+                    if frame_path.exists()
+                        || lyree_media::generate_thumbnail(&path, &frame_path, seek).is_ok()
+                    {
+                        filmstrip.push(frame_path.to_string_lossy().to_string());
+                    }
+                }
+            }
+        }
+
+        let waveform = if matches!(probe.kind, MediaKind::Audio) {
+            lyree_media::waveform_peaks(&path, 160).ok()
+        } else {
+            None
+        };
+
         result.push(ImportedMedia {
             id,
             path: probe.path,
@@ -155,6 +194,10 @@ fn import_media(app: tauri::AppHandle, paths: Vec<String>) -> Result<Vec<Importe
             height: probe.height,
             fps: probe.fps,
             thumbnail,
+            proxy,
+            filmstrip,
+            waveform,
+            vfr: probe.vfr,
         });
     }
 
@@ -200,6 +243,26 @@ fn load_project_state(app: tauri::AppHandle) -> Result<Option<serde_json::Value>
 }
 
 #[tauri::command]
+fn save_project_to(path: String, state: serde_json::Value) -> Result<String, String> {
+    let path = PathBuf::from(path);
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)
+            .map_err(|error| format!("Не удалось создать папку проекта: {error}"))?;
+    }
+    let json = serde_json::to_vec_pretty(&state)
+        .map_err(|error| format!("Не удалось сериализовать проект: {error}"))?;
+    std::fs::write(&path, json).map_err(|error| format!("Не удалось сохранить проект: {error}"))?;
+    Ok(path.to_string_lossy().to_string())
+}
+
+#[tauri::command]
+fn load_project_from(path: String) -> Result<serde_json::Value, String> {
+    let bytes =
+        std::fs::read(&path).map_err(|error| format!("Не удалось прочитать проект: {error}"))?;
+    serde_json::from_slice(&bytes).map_err(|error| format!("Повреждённый файл проекта: {error}"))
+}
+
+#[tauri::command]
 fn spike_paths(app: tauri::AppHandle) -> Result<serde_json::Value, String> {
     let cache: PathBuf = app
         .path()
@@ -228,6 +291,8 @@ pub fn run() {
             import_media,
             save_project_state,
             load_project_state,
+            save_project_to,
+            load_project_from,
             spike_paths
         ])
         .run(tauri::generate_context!())

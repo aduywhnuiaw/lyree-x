@@ -1,5 +1,5 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
-import { open } from "@tauri-apps/plugin-dialog";
+import { open, save } from "@tauri-apps/plugin-dialog";
 import {
   Ban,
   Film,
@@ -7,6 +7,7 @@ import {
   Image as ImageIcon,
   LoaderCircle,
   Music2,
+  Save,
   Star,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -25,13 +26,18 @@ type MediaItem = {
   height: number | null;
   fps: number | null;
   thumbnail: string | null;
+  proxy?: string | null;
+  filmstrip?: string[];
+  waveform?: number[];
+  vfr?: boolean;
 };
 
 function meta(item: MediaItem): string {
   const duration = item.duration !== null ? formatTimecode(item.duration, false) : "--:--";
   const resolution = item.width && item.height ? `${item.width}×${item.height}` : "";
   const fps = item.fps ? `${item.fps.toFixed(2)} fps` : "";
-  return [duration, resolution, fps].filter(Boolean).join(" · ");
+  const vfr = item.vfr ? "VFR" : "";
+  return [duration, resolution, fps, vfr].filter(Boolean).join(" · ");
 }
 
 function kindIcon(kind: MediaKind) {
@@ -119,6 +125,46 @@ export function MediaPanel() {
     }
   }
 
+  async function saveProject() {
+    const target = await save({
+      title: "Сохранить проект",
+      defaultPath: "lyree-project.lyrx",
+      filters: [{ name: "Lyree X project", extensions: ["lyrx"] }],
+    });
+    if (!target) {
+      return;
+    }
+    try {
+      await invoke("save_project_to", {
+        path: target,
+        state: { version: 2, media: items },
+      });
+    } catch (cause) {
+      setError(String(cause));
+    }
+  }
+
+  async function openProject() {
+    const source = await open({
+      title: "Открыть проект",
+      multiple: false,
+      filters: [{ name: "Lyree X project", extensions: ["lyrx"] }],
+    });
+    if (!source) {
+      return;
+    }
+    try {
+      const state = await invoke<{ media?: MediaItem[] }>("load_project_from", {
+        path: Array.isArray(source) ? source[0] : source,
+      });
+      if (state.media) {
+        setItems(state.media);
+      }
+    } catch (cause) {
+      setError(String(cause));
+    }
+  }
+
   function toggle(setter: typeof setFavorites, id: string) {
     setter((current) => {
       const next = new Set(current);
@@ -138,7 +184,15 @@ export function MediaPanel() {
           <p className="eyebrow">Library</p>
           <h2>Media</h2>
         </div>
-        <span className="mono muted">{items.length}</span>
+        <div className="media-head-actions">
+          <button className="icon-button" type="button" title="Открыть проект" onClick={() => void openProject()} aria-label="Открыть проект">
+            <FolderOpen size={14} />
+          </button>
+          <button className="icon-button" type="button" title="Сохранить проект" onClick={() => void saveProject()} aria-label="Сохранить проект">
+            <Save size={14} />
+          </button>
+          <span className="mono muted">{items.length}</span>
+        </div>
       </div>
 
       <button className="primary wide" type="button" onClick={() => void importFolder()} disabled={busy}>
@@ -169,7 +223,24 @@ export function MediaPanel() {
             return (
               <div className={`media-item ${isBanned ? "banned" : ""}`} key={item.id}>
                 <div className="media-thumb">
-                  {item.thumbnail ? (
+                  {item.filmstrip && item.filmstrip.length > 0 ? (
+                    <div className="media-filmstrip">
+                      {item.filmstrip.map((frame) => (
+                        <img key={frame} src={convertFileSrc(frame)} alt="" loading="lazy" />
+                      ))}
+                    </div>
+                  ) : item.kind === "audio" && item.waveform && item.waveform.length > 0 ? (
+                    <div className="media-waveform" aria-hidden="true">
+                      {item.waveform
+                        .filter((_, index) => index % 4 === 0)
+                        .map((peak, index) => (
+                          <i
+                            key={`${item.id}-peak-${index}`}
+                            style={{ height: `${Math.max(3, peak * 30)}px` }}
+                          />
+                        ))}
+                    </div>
+                  ) : item.thumbnail ? (
                     <img src={convertFileSrc(item.thumbnail)} alt="" loading="lazy" />
                   ) : (
                     <span className="media-thumb-icon">{kindIcon(item.kind)}</span>

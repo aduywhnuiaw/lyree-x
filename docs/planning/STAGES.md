@@ -141,7 +141,8 @@ Hard rules:
 
 **Execution split:**
 - **2A (checkpoint):** custom window chrome, FL-style menu, media folder import, ffprobe, thumbnails, media pool, library autosave/load, selection guard.
-- **2B (next):** proxies, filmstrip, waveform peaks, scene detection, relink, project open/save dialogs, VFR warning, drag/drop, background import queue.
+- **2B (checkpoint):** proxies, filmstrip, waveform peaks, VFR detection, project open/save.
+- **2C (next):** scene detection, relink, background import queue, VFR warning badge, drag/drop, 20+ asset/long-video acceptance.
 
 **Scope:**
 - Project JSON model, save/load, autosave, recovery, schema version.

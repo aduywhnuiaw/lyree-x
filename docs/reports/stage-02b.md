@@ -1,0 +1,51 @@
+# Stage 2B — Proxies, waveform, filmstrip and project files
+
+Status: checkpoint ready for review
+Branch: `feat/media-import`
+PR: [#11](https://github.com/aduywhnuiaw/lyree-x/pull/11) (draft)
+Date: 2026-12-10
+
+## What was done
+
+- **720p CFR proxies** for imported video:
+  - H.264, 30 fps, AAC audio, faststart;
+  - stored in app cache `media/proxies/<id>.mp4`;
+  - proxy paths returned to the media pool.
+- **Filmstrip**: 3 frames per video at 15% / 50% / 85% of duration in `media/thumbs/<id>-*.jpg`.
+- **Waveform peaks** for audio: 160 normalized peaks per track, rendered as a compact waveform in the media row.
+- **VFR detection** from `r_frame_rate` vs `avg_frame_rate`; flag returned as `vfr`.
+- **Project files**:
+  - Save As / Open via Tauri dialog (`*.lyrx`);
+  - Rust commands `save_project_to` and `load_project_from`;
+  - autosave remains in `projects/autosave.json`.
+- **Media panel header** now has open/save project actions.
+- Media cache constants: proxies, thumbs, autosave.
+
+## Still to do before Stage 2 closes
+
+- Scene detection for long videos and scene split UI.
+- Missing-file relink flow.
+- Background import/proxy queue with progress per asset.
+- VFR warning badge in the UI and proxy fallback explanation.
+- Drag-and-drop import.
+- 20+ asset / long-video acceptance run.
+- Full save/open QA with a clean project.
+
+## Tests
+
+- Typecheck, 9 frontend tests, production build — pass.
+- Rust fmt/clippy/test — pass (18 tests) after the `as_chunks` fix.
+- Sample import: 2 proxies generated, 6 filmstrip frames generated, audio waveform peaks returned.
+- Project save/open commands implemented; native dialog QA still pending.
+- Autosave load verified.
+
+## Demo
+
+The committed `docs/qa/stage-2-media.png` intentionally contains only the four synthetic QA assets (test clip, vertical test, title card, loop audio). User media names are not committed. Automated QA no longer writes screenshots into the public repo.
+
+## Known issues
+
+- Import is synchronous; a large folder blocks the command until probes, proxies and filmstrips finish.
+- Scene detection and relink are not wired yet.
+- VFR is detected but not yet surfaced as a warning badge.
+- Native save/open dialogs are not covered by Playwright; Rust commands need a manual check.

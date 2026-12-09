@@ -4,13 +4,13 @@ Last updated: 2026-12-10
 
 ## Current
 
-- Stage: **2 — Project core and media import (2A checkpoint)**
-- State: **2A checkpoint ready — custom chrome, media import, thumbnails and autosave**
+- Stage: **2 — Project core and media import (2B checkpoint)**
+- State: **2B checkpoint ready — proxies, waveform, filmstrip, project files**
 - Branch: `feat/media-import`
 - PR: [#11](https://github.com/aduywhnuiaw/lyree-x/pull/11) (draft)
 - Stage 1: approved and merged in PR #10
-- Stage 2A report: `docs/reports/stage-02a.md`
-- Next step: Stage 2B — proxies, waveform, scenes, relink, open/save dialogs.
+- Stage 2 reports: `docs/reports/stage-02a.md`, `docs/reports/stage-02b.md`
+- Next step: 2C — scene detection, relink, background queue, VFR warning, long-video acceptance.
 
 ## Approved decisions
 
@@ -41,7 +41,7 @@ Last updated: 2026-12-10
 |---|---|---|---|---|
 | 0 | Foundation, spike and delivery skeleton | approved, merged | #1 | yes |
 | 1 | Design system and app shell | approved, merged | #10 | yes |
-| 2 | Project core and media import | 2A checkpoint | #11 | — |
+| 2 | Project core and media import | 2B checkpoint | #11 | — |
 | 3 | Timeline core | not started | — | — |
 | 4 | Audio analysis and beat grid | not started | — | — |
 | 5 | Lyrics import and timing editor | not started | — | — |

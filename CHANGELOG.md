@@ -14,6 +14,15 @@ The format follows Keep a Changelog and Semantic Versioning.
 - 16:9 letterboxed preview stage.
 - Stage 1 screenshots at 1440×900 and 1280×800.
 
+### Stage 2B — proxies, waveform and project files
+
+- 720p CFR H.264 proxies for imported video.
+- Three-frame filmstrip thumbnails for video.
+- 160-peak waveform data rendered in the media pool for audio.
+- VFR detection from ffprobe frame-rate metadata.
+- Save As / Open project dialogs (`*.lyrx`) with Rust file commands.
+- Media panel save/open actions.
+
 ### Stage 2A — chassis and media import
 
 - Custom metallic window chrome: native decorations disabled, draggable titlebar, functional minimize/maximize/close, 1440 px minimum width.

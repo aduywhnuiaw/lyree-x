@@ -32,6 +32,7 @@ pub struct MediaProbe {
     pub width: Option<u32>,
     pub height: Option<u32>,
     pub fps: Option<f64>,
+    pub vfr: bool,
 }
 
 pub fn binary_version(binary: &str) -> Result<String, String> {
@@ -140,6 +141,13 @@ pub fn probe_media(path: &Path) -> Result<MediaProbe, String> {
     let fps = video
         .and_then(|stream| stream["avg_frame_rate"].as_str())
         .and_then(parse_rate);
+    let real_rate = video
+        .and_then(|stream| stream["r_frame_rate"].as_str())
+        .and_then(parse_rate);
+    let vfr = match (fps, real_rate) {
+        (Some(average), Some(real)) if average > 0.0 => (real - average).abs() / average > 0.01,
+        _ => false,
+    };
 
     Ok(MediaProbe {
         path: path.to_string_lossy().to_string(),
@@ -153,7 +161,98 @@ pub fn probe_media(path: &Path) -> Result<MediaProbe, String> {
         width,
         height,
         fps,
+        vfr,
     })
+}
+
+pub fn generate_proxy(input: &Path, output: &Path) -> Result<(), String> {
+    if let Some(parent) = output.parent() {
+        std::fs::create_dir_all(parent)
+            .map_err(|error| format!("cannot create proxy dir: {error}"))?;
+    }
+
+    let output_arg = output.to_string_lossy().to_string();
+    let result = Command::new("ffmpeg")
+        .args([
+            "-y",
+            "-i",
+            &input.to_string_lossy(),
+            "-vf",
+            "scale=-2:720,fps=30",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "veryfast",
+            "-crf",
+            "23",
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "128k",
+            "-movflags",
+            "+faststart",
+            &output_arg,
+        ])
+        .output()
+        .map_err(|error| format!("ffmpeg not found: {error}"))?;
+
+    if !result.status.success() {
+        return Err(String::from_utf8_lossy(&result.stderr).to_string());
+    }
+
+    Ok(())
+}
+
+pub fn waveform_peaks(input: &Path, buckets: usize) -> Result<Vec<f32>, String> {
+    if buckets == 0 {
+        return Ok(Vec::new());
+    }
+
+    let output = Command::new("ffmpeg")
+        .args([
+            "-v",
+            "error",
+            "-i",
+            &input.to_string_lossy(),
+            "-vn",
+            "-ac",
+            "1",
+            "-ar",
+            "8000",
+            "-f",
+            "f32le",
+            "pipe:1",
+        ])
+        .output()
+        .map_err(|error| format!("ffmpeg not found: {error}"))?;
+
+    if !output.status.success() {
+        return Err(String::from_utf8_lossy(&output.stderr).to_string());
+    }
+
+    let samples: Vec<f32> = output
+        .stdout
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|chunk| f32::from_le_bytes(*chunk))
+        .collect();
+
+    if samples.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    let bucket_size = samples.len().div_ceil(buckets).max(1);
+    let mut peaks = Vec::with_capacity(buckets);
+    for chunk in samples.chunks(bucket_size) {
+        let peak = chunk
+            .iter()
+            .fold(0.0_f32, |current, sample| current.max(sample.abs()));
+        peaks.push((peak * 1000.0).round() / 1000.0);
+    }
+    Ok(peaks)
 }
 
 pub fn generate_thumbnail(input: &Path, output: &Path, at: f64) -> Result<(), String> {
