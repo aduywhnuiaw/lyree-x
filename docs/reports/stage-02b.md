@@ -18,8 +18,9 @@ Date: 2026-12-10
   - Open, Save and Save As live in the topbar **FILE** menu, not in Media;
   - Rust commands `save_project_to` and `load_project_from`;
   - autosave remains in `projects/autosave.json`.
-- **FILE menu project list**: scans `app_local_data_dir/projects/*.lyrx`, shows project names with the modified date, newest first, and opens one on click. The project chip opens the same menu.
-- **Focus styling**: focus rings are neutral steel; the project chip has no outline, so no pale green halo.
+- **FILE menu project list**: scans `app_local_data_dir/projects/*.lyrx`, shows project names with the modified date, newest first, and opens one on click.
+- **Project switcher on the chip**: the project chip has its own dropdown in the same style, with a `PROJECTS` list and `Open project…`; it no longer opens the FILE menu. FILE and the chip highlight independently.
+- **Focus styling**: topbar menu buttons and the project chip have no focus outline, so no white or green halo after a click.
 - Media cache constants: proxies, thumbs, autosave.
 
 ## Still to do before Stage 2 closes
@@ -37,13 +38,15 @@ Date: 2026-12-10
 - Typecheck, 9 frontend tests, production build — pass.
 - Rust fmt/clippy/test — pass (18 tests) after the `as_chunks` fix.
 - Sample import: 2 proxies generated, 6 filmstrip frames generated, audio waveform peaks returned.
-- FILE menu (WebView2 CDP): opens, lists `QA Checkpoint`, opens it, chip shows the project name, all 11 autosaved media items kept; no outline on the project chip.
+- FILE menu (WebView2 CDP): opens its own menu; the chip stays inactive and its dropdown stays closed; no focus outline on FILE.
+- Project chip (WebView2 CDP): opens its own `PROJECTS` dropdown; FILE stays inactive; `QA Checkpoint` is listed and opens; chip shows the project name; all 11 autosaved media items kept; no outline on the chip.
 - Native Save As / Open dialogs are implemented but not driven by Playwright; a manual pass is still pending.
 - Autosave load verified.
 
 ## Demo
 
 - `docs/qa/stage-2-file-menu.png` — FILE menu with Open / Save / Save As and the empty projects list.
+- `docs/qa/stage-2-project-menu.png` — the chip's own project switcher with a project entry.
 
 The committed `docs/qa/stage-2-media.png` intentionally contains only the four synthetic QA assets (test clip, vertical test, title card, loop audio). User media names are not committed. Automated QA no longer writes screenshots into the public repo.
 

@@ -5,7 +5,7 @@ Last updated: 2026-12-10
 ## Current
 
 - Stage: **2 — Project core and media import (2B checkpoint)**
-- State: **2B checkpoint ready — proxies, waveform, filmstrip, project files, FILE menu**
+- State: **2B checkpoint ready — proxies, waveform, filmstrip, project files, FILE menu, project switcher**
 - Branch: `feat/media-import`
 - PR: [#11](https://github.com/aduywhnuiaw/lyree-x/pull/11) (draft)
 - Stage 1: approved and merged in PR #10

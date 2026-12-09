@@ -67,9 +67,9 @@ Minimum window: **1440 px wide**. The context panel and inspector never collapse
 - Drag region: the empty topbar area; buttons remain interactive.
 - Window controls at the right edge: minimize, maximize/restore, close. Close hover uses danger.
 - Menu: `FILE / EDIT / ADD / PATTERNS / VIEW / OPTIONS / TOOLS / HELP`, IBM Plex Sans 11.5 px, weight 400, compact 6 px padding, 28 px hit height. All items except FILE are placeholders until their menus are specified.
-- FILE menu: 264 px dropdown, raised graphite panel, 28 px rows. Open project…, Save, Save as…, then a `PROJECTS` list of local `.lyrx` files by name with a mono date, newest first. Empty state: `No projects yet`. The project chip opens the same menu.
-- Project chip: 12.5 px project name, mono `DRAFT` badge, separated from the menu. Clickable; no focus outline.
-- Focus rings are neutral steel; the signal accent is reserved for active data, never for focus.
+- FILE menu: 264 px dropdown, raised graphite panel, 28 px rows. Open project…, Save, Save as…, then a `PROJECTS` list of local `.lyrx` files by name with a mono date, newest first. Empty state: `No projects yet`.
+- Project chip: 12.5 px project name, mono `DRAFT` badge, separated from the menu. It has its **own** dropdown in the same panel style: `PROJECTS` list plus `Open project…`. FILE and the chip open independently and highlight independently.
+- Topbar menu buttons and the project chip have no focus outline; the signal accent is reserved for active data, never for focus.
 - Minimum width 1440 px.
 - Global `user-select: none`; only `input`, `textarea`, `select` and `contenteditable` are selectable.
 

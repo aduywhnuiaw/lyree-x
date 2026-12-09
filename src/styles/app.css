@@ -78,9 +78,15 @@ button:disabled {
   outline-offset: 2px;
 }
 
-.project-chip:focus-visible {
+/* Topbar chrome is mouse-first: no focus rectangle on menu or window controls. */
+.app-menu-item:focus,
+.app-menu-item:focus-visible,
+.project-chip:focus,
+.project-chip:focus-visible,
+.window-control:focus,
+.window-control:focus-visible {
   outline: none;
-  border-color: var(--steel);
+  box-shadow: none;
 }
 
 ::-webkit-scrollbar {
@@ -145,7 +151,7 @@ button:disabled {
 }
 
 .topbar > .brand,
-.topbar > .project-chip,
+.topbar > .project-chip-wrap,
 .topbar > .top-actions,
 .topbar > .window-controls {
   position: relative;
@@ -347,6 +353,12 @@ button:disabled {
   font-size: 15px;
   font-weight: 700;
   letter-spacing: -0.02em;
+}
+
+.project-chip-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
 }
 
 .project-chip {

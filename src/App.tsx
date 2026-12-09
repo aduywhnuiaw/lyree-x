@@ -92,11 +92,13 @@ export default function App() {
   const [timingsOpen, setTimingsOpen] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [fileMenuOpen, setFileMenuOpen] = useState(false);
+  const [projectMenuOpen, setProjectMenuOpen] = useState(false);
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [projectsDir, setProjectsDir] = useState("");
   const [projectName, setProjectName] = useState("Untitled project");
   const [currentProjectPath, setCurrentProjectPath] = useState<string | null>(null);
   const fileMenuRef = useRef<HTMLDivElement | null>(null);
+  const projectMenuRef = useRef<HTMLDivElement | null>(null);
 
   async function refreshProjects() {
     if (!isTauri()) {
@@ -120,6 +122,7 @@ export default function App() {
       setProjectName(projectNameFromPath(path));
       setCurrentProjectPath(path);
       setFileMenuOpen(false);
+      setProjectMenuOpen(false);
       await refreshProjects();
     } catch (error) {
       console.error(error);
@@ -153,6 +156,7 @@ export default function App() {
       setProjectName(projectNameFromPath(target));
       setCurrentProjectPath(target);
       setFileMenuOpen(false);
+      setProjectMenuOpen(false);
       await refreshProjects();
     } catch (error) {
       console.error(error);
@@ -168,6 +172,7 @@ export default function App() {
       const state = await invoke("load_project_state");
       await invoke("save_project_to", { path: currentProjectPath, state });
       setFileMenuOpen(false);
+      setProjectMenuOpen(false);
       await refreshProjects();
     } catch (error) {
       console.error(error);
@@ -176,21 +181,33 @@ export default function App() {
 
   function toggleFileMenu() {
     setFileMenuOpen((current) => !current);
+    setProjectMenuOpen(false);
+    void refreshProjects();
+  }
+
+  function toggleProjectMenu() {
+    setProjectMenuOpen((current) => !current);
+    setFileMenuOpen(false);
     void refreshProjects();
   }
 
   useEffect(() => {
-    if (!fileMenuOpen) {
+    if (!fileMenuOpen && !projectMenuOpen) {
       return;
     }
     const handlePointer = (event: MouseEvent) => {
-      if (!fileMenuRef.current?.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (!fileMenuRef.current?.contains(target)) {
         setFileMenuOpen(false);
+      }
+      if (!projectMenuRef.current?.contains(target)) {
+        setProjectMenuOpen(false);
       }
     };
     const handleKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setFileMenuOpen(false);
+        setProjectMenuOpen(false);
       }
     };
     window.addEventListener("mousedown", handlePointer);
@@ -199,7 +216,7 @@ export default function App() {
       window.removeEventListener("mousedown", handlePointer);
       window.removeEventListener("keydown", handleKey);
     };
-  }, [fileMenuOpen]);
+  }, [fileMenuOpen, projectMenuOpen]);
 
   useEffect(() => {
     void refreshProjects();
@@ -219,6 +236,29 @@ export default function App() {
     } else {
       await appWindow.close();
     }
+  }
+
+  function renderProjectItems() {
+    if (projects.length === 0) {
+      return <div className="file-menu-empty">No projects yet</div>;
+    }
+    return projects.map((project) => (
+      <button
+        key={project.path}
+        className={`file-menu-item file-menu-project ${
+          project.path === currentProjectPath ? "current" : ""
+        }`}
+        type="button"
+        onClick={() => void openProjectPath(project.path)}
+      >
+        <span className="file-menu-project-name">{project.name}</span>
+        <span className="mono file-menu-date">
+          {project.modified
+            ? new Date(project.modified * 1000).toLocaleDateString("ru-RU")
+            : ""}
+        </span>
+      </button>
+    ));
   }
 
   return (
@@ -251,27 +291,7 @@ export default function App() {
                 </button>
                 <div className="file-menu-sep" />
                 <div className="file-menu-caption">Projects</div>
-                {projects.length === 0 ? (
-                  <div className="file-menu-empty">No projects yet</div>
-                ) : (
-                  projects.map((project) => (
-                    <button
-                      key={project.path}
-                      className={`file-menu-item file-menu-project ${
-                        project.path === currentProjectPath ? "current" : ""
-                      }`}
-                      type="button"
-                      onClick={() => void openProjectPath(project.path)}
-                    >
-                      <span className="file-menu-project-name">{project.name}</span>
-                      <span className="mono file-menu-date">
-                        {project.modified
-                          ? new Date(project.modified * 1000).toLocaleDateString("ru-RU")
-                          : ""}
-                      </span>
-                    </button>
-                  ))
-                )}
+                {renderProjectItems()}
               </div>
             )}
           </div>
@@ -290,17 +310,30 @@ export default function App() {
             ))}
         </nav>
 
-        <button
-          className={`project-chip ${fileMenuOpen ? "active" : ""}`}
-          type="button"
-          onClick={toggleFileMenu}
-          aria-expanded={fileMenuOpen}
-          aria-haspopup="dialog"
-        >
-          <span className="project-name">{projectName}</span>
-          <span className="badge">Draft</span>
-          <ChevronDown size={14} />
-        </button>
+        <div className="project-chip-wrap" ref={projectMenuRef}>
+          <button
+            className={`project-chip ${projectMenuOpen ? "active" : ""}`}
+            type="button"
+            onClick={toggleProjectMenu}
+            aria-expanded={projectMenuOpen}
+            aria-haspopup="dialog"
+          >
+            <span className="project-name">{projectName}</span>
+            <span className="badge">Draft</span>
+            <ChevronDown size={14} />
+          </button>
+
+          {projectMenuOpen && (
+            <div className="file-menu project-menu">
+              <div className="file-menu-caption">Projects</div>
+              {renderProjectItems()}
+              <div className="file-menu-sep" />
+              <button className="file-menu-item" type="button" onClick={() => void openProjectDialog()}>
+                Open project…
+              </button>
+            </div>
+          )}
+        </div>
 
         <div className="top-actions">
           <button className="ghost compact" type="button">

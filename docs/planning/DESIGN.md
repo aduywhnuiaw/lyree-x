@@ -172,7 +172,8 @@ Mono timecodes, hairline rules, lime LED active states, filmstrip textures, tick
 - Minimize, maximize/restore and close use the Tauri window API; no fake controls.
 - Minimum width 1440 px is enforced; the context panel and inspector never disappear.
 - Menu items except FILE are placeholders for now; they must not be styled as bright buttons.
-- FILE is a working dropdown: Open project…, Save, Save as… and a newest-first list of local `.lyrx` projects by name. The project chip opens the same menu.
+- FILE is a working dropdown: Open project…, Save, Save as… and a newest-first list of local `.lyrx` projects by name.
+- The project chip opens its own dropdown in the same panel style with the project list; it does not open FILE. Topbar controls have no focus outline.
 - Text selection is disabled globally; only inputs, textareas, selects and contenteditable fields are selectable.
 
 ## Feedback after Stage 0
