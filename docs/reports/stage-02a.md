@@ -2,7 +2,7 @@
 
 Status: checkpoint ready for review
 Branch: `feat/media-import`
-PR: pending
+PR: [#11](https://github.com/aduywhnuiaw/lyree-x/pull/11) (draft)
 Date: 2026-12-10
 
 ## What was done
