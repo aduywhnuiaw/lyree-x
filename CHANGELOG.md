@@ -22,7 +22,7 @@ The format follows Keep a Changelog and Semantic Versioning.
 - VFR detection from ffprobe frame-rate metadata.
 - Save As / Open project dialogs (`*.lyrx`) with Rust file commands.
 - **FILE** menu in the topbar: Open, Save, Save As and a newest-first list of local projects by name.
-- Project chip gets its own project-switcher dropdown, the same width as the chip and names only, with hairline row dividers; the panel attaches seamlessly to the chip like its continuation. Rows reuse the chip title's typography and left edge; opening fades and slides 6 px (disabled under reduced motion). It no longer opens FILE.
+- Project chip is fixed at 180 px; long names ellipsize before `DRAFT` with a full-name tooltip. It gets its own project-switcher dropdown, the same width as the chip and names only, with hairline row dividers; the panel attaches seamlessly to the chip like its continuation. Rows reuse the chip title's typography and left edge; opening fades and slides 6 px (disabled under reduced motion). It no longer opens FILE.
 - No focus outline on topbar menu buttons or the project chip.
 - Menu strip layered above the titlebar drag region: hover works, and the pressed state stays light instead of flashing dark.
 

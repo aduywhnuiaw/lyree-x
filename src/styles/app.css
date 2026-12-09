@@ -416,8 +416,10 @@ button:disabled {
 
 .project-chip {
   display: flex;
+  flex: 0 0 180px;
   align-items: center;
   gap: 7px;
+  width: 180px;
   height: 32px;
   padding: 0 9px;
   border: 1px solid var(--border);
@@ -432,11 +434,21 @@ button:disabled {
 }
 
 .project-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
   color: var(--text);
   font-size: 12.5px;
   font-weight: 500;
   letter-spacing: -0.01em;
   line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-chip .badge,
+.project-chip > svg {
+  flex-shrink: 0;
 }
 
 .badge {

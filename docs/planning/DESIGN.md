@@ -173,7 +173,7 @@ Mono timecodes, hairline rules, lime LED active states, filmstrip textures, tick
 - Minimum width 1440 px is enforced; the context panel and inspector never disappear.
 - Menu items except FILE are placeholders for now; they must not be styled as bright buttons.
 - FILE is a working dropdown: Open project…, Save, Save as… and a newest-first list of local `.lyrx` projects by name.
-- The project chip opens its own dropdown, exactly the chip width, with project names only (no caption, dates or extra actions). Row labels start at the chip title's x with the same 12.5 px / 500 typography and 32 px rows. Hairline dividers; no gap, shared border and background, square inner corners, so it looks like the chip continues downward. Opening: fade plus 6 px slide, 150 ms, disabled under reduced motion. It does not open FILE. Topbar controls have no focus outline.
+- The project chip is fixed at 180 px; long names ellipsize before `DRAFT` and expose the full name in a tooltip. It opens its own dropdown, exactly the chip width, with project names only (no caption, dates or extra actions). Row labels start at the chip title's x with the same 12.5 px / 500 typography and 32 px rows. Hairline dividers; no gap, shared border and background, square inner corners, so it looks like the chip continues downward. Opening: fade plus 6 px slide, 150 ms, disabled under reduced motion. It does not open FILE. Topbar controls have no focus outline.
 - Text selection is disabled globally; only inputs, textareas, selects and contenteditable fields are selectable.
 
 ## Feedback after Stage 0

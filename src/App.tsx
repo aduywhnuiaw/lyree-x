@@ -337,7 +337,9 @@ export default function App() {
             aria-expanded={projectMenuOpen}
             aria-haspopup="dialog"
           >
-            <span className="project-name">{projectName}</span>
+            <span className="project-name" title={projectName}>
+              {projectName}
+            </span>
             <span className="badge">Draft</span>
             <ChevronDown size={14} />
           </button>
