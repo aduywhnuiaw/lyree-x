@@ -1,0 +1,11 @@
+[package]
+name = "lyree-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Core project, timing and generation model for Lyree X"
+
+[dependencies]
+serde.workspace = true
+thiserror.workspace = true

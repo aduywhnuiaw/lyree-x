@@ -1,0 +1,13 @@
+[package]
+name = "lyree-whisper"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Local Whisper model metadata and transcript model for Lyree X"
+
+[dependencies]
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

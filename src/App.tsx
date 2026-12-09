@@ -1,0 +1,467 @@
+import { useState } from "react";
+import {
+  Activity,
+  ChevronDown,
+  Copy,
+  Download,
+  FolderOpen,
+  Magnet,
+  Maximize2,
+  MousePointer2,
+  Music2,
+  Pause,
+  Play,
+  Plus,
+  Redo2,
+  Scissors,
+  Settings,
+  SkipBack,
+  SkipForward,
+  SlidersHorizontal,
+  Sparkles,
+  Trash2,
+  Type,
+  Undo2,
+  Volume2,
+  Wand2,
+} from "lucide-react";
+import { SpikePanel } from "./features/spike/SpikePanel";
+
+const navItems = [
+  { id: "generate", label: "Generate", icon: Wand2 },
+  { id: "media", label: "Media", icon: FolderOpen },
+  { id: "lyrics", label: "Lyrics", icon: Music2 },
+  { id: "text", label: "Text", icon: Type },
+  { id: "effects", label: "Effects", icon: Sparkles },
+  { id: "presets", label: "Presets", icon: SlidersHorizontal },
+  { id: "settings", label: "Settings", icon: Settings },
+] as const;
+
+const videoBlocks = [
+  { left: 0, width: 13, label: "01" },
+  { left: 13, width: 7, label: "02" },
+  { left: 20, width: 15, label: "03" },
+  { left: 35, width: 8, label: "04" },
+  { left: 43, width: 18, label: "05" },
+  { left: 61, width: 10, label: "06" },
+  { left: 71, width: 14, label: "07" },
+  { left: 85, width: 15, label: "08" },
+];
+
+const rulerMarks = ["0:00", "0:05", "0:10", "0:15", "0:20", "0:25", "0:30", "0:35"];
+
+const autoSpike =
+  typeof window !== "undefined" &&
+  new URLSearchParams(window.location.search).get("spike") === "auto";
+
+export default function App() {
+  const [activeNav, setActiveNav] = useState("generate");
+  const [spikeOpen, setSpikeOpen] = useState(autoSpike);
+  const [isPlaying, setIsPlaying] = useState(false);
+
+  return (
+    <div className="app-shell">
+      <header className="topbar">
+        <div className="brand">
+          <span className="brand-mark">X</span>
+          <span className="brand-name">Lyree X</span>
+        </div>
+
+        <button className="project-chip" type="button">
+          <span className="project-name">Untitled project</span>
+          <span className="badge">Stage 0</span>
+          <ChevronDown size={14} />
+        </button>
+
+        <div className="top-actions">
+          <span className="top-stat">
+            <Activity size={14} /> 128 BPM
+          </span>
+          <button className="ghost compact" type="button">
+            16:9 <ChevronDown size={13} />
+          </button>
+          <button className="ghost compact" type="button" onClick={() => setSpikeOpen(true)}>
+            Spike
+          </button>
+          <button className="primary compact" type="button">
+            <Download size={15} /> Export
+          </button>
+        </div>
+      </header>
+
+      <div className="workspace">
+        <nav className="rail" aria-label="Разделы">
+          {navItems.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`rail-item ${activeNav === item.id ? "active" : ""}`}
+              onClick={() => setActiveNav(item.id)}
+              title={item.label}
+            >
+              <item.icon size={19} strokeWidth={1.5} />
+              <span>{item.label}</span>
+            </button>
+          ))}
+        </nav>
+
+        <aside className="context-panel">
+          <div className="panel-heading">
+            <div>
+              <p className="eyebrow">Pulse engine</p>
+              <h2>Generate</h2>
+            </div>
+            <span className="status-dot" />
+          </div>
+
+          <div className="seed-row">
+            <div>
+              <span className="field-label">Seed</span>
+              <span className="mono seed-value">4821</span>
+            </div>
+            <button className="icon-button" type="button" aria-label="Новый seed">
+              <Sparkles size={16} />
+            </button>
+          </div>
+
+          <label className="field">
+            <span className="field-row">
+              <span className="field-label">Intensity</span>
+              <span className="mono muted">Balanced</span>
+            </span>
+            <input type="range" min={0} max={100} defaultValue={58} />
+          </label>
+
+          <div className="preset-stack">
+            {[
+              ["Calm", "длинные шоты", 24],
+              ["Balanced", "по битам", 58],
+              ["Hype", "плотный монтаж", 86],
+            ].map(([name, note, value]) => (
+              <button
+                key={name}
+                type="button"
+                className={`preset-row ${name === "Balanced" ? "selected" : ""}`}
+              >
+                <span>
+                  <strong>{name}</strong>
+                  <small>{note}</small>
+                </span>
+                <span className="preset-meter">
+                  <i style={{ width: `${value}%` }} />
+                </span>
+              </button>
+            ))}
+          </div>
+
+          <div className="context-note">
+            <span className="mono">4/4</span>
+            <span>Кривая интенсивности появится на таймлайне.</span>
+          </div>
+
+          <button className="primary wide" type="button">
+            <Wand2 size={16} /> Generate draft
+          </button>
+
+          <div className="lock-row">
+            <span>Locked clips</span>
+            <span className="mono">3</span>
+          </div>
+
+          <div className="variants">
+            {[1, 2, 3, 4].map((n) => (
+              <button key={n} type="button" className="variant" aria-label={`Вариант ${n}`}>
+                <span>{n}</span>
+              </button>
+            ))}
+          </div>
+        </aside>
+
+        <main className="center-stage">
+          <section className="preview-card">
+            <div className="preview-frame">
+              <div className="preview-glow" />
+              <div className="preview-hud">
+                <span className="mono">PREVIEW · 16:9</span>
+                <span className="mono">128 BPM</span>
+              </div>
+              <div className="lyric-composition">
+                <span className="lyric-white">Я ТАК</span>
+                <span className="lyric-accent">ХОЧУ</span>
+              </div>
+              <div className="safe-zone" />
+              <div className="preview-footer">
+                <span className="mono">00:12.480 / 00:36.000</span>
+                <span className="mono muted">Bar 7 · Chorus</span>
+              </div>
+            </div>
+
+            <div className="transport">
+              <div className="transport-left">
+                <button className="icon-button" type="button" aria-label="В начало">
+                  <SkipBack size={17} />
+                </button>
+                <button
+                  className="play-button"
+                  type="button"
+                  aria-label={isPlaying ? "Пауза" : "Играть"}
+                  onClick={() => setIsPlaying((value) => !value)}
+                >
+                  {isPlaying ? <Pause size={18} /> : <Play size={18} />}
+                </button>
+                <button className="icon-button" type="button" aria-label="В конец">
+                  <SkipForward size={17} />
+                </button>
+                <span className="mono timecode">00:12.480</span>
+              </div>
+              <div className="transport-scrub">
+                <div className="scrub-track">
+                  <span className="scrub-fill" />
+                  <span className="scrub-thumb" />
+                </div>
+                <span className="mono muted">00:36.000</span>
+              </div>
+              <div className="transport-right">
+                <button className="icon-button" type="button" aria-label="Звук">
+                  <Volume2 size={17} />
+                </button>
+                <button className="icon-button" type="button" aria-label="На весь экран">
+                  <Maximize2 size={17} />
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section className="lyrics-drawer">
+            <div className="lyrics-head">
+              <div>
+                <p className="eyebrow">Sync</p>
+                <h3>Я так хочу</h3>
+              </div>
+              <div className="lyrics-meta">
+                <span className="mono muted">Line 04 / 32</span>
+                <button className="ghost compact" type="button">
+                  Tap sync
+                </button>
+                <button className="ghost compact" type="button">
+                  Table
+                </button>
+              </div>
+            </div>
+            <form className="quick-entry" onSubmit={(event) => event.preventDefault()}>
+              <label>
+                <span className="field-label">Word</span>
+                <input defaultValue="хочу" aria-label="Слово" />
+              </label>
+              <label>
+                <span className="field-label">Start</span>
+                <input className="mono" defaultValue="00:13.100" aria-label="Начало" />
+              </label>
+              <label>
+                <span className="field-label">End</span>
+                <input className="mono" defaultValue="00:14.020" aria-label="Конец" />
+              </label>
+              <button className="icon-button add-button" type="submit" aria-label="Добавить слово">
+                <Plus size={17} />
+              </button>
+              <span className="quick-hint">Enter добавляет и переводит playhead</span>
+            </form>
+          </section>
+        </main>
+
+        <aside className="inspector">
+          <div className="inspector-tabs">
+            <button type="button" className="active">
+              Text
+            </button>
+            <button type="button">Effects</button>
+            <button type="button">Settings</button>
+          </div>
+
+          <div className="inspector-body">
+            <label className="field">
+              <span className="field-label">Text</span>
+              <textarea defaultValue="Я так хочу" rows={2} />
+            </label>
+
+            <div className="field-grid">
+              <label className="field">
+                <span className="field-label">Font</span>
+                <select defaultValue="Unbounded">
+                  <option>Unbounded</option>
+                  <option>Oswald</option>
+                  <option>Caveat</option>
+                </select>
+              </label>
+              <label className="field">
+                <span className="field-label">Weight</span>
+                <select defaultValue="Bold">
+                  <option>Bold</option>
+                  <option>Black</option>
+                  <option>Medium</option>
+                </select>
+              </label>
+            </div>
+
+            <div className="field-row compact-row">
+              <span className="field-label">Color</span>
+              <span className="color-swatch content-swatch" />
+            </div>
+
+            <label className="field">
+              <span className="field-row">
+                <span className="field-label">Size</span>
+                <span className="mono muted">120%</span>
+              </span>
+              <input type="range" min={70} max={160} defaultValue={120} />
+            </label>
+
+            <label className="field">
+              <span className="field-row">
+                <span className="field-label">Position X</span>
+                <span className="mono muted">50%</span>
+              </span>
+              <input type="range" min={0} max={100} defaultValue={50} />
+            </label>
+
+            <label className="field">
+              <span className="field-row">
+                <span className="field-label">Position Y</span>
+                <span className="mono muted">62%</span>
+              </span>
+              <input type="range" min={0} max={100} defaultValue={62} />
+            </label>
+
+            <label className="field">
+              <span className="field-label">Animation</span>
+              <select defaultValue="Fade in">
+                <option>Fade in</option>
+                <option>Karaoke fill</option>
+                <option>Pop</option>
+                <option>Typewriter</option>
+              </select>
+            </label>
+
+            <div className="inspector-divider" />
+
+            <div className="word-style">
+              <div>
+                <span className="field-label">Word override</span>
+                <strong>«хочу»</strong>
+              </div>
+              <span className="color-swatch content-swatch" />
+            </div>
+
+            <button className="ghost wide" type="button">
+              Apply to all lines
+            </button>
+          </div>
+        </aside>
+      </div>
+
+      <section className="timeline">
+        <div className="timeline-toolbar">
+          <div className="tool-group">
+            <button className="icon-button" type="button" aria-label="Отменить">
+              <Undo2 size={16} />
+            </button>
+            <button className="icon-button" type="button" aria-label="Повторить">
+              <Redo2 size={16} />
+            </button>
+            <span className="tool-divider" />
+            <button className="icon-button active" type="button" aria-label="Выделение">
+              <MousePointer2 size={16} />
+            </button>
+            <button className="icon-button" type="button" aria-label="Ножницы">
+              <Scissors size={16} />
+            </button>
+            <button className="icon-button" type="button" aria-label="Копировать">
+              <Copy size={16} />
+            </button>
+            <button className="icon-button" type="button" aria-label="Удалить">
+              <Trash2 size={16} />
+            </button>
+          </div>
+
+          <div className="tool-group">
+            <button className="tool-pill active" type="button">
+              <Magnet size={14} /> Snap 1/4
+            </button>
+            <span className="tool-pill muted">Bar · Beat · Frame</span>
+          </div>
+
+          <div className="timeline-status">
+            <span className="mono">128 BPM</span>
+            <span className="mono muted">Stage 0 · foundation</span>
+          </div>
+        </div>
+
+        <div className="timeline-body">
+          <div className="track-labels">
+            <div className="track-label ruler-spacer" />
+            <div className="track-label">
+              <span className="mono muted">T</span>
+              <span>Text</span>
+            </div>
+            <div className="track-label">
+              <span className="mono muted">V</span>
+              <span>Video</span>
+            </div>
+            <div className="track-label">
+              <span className="mono muted">A</span>
+              <span>Audio</span>
+            </div>
+          </div>
+
+          <div className="track-area">
+            <div className="ruler">
+              {rulerMarks.map((mark) => (
+                <span key={mark} className="mono">
+                  {mark}
+                </span>
+              ))}
+            </div>
+
+            <div className="lane text-lane">
+              <div className="clip text-clip clip-one">
+                <span>Я ТАК ХОЧУ</span>
+              </div>
+              <div className="clip text-clip clip-two">
+                <span>БЕГАТЬ</span>
+              </div>
+            </div>
+
+            <div className="lane video-lane">
+              {videoBlocks.map((block) => (
+                <div
+                  key={block.label}
+                  className="clip video-clip"
+                  style={{ left: `${block.left}%`, width: `${block.width}%` }}
+                >
+                  <span className="mono">{block.label}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="lane audio-lane">
+              <div className="waveform" aria-hidden="true">
+                {Array.from({ length: 140 }).map((_, index) => {
+                  const height = 12 + Math.abs(Math.sin(index * 0.43) * 30);
+                  return <i key={index} style={{ height: `${height}px` }} />;
+                })}
+              </div>
+              <span className="audio-label mono">track_01.wav</span>
+            </div>
+
+            <div className="beat-lines" aria-hidden="true" />
+            <div className="playhead" aria-hidden="true">
+              <span />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {spikeOpen && <SpikePanel onClose={() => setSpikeOpen(false)} autoRun={autoSpike} />}
+    </div>
+  );
+}
