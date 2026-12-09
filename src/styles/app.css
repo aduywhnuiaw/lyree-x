@@ -324,7 +324,35 @@ button:disabled {
 
 .project-chip.active {
   border-color: #34383e;
-  background: var(--panel-soft);
+  border-bottom-color: transparent;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  background: #1a1c20;
+}
+
+.project-menu {
+  top: 100%;
+  left: 0;
+  right: 0;
+  width: auto;
+  min-width: 100%;
+  padding: 4px;
+  border-top: 0;
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(180deg, #1a1c20, #141518);
+}
+
+.project-menu .file-menu-item {
+  height: 30px;
+  border-radius: 0;
+}
+
+.project-menu .file-menu-project + .file-menu-project {
+  border-top: 1px solid rgba(255, 255, 255, 0.055);
+}
+
+.project-menu .file-menu-project-name {
+  width: 100%;
 }
 
 .brand {

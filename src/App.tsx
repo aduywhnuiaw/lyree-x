@@ -261,6 +261,25 @@ export default function App() {
     ));
   }
 
+  function renderProjectNames() {
+    if (projects.length === 0) {
+      return <div className="file-menu-empty">No projects yet</div>;
+    }
+    return projects.map((project) => (
+      <button
+        key={project.path}
+        className={`file-menu-item file-menu-project ${
+          project.path === currentProjectPath ? "current" : ""
+        }`}
+        type="button"
+        title={project.name}
+        onClick={() => void openProjectPath(project.path)}
+      >
+        <span className="file-menu-project-name">{project.name}</span>
+      </button>
+    ));
+  }
+
   return (
     <div className="app-shell">
       <header className="topbar">
@@ -324,14 +343,7 @@ export default function App() {
           </button>
 
           {projectMenuOpen && (
-            <div className="file-menu project-menu">
-              <div className="file-menu-caption">Projects</div>
-              {renderProjectItems()}
-              <div className="file-menu-sep" />
-              <button className="file-menu-item" type="button" onClick={() => void openProjectDialog()}>
-                Open project…
-              </button>
-            </div>
+            <div className="file-menu project-menu">{renderProjectNames()}</div>
           )}
         </div>
 

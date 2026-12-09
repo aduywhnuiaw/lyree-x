@@ -8,6 +8,9 @@ if (!page) {
   throw new Error("WebView2 page not found");
 }
 
+await page.reload();
+await page.waitForTimeout(800);
+
 const outline = (locator) =>
   locator.evaluate((element) => {
     const styles = getComputedStyle(element);

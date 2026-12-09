@@ -19,7 +19,7 @@ Date: 2026-12-10
   - Rust commands `save_project_to` and `load_project_from`;
   - autosave remains in `projects/autosave.json`.
 - **FILE menu project list**: scans `app_local_data_dir/projects/*.lyrx`, shows project names with the modified date, newest first, and opens one on click.
-- **Project switcher on the chip**: the project chip has its own dropdown in the same style, with a `PROJECTS` list and `Open project…`; it no longer opens the FILE menu. FILE and the chip highlight independently.
+- **Project switcher on the chip**: the project chip has its own dropdown, exactly the chip width, with project names only — no caption, dates or extra actions. Rows are divided by 1 px hairlines, and the panel attaches to the chip with no gap, shared border and background, and square inner corners, so it reads as the chip extending downward. It no longer opens the FILE menu. FILE and the chip highlight independently.
 - **Focus styling**: topbar menu buttons and the project chip have no focus outline, so no white or green halo after a click.
 - **Menu strip polish**: the strip sits above the drag region, so hover works; pressed and open states both use the light highlight, with no dark press flash.
 - Media cache constants: proxies, thumbs, autosave.
@@ -40,14 +40,15 @@ Date: 2026-12-10
 - Rust fmt/clippy/test — pass (18 tests) after the `as_chunks` fix.
 - Sample import: 2 proxies generated, 6 filmstrip frames generated, audio waveform peaks returned.
 - FILE menu (WebView2 CDP): opens its own menu; the chip stays inactive and its dropdown stays closed; no focus outline on FILE.
-- Project chip (WebView2 CDP): opens its own `PROJECTS` dropdown; FILE stays inactive; `QA Checkpoint` is listed and opens; chip shows the project name; all 11 autosaved media items kept; no outline on the chip.
+- Project chip (WebView2 CDP): opens its own dropdown; FILE stays inactive; dropdown width equals the chip width (179.84 px both); only project names are listed; `Midnight City` opens; all 11 autosaved media items kept; no outline on the chip.
+- Fake projects for visual QA: `Неоновый драйв.lyrx`, `Midnight City.lyrx`, `Летний луп 2026.lyrx` in the app projects folder (copies of the current autosave, so opening one does not drop media).
 - Native Save As / Open dialogs are implemented but not driven by Playwright; a manual pass is still pending.
 - Autosave load verified.
 
 ## Demo
 
 - `docs/qa/stage-2-file-menu.png` — FILE menu with Open / Save / Save As and the empty projects list.
-- `docs/qa/stage-2-project-menu.png` — the chip's own project switcher with a project entry.
+- `docs/qa/stage-2-project-menu.png` — the chip's own project switcher, same width as the chip, with three project names.
 
 The committed `docs/qa/stage-2-media.png` intentionally contains only the four synthetic QA assets (test clip, vertical test, title card, loop audio). User media names are not committed. Automated QA no longer writes screenshots into the public repo.
 
