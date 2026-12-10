@@ -117,10 +117,6 @@ function isTypingTarget(target: EventTarget | null): boolean {
   );
 }
 
-function isButtonTarget(target: EventTarget | null): boolean {
-  return (target as HTMLElement | null)?.tagName === "BUTTON";
-}
-
 const Waveform = memo(function Waveform({ peaks }: { peaks?: number[] }) {
   const data = useMemo(() => {
     const source =
@@ -1129,48 +1125,52 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
         setContextMenu(null);
         return;
       }
-      if (event.key === " " && isButtonTarget(event.target)) {
-        return;
-      }
-      const key = event.key.toLowerCase();
-      const mod = event.ctrlKey || event.metaKey;
-
       if (event.key === " ") {
         event.preventDefault();
         togglePlay();
-      } else if (mod && key === "z" && !event.shiftKey) {
+        return;
+      }
+      const code = event.code;
+      const key = event.key.toLowerCase();
+      const mod = event.ctrlKey || event.metaKey;
+      // Physical code makes shortcuts work on a Russian layout; the key
+      // fallback keeps AZERTY/Dvorak users covered.
+      const has = (letter: string) =>
+        code === `Key${letter}` || key === letter.toLowerCase();
+
+      if (mod && has("Z") && !event.shiftKey) {
         event.preventDefault();
         undo();
-      } else if ((mod && key === "z" && event.shiftKey) || (mod && key === "y")) {
+      } else if ((mod && has("Z") && event.shiftKey) || (mod && has("Y"))) {
         event.preventDefault();
         redo();
-      } else if (mod && key === "a") {
+      } else if (mod && has("A")) {
         event.preventDefault();
         selectAll();
-      } else if (mod && key === "c") {
+      } else if (mod && has("C")) {
         event.preventDefault();
         copySelected();
-      } else if (mod && key === "x") {
+      } else if (mod && has("X")) {
         event.preventDefault();
         cutSelected();
-      } else if (mod && key === "v") {
+      } else if (mod && has("V")) {
         event.preventDefault();
         pasteClips();
-      } else if (mod && key === "d") {
+      } else if (mod && has("D")) {
         event.preventDefault();
         duplicateSelected();
       } else if (event.key === "Delete" || event.key === "Backspace") {
         event.preventDefault();
         deleteSelected();
-      } else if (key === "m" && !mod) {
+      } else if (has("M") && !mod) {
         event.preventDefault();
         addMarker();
-      } else if (key === "s" && !mod) {
+      } else if (has("S") && !mod) {
         event.preventDefault();
         splitAtPlayhead();
-      } else if (key === "b" && !mod) {
+      } else if (has("B") && !mod) {
         setTool("blade");
-      } else if (key === "v" && !mod) {
+      } else if (has("V") && !mod) {
         setTool("select");
       } else if (event.key === "ArrowLeft") {
         event.preventDefault();
@@ -1457,14 +1457,13 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       start = Math.max(0, start);
 
       if (!alt) {
-        const rawStart = start;
         start = snapTime(originalDoc, start, {
           pxPerSecond: activeZoom,
           excludeClipIds: selectedIds,
           playhead: playheadRef.current,
           markers: originalDoc.markers.map((marker) => marker.time),
         });
-        setSnapGuide(Math.abs(start - rawStart) > 0.00001 ? start : null);
+        setSnapGuide(originalDoc.settings.snap === "off" ? null : start);
       } else {
         setSnapGuide(null);
       }
@@ -1629,11 +1628,19 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       if (!active) {
         return;
       }
+      // Ignore sub-pixel jitter so a click never becomes a 1 px edit.
+      if (!active.changed && Math.abs(moveEvent.clientX - active.startX) < 3) {
+        return;
+      }
       const dx = (moveEvent.clientX - active.startX) / active.originalDoc.settings.zoom;
       const next = buildDragDoc(active, dx, moveEvent.altKey);
       if (next) {
         previewDoc(next);
         active.changed = true;
+      } else {
+        // Returning to the original snapped position must visually snap back.
+        previewDoc(active.originalDoc);
+        active.changed = false;
       }
     };
     const onUp = () => {
@@ -1828,8 +1835,16 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
   const menuTrack = menuClip
     ? doc.tracks.find((track) => track.id === menuClip.trackId)
     : undefined;
+  const menuLocked = !!menuTrack?.locked;
+  const menuLaneTrack =
+    contextMenu?.kind === "lane"
+      ? doc.tracks.find((track) => track.id === contextMenu.trackId)
+      : undefined;
+  const menuPasteDisabled =
+    clipboardCount === 0 || !!menuLaneTrack?.locked || !!menuLaneTrack?.hidden;
   const menuCanSplit =
     !!menuClip &&
+    !menuLocked &&
     playhead > menuClip.start + 0.04 &&
     playhead < menuClip.start + menuClip.duration - 0.04;
   const menuMarker =
@@ -2309,10 +2324,20 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                 <button className="tl-menu-item" type="button" onClick={menuCopyClip}>
                   Copy
                 </button>
-                <button className="tl-menu-item" type="button" onClick={menuCutClip}>
+                <button
+                  className="tl-menu-item"
+                  type="button"
+                  disabled={menuLocked}
+                  onClick={menuCutClip}
+                >
                   Cut
                 </button>
-                <button className="tl-menu-item" type="button" onClick={menuDuplicateClip}>
+                <button
+                  className="tl-menu-item"
+                  type="button"
+                  disabled={menuLocked}
+                  onClick={menuDuplicateClip}
+                >
                   Duplicate
                 </button>
                 <div className="tl-menu-sep" />
@@ -2324,7 +2349,12 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                 >
                   Split at playhead
                 </button>
-                <button className="tl-menu-item danger" type="button" onClick={menuDeleteClip}>
+                <button
+                  className="tl-menu-item danger"
+                  type="button"
+                  disabled={menuLocked}
+                  onClick={menuDeleteClip}
+                >
                   Delete
                 </button>
                 <div className="tl-menu-sep" />
@@ -2349,7 +2379,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                 <button
                   className="tl-menu-item"
                   type="button"
-                  disabled={clipboardCount === 0}
+                  disabled={menuPasteDisabled}
                   onClick={menuPasteHere}
                 >
                   Paste here

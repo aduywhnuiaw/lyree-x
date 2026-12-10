@@ -17,15 +17,20 @@ The format follows Keep a Changelog and Semantic Versioning.
 ### Stage 3 follow-up fixes (user review, 2026-12-10)
 
 - Move snapping always uses the clip's left edge; trim snaps the active edge; marker magnets use a 5 px threshold with a live snap guide.
+- Grid snap stays **strict**: every dragged clip lands on a grid line; Alt is free. A short drag no longer freezes the preview or skips a line when the pointer comes back to the start.
+- Drag follows the pointer without the 45 ms animation and ignores sub-3 px jitter; the preview resets to the original position when a snapped move returns to it.
 - Blade tool: FL-style blue cut line with small Y caps on the hovered track, grid-snapped, Alt for free cuts; crosshair cursor.
 - Playhead scrubbing snaps to the current grid; Alt is free.
 - BPM is editable in the existing pill (40–300), persists and rebuilds the grid/ruler.
-- Clip context menu: Copy, Cut, Duplicate, Split at playhead, Delete, Lock. Empty-lane menu: Paste here, Add marker here, Select all, Clear selection. Native context menu suppressed outside fields.
+- Clip context menu: Copy, Cut, Duplicate, Split at playhead, Delete, Lock. Empty-lane menu: Paste here, Add marker here, Select all, Clear selection. Native context menu suppressed outside fields. Actions that cannot run on a locked track are disabled.
 - Toolbar Copy no longer duplicates; Copy/Cut/Paste clipboard with Ctrl+C/X/V and a Paste button.
 - Media library rows show only the favorite star; add/scenes/ban/relink moved to right-click. Favorites sort newest-first and persist.
 - Media can be dragged from the library to the timeline with a ghost, target-track highlight, insertion line and clip entrance animation.
 - Marker list button in the timeline header with jump/delete rows; marker right-click Jump/Delete.
 - Timings: load/save via project state, Apply persists, Start uses the real playhead, Space tap stamps words, JSON/CSV import.
+- Timeline shortcuts use physical key codes plus a letter fallback, so Ctrl+Z/C/X/V/D/A, S, B, V and M work on a Russian layout; Space always plays even after clicking a toolbar button.
+- Clicking outside a field blurs it, so shortcuts work immediately after BPM or text editing.
+- The lyric composition scales with the preview frame on large windows instead of staying fixed at 76 px.
 - Tab no longer focuses/highlights chrome; tiny cross caps, smooth clip/menu/drop animations.
 
 ### Review fixes (2026-12-10)

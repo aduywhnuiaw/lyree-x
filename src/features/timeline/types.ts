@@ -195,8 +195,9 @@ type SnapOptions = {
 };
 
 /**
- * Grid snap is sticky; clip edges and the playhead win when they are closer
- * than the pixel threshold. Alt bypasses the whole function in the caller.
+ * Grid snap is sticky: the left edge always lands on a grid line. Clip edges,
+ * markers and the playhead win when they are closer than the pixel threshold.
+ * Alt bypasses the whole function in the caller.
  */
 export function snapTime(
   doc: TimelineDoc,

@@ -341,6 +341,25 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target?.closest(
+          'input, textarea, select, [contenteditable="true"]',
+        )
+      ) {
+        return;
+      }
+      const active = document.activeElement as HTMLElement | null;
+      if (active && active !== document.body) {
+        active.blur();
+      }
+    };
+    window.addEventListener("pointerdown", onPointerDown, true);
+    return () => window.removeEventListener("pointerdown", onPointerDown, true);
+  }, []);
+
+  useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Tab") {
         return;

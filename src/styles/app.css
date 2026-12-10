@@ -1010,7 +1010,7 @@ input[type="range"] {
   gap: 2px;
   transform: translate(-50%, -50%) rotate(-3deg);
   font-family: var(--font-display);
-  font-size: clamp(34px, 5.2vw, 76px);
+  font-size: clamp(34px, min(10.5cqw, 18.6cqh), 132px);
   font-weight: 800;
   letter-spacing: -0.045em;
   line-height: 0.92;
@@ -3052,6 +3052,13 @@ input[type="range"] {
     border-color 120ms ease,
     box-shadow 120ms ease;
   animation: tl-clip-in 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Follow the pointer 1:1 while dragging; transitions would make the clip lag
+   behind and look glued until it jumps to the next grid position. */
+.tl-timeline.dragging .tl-clip {
+  transition: none;
+  animation: none;
 }
 
 @keyframes tl-clip-in {
