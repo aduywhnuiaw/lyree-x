@@ -50,3 +50,14 @@ cargo test --workspace
 ## Clean VM QA
 
 Installer and update stages require clean Windows 10/11 VMs with no Node, Rust, FFmpeg or WebView2 installed. See `docs/planning/RELEASE.md`.
+
+## Knowledge graph (graphify)
+
+The repo keeps a local knowledge graph under `graphify-out/` (gitignored via `.git/info/exclude`). It is a static snapshot, not a live index.
+
+Refresh policy (agent-owned):
+- After every major work batch and at every stage merge: run `graphify update .` (incremental, uses the SHA256 cache; seconds to a minute).
+- Full rebuild (`/graphify .`) only on structural change: new crate, new feature folder, large refactor, or when the graph drifts noticeably.
+- Never run `graphify watch` / `--watch`: it is expensive and not needed for this workflow.
+- Keep `graphify-out/` out of commits and PRs; the manifest (`.graphify_build.json`) records corpus exclusions such as `src-tauri/icons/**` and `ico.png`.
+- The two AMBIGUOUS edges and dangling/collapsed edges reported by graphify are extraction artifacts, not code defects.

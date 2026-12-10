@@ -199,9 +199,17 @@ export function barDuration(settings: TimelineSettings): number {
   return beatDuration(settings) * Math.max(1, settings.beatsPerBar);
 }
 
-/** First grid line, seconds. Negative offsets are clamped to zero. */
+/** First grid line at or after zero, seconds. Keeps negative offsets aligned. */
 export function gridStart(settings: TimelineSettings): number {
-  return Number.isFinite(settings.offset) ? Math.max(0, settings.offset) : 0;
+  if (!Number.isFinite(settings.offset)) {
+    return 0;
+  }
+  const beat = beatDuration(settings);
+  if (beat <= 0) {
+    return Math.max(0, settings.offset);
+  }
+  const steps = Math.ceil(-settings.offset / beat);
+  return settings.offset + steps * beat;
 }
 
 export function snapStep(settings: TimelineSettings): number {
