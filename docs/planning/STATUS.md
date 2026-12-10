@@ -8,9 +8,9 @@ Last updated: 2026-12-10
 - State: **review complete — critical data-safety and editing bugs fixed; fixes pending review**
 - Branch: `feat/timeline-core`
 - PR: [#12](https://github.com/aduywhnuiaw/lyree-x/pull/12) (draft)
-- Stage 2: merged in PR #11; approval is currently withheld by the user
+- Stage 2: approved and merged in PR #11
 - Reports: `docs/reports/stage-03.md`, `docs/reports/review-2026-12-10.md`
-- Next step: **none** — Stage 4 is explicitly not started; await user decision.
+- Next step: **none** — Stage 3 approval pending; Stage 4 is explicitly not started.
 
 ## Approved decisions
 

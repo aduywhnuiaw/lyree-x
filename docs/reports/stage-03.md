@@ -5,7 +5,7 @@ Branch: `feat/timeline-core`
 PR: [#12](https://github.com/aduywhnuiaw/lyree-x/pull/12) (draft)
 Date: 2026-12-10
 
-> Review and fixes: [`docs/reports/review-2026-12-10.md`](review-2026-12-10.md). It lists the fixed data-safety and editing bugs and the remaining open issues.
+> Review and fixes: [`docs/reports/review-2026-12-10.md`](review-2026-12-10.md). It lists the fixed data-safety and editing bugs and the remaining open issues. Stage 4 is not started; PR #12 remains draft.
 
 ## What was done
 
