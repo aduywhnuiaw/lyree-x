@@ -8,6 +8,4 @@ description = "FFmpeg-backed media probing and proxy helpers for Lyree X"
 
 [dependencies]
 serde.workspace = true
-
-[dev-dependencies]
 serde_json.workspace = true

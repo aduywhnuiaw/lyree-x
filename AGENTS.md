@@ -2,7 +2,7 @@
 
 Status: mandatory for the executing agent
 Repository: https://github.com/aduywhnuiaw/lyree-x
-Current stage: 1 — design system and app shell
+Current stage: 2 — project core and media import
 Last updated: 2026-12-10
 
 Planning docs live in `docs/planning/` (local copy: `C:\Users\Kirill\.opencode\plan\lyree-x\`).

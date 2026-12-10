@@ -4,13 +4,13 @@ Last updated: 2026-12-10
 
 ## Current
 
-- Stage: **1 — Design system and app shell**
-- State: **ready for review — metallic graphite shell and Timings modal**
-- Branch: `design/app-shell`
-- PR: [#10](https://github.com/aduywhnuiaw/lyree-x/pull/10)
-- Stage 0: approved and merged in PR #1
-- Stage 1 report: `docs/reports/stage-01.md`
-- Next step: user visual review; do not merge until approved.
+- Stage: **2 — Project core and media import (2C checkpoint)**
+- State: **2C checkpoint ready — background import, drag & drop, scenes, relink, VFR; 22-file / 30-minute acceptance**
+- Branch: `feat/media-import`
+- PR: [#11](https://github.com/aduywhnuiaw/lyree-x/pull/11) (draft)
+- Stage 1: approved and merged in PR #10
+- Stage 2 reports: `docs/reports/stage-02a.md`, `docs/reports/stage-02b.md`, `docs/reports/stage-02c.md`
+- Next step: user approval of Stage 2; then Stage 3 — timeline core.
 
 ## Approved decisions
 
@@ -40,8 +40,8 @@ Last updated: 2026-12-10
 | Stage | Name | State | PR | Approved |
 |---|---|---|---|---|
 | 0 | Foundation, spike and delivery skeleton | approved, merged | #1 | yes |
-| 1 | Design system and app shell | ready for review | #10 | — |
-| 2 | Project core and media import | not started | — | — |
+| 1 | Design system and app shell | approved, merged | #10 | yes |
+| 2 | Project core and media import | 2C checkpoint | #11 | — |
 | 3 | Timeline core | not started | — | — |
 | 4 | Audio analysis and beat grid | not started | — | — |
 | 5 | Lyrics import and timing editor | not started | — | — |

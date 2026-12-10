@@ -14,6 +14,38 @@ The format follows Keep a Changelog and Semantic Versioning.
 - 16:9 letterboxed preview stage.
 - Stage 1 screenshots at 1440×900 and 1280×800.
 
+### Stage 2C — background import, scenes, relink and VFR
+
+- Async background import queue with `media-import-progress` events, progress bar and per-file counter; UI stays responsive.
+- Native drag & drop: drop overlay, auto-switch to Media, folders and files through the same import pipeline.
+- Basic scene detection via ffmpeg `scene` filter; Scissors action, `N cuts` badge and thumbnail markers.
+- Missing-file detection on load, danger border, `MISSING` badge and relink button; `relink_media` re-probes and rebuilds cache.
+- Amber `VFR` badge with a CFR-proxy tooltip.
+- Media panel stays mounted across navigation.
+- 22-file / 30-minute acceptance run documented in `docs/reports/stage-02c.md`.
+
+### Stage 2B — proxies, waveform and project files
+
+- 720p CFR H.264 proxies for imported video.
+- Three-frame filmstrip thumbnails for video.
+- 160-peak waveform data rendered in the media pool for audio.
+- VFR detection from ffprobe frame-rate metadata.
+- Save As / Open project dialogs (`*.lyrx`) with Rust file commands.
+- New project in the FILE menu: saves the current file-backed project, then resets autosave to an empty media library and the `Untitled project` chip.
+- **FILE** menu in the topbar: Open, Save, Save As and a newest-first list of local projects by name.
+- Project chip is fixed at 180 px; overflowing names fade out over the last 24 px before `DRAFT` with a full-name tooltip. It gets its own project-switcher dropdown, the same width as the chip and names only, with hairline row dividers; the panel attaches seamlessly to the chip like its continuation. Rows reuse the chip title's typography and left edge; opening fades and slides 6 px (disabled under reduced motion). It no longer opens FILE.
+- No focus outline on topbar menu buttons or the project chip.
+- Menu strip layered above the titlebar drag region: hover works, and the pressed state stays light instead of flashing dark.
+
+### Stage 2A — chassis and media import
+
+- Custom metallic window chrome: native decorations disabled, draggable titlebar, functional minimize/maximize/close, 1440 px minimum width.
+- FL-style menu strip: FILE / EDIT / ADD / PATTERNS / VIEW / OPTIONS / TOOLS / HELP (placeholders).
+- Global selection guard: text selects only in inputs, textareas, selects and contenteditable fields.
+- Native folder import with Tauri dialog plugin.
+- ffprobe media metadata, video/image thumbnails and media pool with favorites/ban.
+- Media library autosave/load via `projects/autosave.json`.
+
 ### Changed
 
 - Removed the permanent lyrics/timing drawer under the player.

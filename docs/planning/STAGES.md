@@ -139,6 +139,11 @@ Hard rules:
 
 **Branch:** `feat/media-import`
 
+**Execution split:**
+- **2A (checkpoint):** custom window chrome, FL-style menu, media folder import, ffprobe, thumbnails, media pool, library autosave/load, selection guard.
+- **2B (checkpoint):** proxies, filmstrip, waveform peaks, VFR detection, project open/save.
+- **2C (checkpoint ready):** scene detection, relink, background import queue, VFR warning badge, drag/drop, 22-asset / 30-minute acceptance.
+
 **Scope:**
 - Project JSON model, save/load, autosave, recovery, schema version.
 - Import files/folders; ffprobe metadata; VFR warning.
@@ -153,11 +158,11 @@ Hard rules:
 **Demo:** import 20+ files and one long video; scrub; save; reopen; relink a moved file.
 
 **Acceptance criteria:**
-- [ ] Import does not freeze the UI.
-- [ ] Proxies and thumbnails generated correctly.
-- [ ] Project reopens with exact media references.
-- [ ] Missing files show a clear relink path.
-- [ ] 20+ files and a 30-minute video handled.
+- [x] Import does not freeze the UI.
+- [x] Proxies and thumbnails generated correctly.
+- [x] Project reopens with exact media references.
+- [x] Missing files show a clear relink path.
+- [x] 20+ files and a 30-minute video handled.
 
 **Gate:** media workflow approved.
 

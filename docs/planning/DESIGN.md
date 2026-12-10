@@ -165,6 +165,26 @@ Mono timecodes, hairline rules, lime LED active states, filmstrip textures, tick
 - Purple in the interface chrome.
 - Neon glows around active controls.
 
+## Custom window chassis (implemented in Stage 2A)
+
+- Native Windows decorations are disabled. The topbar is the window chrome.
+- The titlebar has a drag region, project chip, compact FL-style menu (`FILE / EDIT / ADD / PATTERNS / VIEW / OPTIONS / TOOLS / HELP`) and functional window controls.
+- Minimize, maximize/restore and close use the Tauri window API; no fake controls.
+- Minimum width 1440 px is enforced; the context panel and inspector never disappear.
+- Menu items except FILE are placeholders for now; they must not be styled as bright buttons.
+- FILE is a working dropdown: New project, Open project…, Save, Save as… and a newest-first list of local `.lyrx` projects by name.
+- The project chip is fixed at 180 px; overflowing names fade out over the last 24 px before `DRAFT` (mask, no ellipsis dots) and expose the full name in a tooltip. It opens its own dropdown, exactly the chip width, with project names only (no caption, dates or extra actions). Row labels start at the chip title's x with the same 12.5 px / 500 typography and 32 px rows. Hairline dividers; no gap, shared border and background, square inner corners, so it looks like the chip continues downward. Opening: fade plus 6 px slide, 150 ms, disabled under reduced motion. It does not open FILE. Topbar controls have no focus outline.
+- Text selection is disabled globally; only inputs, textareas, selects and contenteditable fields are selectable.
+
+## Media pool states (implemented in Stage 2C)
+
+- VFR: amber `VFR` badge, mono 8 px, tooltip explains the CFR 30 fps proxy.
+- Missing: danger row border, 50% thumbnail, `MISSING` badge, relink icon.
+- Scenes: muted `N CUTS` badge and 1 px signal ticks over the thumbnail; detection is on demand.
+- Import: progress panel with phase, `N/M`, 3 px signal track and current file name; the pool updates when the batch finishes.
+- Drag & drop: dimmed fixed overlay with a dashed signal card; dropping a folder or files starts the same import.
+- Media and Generate panels stay mounted; only the inactive one is hidden, so media state and drop listeners survive navigation.
+
 ## Feedback after Stage 0
 
 The acid-lime palette was rejected as too harsh. The muted replacement is accepted as an interim, but the owner says it now reads too gray. The next direction is **strict metallic graphite**: not bright, not washed out — a dense mid-contrast instrument with steel edges, readable type and one restrained signal.

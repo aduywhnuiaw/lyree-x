@@ -61,6 +61,30 @@ At 1440×900: rail 64, context 280, preview flexible, inspector 320, timeline 30
 
 Minimum window: **1440 px wide**. The context panel and inspector never collapse or disappear; the app enforces the minimum width. Height stays flexible down to 800 px. No 1280 layout.
 
+## Window chrome and menu
+
+- Native decorations are disabled; the 48 px topbar is the titlebar.
+- Drag region: the empty topbar area; buttons remain interactive.
+- Window controls at the right edge: minimize, maximize/restore, close. Close hover uses danger.
+- Menu: `FILE / EDIT / ADD / PATTERNS / VIEW / OPTIONS / TOOLS / HELP`, IBM Plex Sans 11.5 px, weight 400, compact 6 px padding, 28 px hit height. All items except FILE are placeholders until their menus are specified.
+- FILE menu: 264 px dropdown, raised graphite panel, 28 px rows. New project, Open project…, Save, Save as…, then a `PROJECTS` list of local `.lyrx` files by name with a mono date, newest first. Empty state: `No projects yet`.
+- Project chip: fixed 180 px, never resizes. The 12.5 px project name gets 88 px; when it overflows, the last 24 px fade out via a mask toward the mono `DRAFT` badge — no ellipsis dots. The full name is in a tooltip. It has its **own** dropdown, exactly the chip width, containing only project names — no caption, dates or extra actions. Row labels start at the chip title's x and reuse its typography: IBM Plex Sans 12.5 px, weight 500, letter-spacing -0.01em, 32 px rows. Rows use 1 px `rgba(255,255,255,0.055)` hairlines. The panel attaches with no gap and shares the chip border and background; inner corners are square, bottom corners 4 px, so it reads as the chip extending downward. Opening animation: fade plus 6 px slide, 150 ms; disabled under `prefers-reduced-motion`. Empty state: `No projects yet`. FILE and the chip open independently and highlight independently.
+- Topbar menu buttons and the project chip have no focus outline; the signal accent is reserved for active data, never for focus.
+- Minimum width 1440 px.
+- Global `user-select: none`; only `input`, `textarea`, `select` and `contenteditable` are selectable.
+
+## Media pool states
+
+- Row: 60×36 thumbnail, name, mono meta, action icons. Thumbnail keeps its aspect via `object-fit: cover`.
+- Filmstrip: three frames; audio rows show a 1 px waveform in signal color.
+- `VFR` badge: amber, mono 8 px; tooltip explains the CFR 30 fps proxy.
+- `MISSING` badge: danger border/text; the row border turns danger and the thumbnail drops to 50% opacity.
+- Relink: danger link icon replaces the scene/favorite/ban group while a file is missing.
+- `N CUTS` badge: muted mono; 1 px signal ticks over the thumbnail at each scene time.
+- Import progress: uppercase 9 px header, `N/M` counter, 3 px track with signal gradient fill, 8.5 px file name. The button shows `Importing…` and a spinner.
+- Drop overlay: fixed dim layer, dashed signal border, graphite card, icon + two lines; pointer events pass through.
+- Empty state: dashed border, film icon, `No media yet`, and a line about importing or dropping files.
+
 ## Components
 
 ### Buttons

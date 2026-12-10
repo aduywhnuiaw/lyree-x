@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Activity,
   ChevronDown,
@@ -8,6 +8,7 @@ import {
   FolderOpen,
   Magnet,
   Maximize2,
+  Minus,
   MousePointer2,
   Music2,
   Pause,
@@ -19,14 +20,44 @@ import {
   SkipForward,
   SlidersHorizontal,
   Sparkles,
+  Square,
   Trash2,
   Type,
   Undo2,
   Volume2,
   Wand2,
+  X,
 } from "lucide-react";
+import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
+import { GeneratePanel } from "./features/generate/GeneratePanel";
+import { MediaPanel } from "./features/media/MediaPanel";
 import { SpikePanel } from "./features/spike/SpikePanel";
 import { TimingsDialog } from "./features/timings/TimingsDialog";
+import { isTauri } from "./lib/tauri";
+
+const menuItems = [
+  "FILE",
+  "EDIT",
+  "ADD",
+  "PATTERNS",
+  "VIEW",
+  "OPTIONS",
+  "TOOLS",
+  "HELP",
+] as const;
+
+type ProjectSummary = {
+  name: string;
+  path: string;
+  modified: number;
+};
+
+function projectNameFromPath(path: string): string {
+  const name = path.split(/[\\/]/).pop() ?? "Untitled project";
+  return name.replace(/\.lyrx$/i, "");
+}
 
 const navItems = [
   { id: "generate", label: "Generate", icon: Wand2 },
@@ -55,25 +86,327 @@ const autoSpike =
   typeof window !== "undefined" &&
   new URLSearchParams(window.location.search).get("spike") === "auto";
 
+function FadingName({ text, className }: { text: string; className: string }) {
+  const ref = useRef<HTMLSpanElement | null>(null);
+  const [faded, setFaded] = useState(false);
+
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) {
+      return;
+    }
+    let cancelled = false;
+    const measure = () => {
+      if (!cancelled) {
+        setFaded(element.scrollWidth > element.clientWidth + 1);
+      }
+    };
+    measure();
+    void document.fonts?.ready.then(measure);
+    return () => {
+      cancelled = true;
+    };
+  }, [text]);
+
+  return (
+    <span
+      ref={ref}
+      className={`${className}${faded ? " is-faded" : ""}`}
+      title={text}
+    >
+      {text}
+    </span>
+  );
+}
+
 export default function App() {
   const [activeNav, setActiveNav] = useState("generate");
   const [spikeOpen, setSpikeOpen] = useState(autoSpike);
   const [timingsOpen, setTimingsOpen] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [fileMenuOpen, setFileMenuOpen] = useState(false);
+  const [projectMenuOpen, setProjectMenuOpen] = useState(false);
+  const [projects, setProjects] = useState<ProjectSummary[]>([]);
+  const [projectsDir, setProjectsDir] = useState("");
+  const [projectName, setProjectName] = useState("Untitled project");
+  const [currentProjectPath, setCurrentProjectPath] = useState<string | null>(null);
+  const fileMenuRef = useRef<HTMLDivElement | null>(null);
+  const projectMenuRef = useRef<HTMLDivElement | null>(null);
+
+  async function refreshProjects() {
+    if (!isTauri()) {
+      return;
+    }
+    try {
+      const list = await invoke<ProjectSummary[]>("list_projects");
+      setProjects(list);
+      const directory = await invoke<string>("projects_directory");
+      setProjectsDir(directory);
+    } catch {
+      // Project discovery is non-critical; the app still works with autosave.
+    }
+  }
+
+  async function openProjectPath(path: string) {
+    try {
+      const state = await invoke<{ media?: unknown[] }>("load_project_from", { path });
+      await invoke("save_project_state", { state });
+      window.dispatchEvent(new CustomEvent("lyree:project-loaded", { detail: state }));
+      setProjectName(projectNameFromPath(path));
+      setCurrentProjectPath(path);
+      setFileMenuOpen(false);
+      setProjectMenuOpen(false);
+      await refreshProjects();
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
+  async function openProjectDialog() {
+    const source = await openDialog({
+      title: "Открыть проект",
+      multiple: false,
+      filters: [{ name: "Lyree X project", extensions: ["lyrx"] }],
+    });
+    if (source) {
+      await openProjectPath(Array.isArray(source) ? source[0] : source);
+    }
+  }
+
+  async function saveProjectAs() {
+    const safeName = projectName.replace(/[\\/:*?"<>|]/g, "-");
+    const target = await saveDialog({
+      title: "Сохранить проект",
+      defaultPath: projectsDir ? `${projectsDir}\\${safeName}.lyrx` : `${safeName}.lyrx`,
+      filters: [{ name: "Lyree X project", extensions: ["lyrx"] }],
+    });
+    if (!target) {
+      return;
+    }
+    try {
+      const state = await invoke("load_project_state");
+      await invoke("save_project_to", { path: target, state });
+      setProjectName(projectNameFromPath(target));
+      setCurrentProjectPath(target);
+      setFileMenuOpen(false);
+      setProjectMenuOpen(false);
+      await refreshProjects();
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
+  async function newProject() {
+    try {
+      if (currentProjectPath) {
+        const current = await invoke("load_project_state");
+        await invoke("save_project_to", { path: currentProjectPath, state: current });
+      }
+      const empty = { version: 1, media: [] };
+      await invoke("save_project_state", { state: empty });
+      window.dispatchEvent(new CustomEvent("lyree:project-loaded", { detail: empty }));
+      setProjectName("Untitled project");
+      setCurrentProjectPath(null);
+      setFileMenuOpen(false);
+      setProjectMenuOpen(false);
+      await refreshProjects();
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
+  async function saveProject() {
+    if (!currentProjectPath) {
+      await saveProjectAs();
+      return;
+    }
+    try {
+      const state = await invoke("load_project_state");
+      await invoke("save_project_to", { path: currentProjectPath, state });
+      setFileMenuOpen(false);
+      setProjectMenuOpen(false);
+      await refreshProjects();
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
+  function toggleFileMenu() {
+    setFileMenuOpen((current) => !current);
+    setProjectMenuOpen(false);
+    void refreshProjects();
+  }
+
+  function toggleProjectMenu() {
+    setProjectMenuOpen((current) => !current);
+    setFileMenuOpen(false);
+    void refreshProjects();
+  }
+
+  useEffect(() => {
+    if (!fileMenuOpen && !projectMenuOpen) {
+      return;
+    }
+    const handlePointer = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (!fileMenuRef.current?.contains(target)) {
+        setFileMenuOpen(false);
+      }
+      if (!projectMenuRef.current?.contains(target)) {
+        setProjectMenuOpen(false);
+      }
+    };
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setFileMenuOpen(false);
+        setProjectMenuOpen(false);
+      }
+    };
+    window.addEventListener("mousedown", handlePointer);
+    window.addEventListener("keydown", handleKey);
+    return () => {
+      window.removeEventListener("mousedown", handlePointer);
+      window.removeEventListener("keydown", handleKey);
+    };
+  }, [fileMenuOpen, projectMenuOpen]);
+
+  useEffect(() => {
+    void refreshProjects();
+    // Discovery runs once on startup; the FILE menu refreshes it again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const showMedia = () => setActiveNav("media");
+    window.addEventListener("lyree:show-media", showMedia);
+    return () => window.removeEventListener("lyree:show-media", showMedia);
+  }, []);
+
+  async function windowAction(action: "minimize" | "maximize" | "close") {
+    if (!isTauri()) {
+      return;
+    }
+    const appWindow = getCurrentWindow();
+    if (action === "minimize") {
+      await appWindow.minimize();
+    } else if (action === "maximize") {
+      await appWindow.toggleMaximize();
+    } else {
+      await appWindow.close();
+    }
+  }
+
+  function renderProjectItems() {
+    if (projects.length === 0) {
+      return <div className="file-menu-empty">No projects yet</div>;
+    }
+    return projects.map((project) => (
+      <button
+        key={project.path}
+        className={`file-menu-item file-menu-project ${
+          project.path === currentProjectPath ? "current" : ""
+        }`}
+        type="button"
+        onClick={() => void openProjectPath(project.path)}
+      >
+        <FadingName className="file-menu-project-name" text={project.name} />
+        <span className="mono file-menu-date">
+          {project.modified
+            ? new Date(project.modified * 1000).toLocaleDateString("ru-RU")
+            : ""}
+        </span>
+      </button>
+    ));
+  }
+
+  function renderProjectNames() {
+    if (projects.length === 0) {
+      return <div className="file-menu-empty">No projects yet</div>;
+    }
+    return projects.map((project) => (
+      <button
+        key={project.path}
+        className={`file-menu-item file-menu-project ${
+          project.path === currentProjectPath ? "current" : ""
+        }`}
+        type="button"
+        title={project.name}
+        onClick={() => void openProjectPath(project.path)}
+      >
+        <FadingName className="file-menu-project-name" text={project.name} />
+      </button>
+    ));
+  }
 
   return (
     <div className="app-shell">
       <header className="topbar">
-        <div className="brand">
-          <span className="brand-mark">X</span>
-          <span className="brand-name">Lyree X</span>
-        </div>
+        <div className="titlebar-drag" data-tauri-drag-region />
 
-        <button className="project-chip" type="button">
-          <span className="project-name">Untitled project</span>
-          <span className="badge">Stage 1</span>
-          <ChevronDown size={14} />
-        </button>
+        <nav className="app-menu" aria-label="Главное меню">
+          <div className="app-menu-wrap" ref={fileMenuRef}>
+            <button
+              type="button"
+              className={`app-menu-item ${fileMenuOpen ? "active" : ""}`}
+              onClick={toggleFileMenu}
+              aria-expanded={fileMenuOpen}
+              aria-haspopup="dialog"
+            >
+              <span className="app-menu-label">FILE</span>
+            </button>
+
+            {fileMenuOpen && (
+              <div className="file-menu">
+                <button className="file-menu-item" type="button" onClick={() => void newProject()}>
+                  New project
+                </button>
+                <button className="file-menu-item" type="button" onClick={() => void openProjectDialog()}>
+                  Open project…
+                </button>
+                <button className="file-menu-item" type="button" onClick={() => void saveProject()}>
+                  Save
+                </button>
+                <button className="file-menu-item" type="button" onClick={() => void saveProjectAs()}>
+                  Save as…
+                </button>
+                <div className="file-menu-sep" />
+                <div className="file-menu-caption">Projects</div>
+                {renderProjectItems()}
+              </div>
+            )}
+          </div>
+
+          {menuItems
+            .filter((item) => item !== "FILE")
+            .map((item) => (
+              <button
+                key={item}
+                type="button"
+                className="app-menu-item"
+                title={`${item} — placeholder`}
+              >
+                <span className="app-menu-label">{item}</span>
+              </button>
+            ))}
+        </nav>
+
+        <div className="project-chip-wrap" ref={projectMenuRef}>
+          <button
+            className={`project-chip ${projectMenuOpen ? "active" : ""}`}
+            type="button"
+            onClick={toggleProjectMenu}
+            aria-expanded={projectMenuOpen}
+            aria-haspopup="dialog"
+          >
+            <FadingName className="project-name" text={projectName} />
+            <span className="badge">Draft</span>
+            <ChevronDown size={14} />
+          </button>
+
+          {projectMenuOpen && (
+            <div className="file-menu project-menu">{renderProjectNames()}</div>
+          )}
+        </div>
 
         <div className="top-actions">
           <button className="ghost compact" type="button">
@@ -81,6 +414,33 @@ export default function App() {
           </button>
           <button className="primary compact" type="button">
             <Download size={15} /> Export
+          </button>
+        </div>
+
+        <div className="window-controls">
+          <button
+            className="window-control"
+            type="button"
+            aria-label="Свернуть"
+            onClick={() => void windowAction("minimize")}
+          >
+            <Minus size={14} />
+          </button>
+          <button
+            className="window-control"
+            type="button"
+            aria-label="Развернуть"
+            onClick={() => void windowAction("maximize")}
+          >
+            <Square size={12} />
+          </button>
+          <button
+            className="window-control close"
+            type="button"
+            aria-label="Закрыть"
+            onClick={() => void windowAction("close")}
+          >
+            <X size={14} />
           </button>
         </div>
       </header>
@@ -102,74 +462,11 @@ export default function App() {
         </nav>
 
         <aside className="context-panel">
-          <div className="panel-heading">
-            <div>
-              <p className="eyebrow">Pulse engine</p>
-              <h2>Generate</h2>
-            </div>
-            <span className="status-dot" />
+          <div className={`context-view ${activeNav === "media" ? "" : "is-hidden"}`}>
+            <MediaPanel />
           </div>
-
-          <div className="seed-row">
-            <div>
-              <span className="field-label">Seed</span>
-              <span className="mono seed-value">4821</span>
-            </div>
-            <button className="icon-button" type="button" aria-label="Новый seed">
-              <Sparkles size={16} />
-            </button>
-          </div>
-
-          <label className="field">
-            <span className="field-row">
-              <span className="field-label">Intensity</span>
-              <span className="mono muted">Balanced</span>
-            </span>
-            <input type="range" min={0} max={100} defaultValue={58} />
-          </label>
-
-          <div className="preset-stack">
-            {[
-              ["Calm", "длинные шоты", 24],
-              ["Balanced", "по битам", 58],
-              ["Hype", "плотный монтаж", 86],
-            ].map(([name, note, value]) => (
-              <button
-                key={name}
-                type="button"
-                className={`preset-row ${name === "Balanced" ? "selected" : ""}`}
-              >
-                <span>
-                  <strong>{name}</strong>
-                  <small>{note}</small>
-                </span>
-                <span className="preset-meter">
-                  <i style={{ width: `${value}%` }} />
-                </span>
-              </button>
-            ))}
-          </div>
-
-          <div className="context-note">
-            <span className="mono">4/4</span>
-            <span>Кривая интенсивности появится на таймлайне.</span>
-          </div>
-
-          <button className="primary wide" type="button">
-            <Wand2 size={16} /> Generate draft
-          </button>
-
-          <div className="lock-row">
-            <span>Locked clips</span>
-            <span className="mono">3</span>
-          </div>
-
-          <div className="variants">
-            {[1, 2, 3, 4].map((n) => (
-              <button key={n} type="button" className="variant" aria-label={`Вариант ${n}`}>
-                <span>{n}</span>
-              </button>
-            ))}
+          <div className={`context-view ${activeNav === "media" ? "is-hidden" : ""}`}>
+            <GeneratePanel />
           </div>
         </aside>
 
