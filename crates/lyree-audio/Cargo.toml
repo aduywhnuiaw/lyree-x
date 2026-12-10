@@ -8,3 +8,4 @@ description = "Beat grid and audio analysis model for Lyree X"
 
 [dependencies]
 serde.workspace = true
+rustfft = "6"

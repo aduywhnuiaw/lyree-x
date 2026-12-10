@@ -1,3 +1,4 @@
+use std::collections::hash_map::DefaultHasher;
 use std::collections::HashSet;
 use std::fs::File;
 use std::hash::{Hash, Hasher};
@@ -5,6 +6,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use lyree_audio::{AnalysisParams, AudioAnalysis};
 use lyree_core::Project;
 use lyree_media::{MediaKind, MediaProbe};
 use serde::{Deserialize, Serialize};
@@ -533,6 +535,84 @@ fn load_project_from(app: tauri::AppHandle, path: String) -> Result<serde_json::
     Ok(state)
 }
 
+const ANALYSIS_VERSION: u32 = 1;
+
+/// Cache key covers the file identity (path, size, mtime), the time signature
+/// and the analysis format version, so a re-encoded track or a schema change
+/// never serves stale numbers.
+fn analysis_cache_path(
+    app: &tauri::AppHandle,
+    path: &Path,
+    beats_per_bar: u32,
+) -> Result<PathBuf, String> {
+    let metadata =
+        std::fs::metadata(path).map_err(|error| format!("Не удалось прочитать файл: {error}"))?;
+    let modified = metadata
+        .modified()
+        .ok()
+        .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|duration| duration.as_secs())
+        .unwrap_or(0);
+
+    let mut hasher = DefaultHasher::new();
+    path.to_string_lossy().hash(&mut hasher);
+    metadata.len().hash(&mut hasher);
+    modified.hash(&mut hasher);
+    beats_per_bar.hash(&mut hasher);
+    ANALYSIS_VERSION.hash(&mut hasher);
+
+    let cache_dir = app
+        .path()
+        .app_cache_dir()
+        .map_err(|error| error.to_string())?
+        .join("analysis");
+    std::fs::create_dir_all(&cache_dir)
+        .map_err(|error| format!("Не удалось создать кэш анализа: {error}"))?;
+    Ok(cache_dir.join(format!("{:016x}.json", hasher.finish())))
+}
+
+/// Decode, analyze and cache a track. `force` ignores an existing cache entry;
+/// `beats_per_bar` changes the cache key because downbeats depend on it.
+#[tauri::command]
+async fn analyze_audio(
+    app: tauri::AppHandle,
+    path: String,
+    beats_per_bar: Option<u32>,
+    force: Option<bool>,
+) -> Result<AudioAnalysis, String> {
+    let file = PathBuf::from(&path);
+    if !file.is_file() {
+        return Err(format!("Файл не найден: {path}"));
+    }
+    let bar = beats_per_bar.unwrap_or(4).clamp(1, 16);
+    let cache = analysis_cache_path(&app, &file, bar)?;
+
+    if force != Some(true) {
+        if let Ok(text) = std::fs::read_to_string(&cache) {
+            if let Ok(analysis) = serde_json::from_str::<AudioAnalysis>(&text) {
+                return Ok(analysis);
+            }
+        }
+    }
+
+    let params = AnalysisParams {
+        beats_per_bar: bar,
+        ..Default::default()
+    };
+    let sample_rate = params.sample_rate as u32;
+    let analysis = tauri::async_runtime::spawn_blocking(move || {
+        let samples = lyree_media::decode_mono_f32(&file, sample_rate)?;
+        Ok::<AudioAnalysis, String>(lyree_audio::analyze(&samples, &params))
+    })
+    .await
+    .map_err(|error| format!("Анализ прерван: {error}"))??;
+
+    if let Ok(json) = serde_json::to_string(&analysis) {
+        let _ = std::fs::write(&cache, json);
+    }
+    Ok(analysis)
+}
+
 #[tauri::command]
 fn spike_paths(app: tauri::AppHandle) -> Result<serde_json::Value, String> {
     let cache: PathBuf = app
@@ -563,6 +643,7 @@ pub fn run() {
             missing_media,
             relink_media,
             detect_scenes,
+            analyze_audio,
             save_project_state,
             load_project_state,
             save_project_to,

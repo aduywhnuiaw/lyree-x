@@ -206,41 +206,8 @@ pub fn generate_proxy(input: &Path, output: &Path) -> Result<(), String> {
 }
 
 pub fn waveform_peaks(input: &Path, buckets: usize) -> Result<Vec<f32>, String> {
-    if buckets == 0 {
-        return Ok(Vec::new());
-    }
-
-    let output = Command::new("ffmpeg")
-        .args([
-            "-v",
-            "error",
-            "-i",
-            &input.to_string_lossy(),
-            "-vn",
-            "-ac",
-            "1",
-            "-ar",
-            "8000",
-            "-f",
-            "f32le",
-            "pipe:1",
-        ])
-        .output()
-        .map_err(|error| format!("ffmpeg not found: {error}"))?;
-
-    if !output.status.success() {
-        return Err(String::from_utf8_lossy(&output.stderr).to_string());
-    }
-
-    let samples: Vec<f32> = output
-        .stdout
-        .as_chunks::<4>()
-        .0
-        .iter()
-        .map(|chunk| f32::from_le_bytes(*chunk))
-        .collect();
-
-    if samples.is_empty() {
+    let samples = decode_mono_f32(input, 8_000)?;
+    if samples.is_empty() || buckets == 0 {
         return Ok(Vec::new());
     }
 
@@ -253,6 +220,40 @@ pub fn waveform_peaks(input: &Path, buckets: usize) -> Result<Vec<f32>, String> 
         peaks.push((peak * 1000.0).round() / 1000.0);
     }
     Ok(peaks)
+}
+
+/// Decode any media file FFmpeg understands into mono f32 samples at
+/// `sample_rate`. Used by waveform peaks and by the analysis pipeline.
+pub fn decode_mono_f32(input: &Path, sample_rate: u32) -> Result<Vec<f32>, String> {
+    let output = Command::new("ffmpeg")
+        .args([
+            "-v",
+            "error",
+            "-i",
+            &input.to_string_lossy(),
+            "-vn",
+            "-ac",
+            "1",
+            "-ar",
+            &sample_rate.to_string(),
+            "-f",
+            "f32le",
+            "pipe:1",
+        ])
+        .output()
+        .map_err(|error| format!("ffmpeg not found: {error}"))?;
+
+    if !output.status.success() {
+        return Err(String::from_utf8_lossy(&output.stderr).to_string());
+    }
+
+    Ok(output
+        .stdout
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|chunk| f32::from_le_bytes(*chunk))
+        .collect())
 }
 
 pub fn generate_thumbnail(input: &Path, output: &Path, at: f64) -> Result<(), String> {

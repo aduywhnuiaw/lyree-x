@@ -3441,3 +3441,325 @@ input[type="range"] {
   color: var(--danger);
   background: rgba(217, 106, 106, 0.07);
 }
+
+.tempo-group {
+  position: relative;
+}
+
+.analyze-pill {
+  gap: 6px;
+}
+
+.analyze-pill:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.tempo-pill {
+  gap: 6px;
+}
+
+.tl-confidence-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.25);
+}
+
+.tl-confidence-dot.good {
+  background: var(--accent);
+}
+
+.tl-confidence-dot.warn {
+  background: var(--warning);
+}
+
+.tl-confidence-dot.low {
+  background: var(--danger);
+}
+
+.tl-tempo-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 160;
+  width: 262px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: linear-gradient(180deg, #1a1d21, #141619);
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  animation: tl-menu-in 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.tl-tempo-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tl-confidence {
+  padding: 1px 5px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.tl-confidence.good {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.tl-confidence.warn {
+  background: rgba(201, 164, 94, 0.1);
+  color: var(--warning);
+}
+
+.tl-confidence.low {
+  background: rgba(217, 106, 106, 0.1);
+  color: var(--danger);
+}
+
+.tl-tempo-error {
+  margin-bottom: 8px;
+  padding: 6px 8px;
+  border: 1px solid rgba(217, 106, 106, 0.25);
+  border-radius: 2px;
+  background: rgba(217, 106, 106, 0.08);
+  color: var(--danger);
+  font-size: 10.5px;
+  line-height: 1.35;
+}
+
+.tl-tempo-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.tl-tempo-tap {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+
+.tl-tempo-tap:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.tl-tempo-tap .mono {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.tl-tempo-step {
+  width: 38px;
+  height: 30px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.tl-tempo-step:hover {
+  border-color: var(--steel);
+  color: var(--steel);
+}
+
+.tl-tempo-input {
+  width: 74px;
+  height: 26px;
+  padding: 0 7px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: var(--panel-soft);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  text-align: right;
+  outline: none;
+}
+
+.tl-tempo-input:focus {
+  border-color: var(--accent);
+}
+
+.tl-tempo-select {
+  height: 26px;
+  min-width: 64px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: var(--panel-soft);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+}
+
+.tl-tempo-toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: 11px;
+}
+
+.tl-tempo-toggle span:nth-of-type(1) {
+  flex: 1;
+  text-align: left;
+}
+
+.tl-tempo-toggle.on {
+  border-color: rgba(163, 184, 108, 0.4);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.tl-tempo-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-soft);
+  font-size: 9px;
+}
+
+.tl-tempo-reset {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: 10px;
+}
+
+.tl-tempo-reset:hover {
+  color: var(--accent);
+}
+
+.tl-analysis-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.tl-section-band {
+  --section-tone: var(--steel);
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(195, 201, 209, 0.03);
+}
+
+.tl-section-band::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: var(--section-tone);
+  opacity: 0.55;
+  content: "";
+}
+
+.tl-section-intro {
+  --section-tone: #8a90a4;
+  background: rgba(138, 144, 164, 0.06);
+}
+
+.tl-section-verse {
+  --section-tone: #a3b86c;
+  background: rgba(163, 184, 108, 0.045);
+}
+
+.tl-section-chorus {
+  --section-tone: #b7cb80;
+  background: rgba(163, 184, 108, 0.1);
+}
+
+.tl-section-break {
+  --section-tone: #c9a45e;
+  background: rgba(201, 164, 94, 0.075);
+}
+
+.tl-section-outro {
+  --section-tone: #8e74ae;
+  background: rgba(142, 116, 174, 0.08);
+}
+
+.tl-section-chip {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  max-width: calc(100% - 8px);
+  overflow: hidden;
+  padding: 1px 5px;
+  border-radius: 2px;
+  background: rgba(8, 9, 11, 0.62);
+  color: var(--section-tone);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.tl-energy-curve {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+}
+
+.tl-energy-area {
+  fill: rgba(163, 184, 108, 0.09);
+}
+
+.tl-energy-line {
+  fill: none;
+  stroke: rgba(183, 203, 128, 0.75);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+}
