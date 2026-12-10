@@ -17,8 +17,8 @@ The format follows Keep a Changelog and Semantic Versioning.
 ### Stage 3 follow-up fixes (user review, 2026-12-10)
 
 - Move snapping always uses the clip's left edge; trim snaps the active edge; marker magnets use a 5 px threshold with a live snap guide.
-- Grid snap stays **strict**: every dragged clip lands on a grid line; Alt is free. A short drag no longer freezes the preview or skips a line when the pointer comes back to the start.
-- Drag follows the pointer without the 45 ms animation and ignores sub-3 px jitter; the preview resets to the original position when a snapped move returns to it.
+- Drag follows the pointer 1:1 with a 6 px magnet to the grid/edges/markers; the guide previews the release line. On release the clip always snaps to the nearest grid line (a clip edge or marker can win within 5 px); Alt keeps the drag and the drop free. Short drags no longer freeze or skip a line.
+- Drag ignores sub-3 px jitter and disables the 45 ms left/width animation; the preview resets to the original position when a magnetic move returns to it.
 - Blade tool: FL-style blue cut line with small Y caps on the hovered track, grid-snapped, Alt for free cuts; crosshair cursor.
 - Playhead scrubbing snaps to the current grid; Alt is free.
 - BPM is editable in the existing pill (40–300), persists and rebuilds the grid/ruler.

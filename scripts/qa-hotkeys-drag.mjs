@@ -164,7 +164,7 @@ await page.evaluate(() => {
 await page.waitForTimeout(250);
 results.russian.afterUndo = await count();
 
-// Drag: 10 px free, 20 px snaps, back to start returns, release persists.
+// Drag: 10 px free, 20 px magnets, back to start returns, release snaps.
 await setState(clean);
 await page.reload();
 await page.waitForTimeout(1700);
@@ -175,6 +175,10 @@ await page.evaluate(() => {
 const box = await page.locator(".tl-clip").first().boundingBox();
 const leftOf = async () =>
   page.locator(".tl-clip").first().evaluate((element) => parseFloat(element.style.left));
+const guideLeft = async () =>
+  page.locator(".tl-snap-guide").count()
+    ? page.locator(".tl-snap-guide").evaluate((element) => parseFloat(element.style.left))
+    : null;
 const startLeft = await leftOf();
 const x0 = box.x + Math.min(20, box.width / 2);
 const y0 = box.y + box.height / 2;
@@ -184,6 +188,7 @@ await page.mouse.down();
 await page.mouse.move(x0 + 10, y0, { steps: 4 });
 await page.waitForTimeout(100);
 results.drag.leftAfter10 = await leftOf();
+results.drag.guideAfter10 = await guideLeft();
 results.drag.dragClass = await page.locator(".tl-timeline.dragging").count();
 results.drag.transition = await page
   .locator(".tl-clip")
@@ -192,6 +197,7 @@ results.drag.transition = await page
 await page.mouse.move(x0 + 20, y0, { steps: 4 });
 await page.waitForTimeout(100);
 results.drag.leftAfter20 = await leftOf();
+results.drag.guideAfter20 = await guideLeft();
 await page.mouse.move(x0, y0, { steps: 4 });
 await page.waitForTimeout(100);
 results.drag.leftBack = await leftOf();
@@ -202,6 +208,42 @@ const afterDrop = await readState();
 results.drag.startLeft = startLeft;
 results.drag.persisted = afterDrop?.timeline?.clips?.[0]?.start;
 results.drag.expectedSnap = 2.34375;
+
+// Release in a free gap must still land on the grid.
+await setState(clean);
+await page.reload();
+await page.waitForTimeout(1500);
+let freshBox = await page.locator(".tl-clip").first().boundingBox();
+let freshX = freshBox.x + Math.min(20, freshBox.width / 2);
+let freshY = freshBox.y + freshBox.height / 2;
+await page.mouse.move(freshX, freshY);
+await page.mouse.down();
+await page.mouse.move(freshX + 35, freshY, { steps: 5 });
+await page.waitForTimeout(100);
+results.releaseFreePreview = await leftOf();
+await page.mouse.up();
+await page.waitForTimeout(300);
+const freeDrop = await readState();
+results.releaseFreePersisted = freeDrop?.timeline?.clips?.[0]?.start;
+results.releaseFreeExpected = 2.8125;
+
+// Alt must stay free on release.
+await setState(clean);
+await page.reload();
+await page.waitForTimeout(1500);
+freshBox = await page.locator(".tl-clip").first().boundingBox();
+freshX = freshBox.x + Math.min(20, freshBox.width / 2);
+freshY = freshBox.y + freshBox.height / 2;
+await page.keyboard.down("Alt");
+await page.mouse.move(freshX, freshY);
+await page.mouse.down();
+await page.mouse.move(freshX + 20, freshY, { steps: 5 });
+await page.mouse.up();
+await page.keyboard.up("Alt");
+await page.waitForTimeout(300);
+const altDrop = await readState();
+results.altPersisted = altDrop?.timeline?.clips?.[0]?.start;
+results.altExpected = 1.875 + 20 / 48;
 
 console.log(JSON.stringify(results, null, 2));
 process.exit(0);

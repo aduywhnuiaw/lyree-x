@@ -5,7 +5,7 @@ Last updated: 2026-12-10
 ## Current
 
 - Stage: **3 — Timeline core**
-- State: **polish pass complete — strict grid snap, layout-independent hotkeys, drag reset, large-window layout checkpointed**
+- State: **polish pass complete — grid magnet during drag + snap on release, layout-independent hotkeys, drag reset, large-window layout checkpointed**
 - Branch: `feat/timeline-core`
 - PR: [#12](https://github.com/aduywhnuiaw/lyree-x/pull/12) (draft)
 - Stage 2: approved and merged in PR #11

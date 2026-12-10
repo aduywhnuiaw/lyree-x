@@ -192,12 +192,19 @@ type SnapOptions = {
   playhead?: number;
   markers?: number[];
   thresholdPx?: number;
+  /**
+   * Sticky grid by default. Dragging passes `forceGrid: false` so the clip
+   * follows the pointer and only sticks when it is within the magnet radius;
+   * the release then snaps it to the grid.
+   */
+  forceGrid?: boolean;
+  gridThresholdPx?: number;
 };
 
 /**
- * Grid snap is sticky: the left edge always lands on a grid line. Clip edges,
- * markers and the playhead win when they are closer than the pixel threshold.
- * Alt bypasses the whole function in the caller.
+ * Grid snap is sticky by default: the left edge always lands on a grid line.
+ * Clip edges, markers and the playhead win when they are closer than the
+ * pixel threshold. Alt bypasses the whole function in the caller.
  */
 export function snapTime(
   doc: TimelineDoc,
@@ -207,10 +214,20 @@ export function snapTime(
   if (doc.settings.snap === "off") {
     return time;
   }
+  const pxPerSecond = Math.max(1, options.pxPerSecond);
   const step = snapStep(doc.settings);
-  let candidate = step > 0 ? Math.round(time / step) * step : time;
-  let bestDistance = Math.abs(candidate - time);
-  const threshold = (options.thresholdPx ?? 5) / Math.max(1, options.pxPerSecond);
+  const gridThreshold = (options.gridThresholdPx ?? 6) / pxPerSecond;
+  let candidate = time;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  if (step > 0) {
+    const grid = Math.round(time / step) * step;
+    const gridDistance = Math.abs(grid - time);
+    if (options.forceGrid !== false || gridDistance <= gridThreshold) {
+      candidate = grid;
+      bestDistance = gridDistance;
+    }
+  }
+  const threshold = (options.thresholdPx ?? 5) / pxPerSecond;
 
   const consider = (value: number) => {
     const distance = Math.abs(value - time);

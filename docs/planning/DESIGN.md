@@ -190,7 +190,7 @@ Mono timecodes, hairline rules, lime LED active states, filmstrip textures, tick
 
 - Timeline document: tracks, clips, markers, snap mode, zoom, loop and follow.
 - Ruler in bars with time labels; zoom 8–240 px/s; Ctrl+wheel zoom, Shift+wheel pan.
-- Move snapping always uses the clip's left edge on the strict grid; playhead scrub snaps to the grid; Alt is free. Marker magnets use a 5 px threshold and a live snap guide. Drag previews reset when the snapped position returns to the start, and left/width transitions are disabled during the drag.
+- Move snapping always uses the clip's left edge; during the drag the clip follows the pointer and magnets to the grid/edges/markers within 6 px, with a guide showing the release line. On release it snaps to the nearest grid line (edges/markers within 5 px); Alt keeps the move and the drop free. Playhead scrub always snaps to the grid. Drag previews reset when the position returns to the start, and left/width transitions are disabled during the drag.
 - Keyboard: Delete/Backspace, Ctrl+Z/Shift+Z/Y, Ctrl+A/C/X/V/D, S split, B blade, V select, M marker, arrows frame-step, Space play/pause; layout-independent `event.code` with a letter fallback.
 - Blade is an FL-style cool-blue line with small Y caps on the hovered track, grid-snapped; Alt cuts freely.
 - Select/marquee, move, trim, blade, split, copy/cut/paste, delete, duplicate, 100-step undo.

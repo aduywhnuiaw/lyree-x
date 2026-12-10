@@ -1457,13 +1457,24 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       start = Math.max(0, start);
 
       if (!alt) {
+        const guide = Math.max(
+          0,
+          snapTime(originalDoc, start, {
+            pxPerSecond: activeZoom,
+            excludeClipIds: selectedIds,
+            playhead: playheadRef.current,
+            markers: originalDoc.markers.map((marker) => marker.time),
+          }),
+        );
         start = snapTime(originalDoc, start, {
           pxPerSecond: activeZoom,
           excludeClipIds: selectedIds,
           playhead: playheadRef.current,
           markers: originalDoc.markers.map((marker) => marker.time),
+          forceGrid: false,
+          gridThresholdPx: 6,
         });
-        setSnapGuide(originalDoc.settings.snap === "off" ? null : start);
+        setSnapGuide(originalDoc.settings.snap === "off" ? null : guide);
       } else {
         setSnapGuide(null);
       }
@@ -1489,19 +1500,29 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     if (mode === "trim-start") {
       const minStart = Math.max(0, primary.start - primary.offset);
       let start = clamp(primary.start + dx, minStart, end - MIN_CLIP);
-      let snapped = false;
+      let guide: number | null = null;
       if (!alt) {
-        const rawStart = start;
+        guide = clamp(
+          snapTime(originalDoc, start, {
+            pxPerSecond: activeZoom,
+            excludeClipIds: selectedIds,
+            playhead: playheadRef.current,
+            markers: originalDoc.markers.map((marker) => marker.time),
+          }),
+          minStart,
+          end - MIN_CLIP,
+        );
         start = snapTime(originalDoc, start, {
           pxPerSecond: activeZoom,
           excludeClipIds: selectedIds,
           playhead: playheadRef.current,
           markers: originalDoc.markers.map((marker) => marker.time),
+          forceGrid: false,
+          gridThresholdPx: 6,
         });
-        snapped = Math.abs(start - rawStart) > 0.00001;
       }
       start = clamp(start, minStart, end - MIN_CLIP);
-      setSnapGuide(snapped ? start : null);
+      setSnapGuide(originalDoc.settings.snap === "off" ? null : guide);
       const duration = Math.max(MIN_CLIP, end - start);
       return {
         ...originalDoc,
@@ -1524,22 +1545,32 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       nextEnd = Math.min(nextEnd, primary.start + sourceLimit - primary.offset);
     }
     nextEnd = Math.max(primary.start + MIN_CLIP, nextEnd);
-    let endSnapped = false;
+    let guideEnd: number | null = null;
     if (!alt) {
-      const rawEnd = nextEnd;
-      nextEnd = snapTime(originalDoc, nextEnd, {
+      guideEnd = snapTime(originalDoc, nextEnd, {
         pxPerSecond: activeZoom,
         excludeClipIds: selectedIds,
         playhead: playheadRef.current,
         markers: originalDoc.markers.map((marker) => marker.time),
       });
-      endSnapped = Math.abs(nextEnd - rawEnd) > 0.00001;
+      if (sourceLimit !== undefined) {
+        guideEnd = Math.min(guideEnd, primary.start + sourceLimit - primary.offset);
+      }
+      guideEnd = Math.max(primary.start + MIN_CLIP, guideEnd);
+      nextEnd = snapTime(originalDoc, nextEnd, {
+        pxPerSecond: activeZoom,
+        excludeClipIds: selectedIds,
+        playhead: playheadRef.current,
+        markers: originalDoc.markers.map((marker) => marker.time),
+        forceGrid: false,
+        gridThresholdPx: 6,
+      });
     }
     if (sourceLimit !== undefined) {
       nextEnd = Math.min(nextEnd, primary.start + sourceLimit - primary.offset);
     }
     nextEnd = Math.max(primary.start + MIN_CLIP, nextEnd);
-    setSnapGuide(endSnapped ? nextEnd : null);
+    setSnapGuide(originalDoc.settings.snap === "off" ? null : guideEnd);
     return {
       ...originalDoc,
       clips: originalDoc.clips.map((clip) =>
@@ -1548,6 +1579,105 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
           : clip,
       ),
     };
+  }
+
+  /** Snap the final drag position to the grid/edge/marker target. */
+  function snapReleased(active: ClipDrag, current: TimelineDoc): TimelineDoc {
+    if (current.settings.snap === "off") {
+      return current;
+    }
+    const primary = current.clips.find((clip) => clip.id === active.primary.id);
+    if (!primary) {
+      return current;
+    }
+    const selectedIds = new Set(active.originals.map((clip) => clip.id));
+    const options = {
+      pxPerSecond: current.settings.zoom,
+      excludeClipIds: selectedIds,
+      playhead: playheadRef.current,
+      markers: current.markers.map((marker) => marker.time),
+    };
+
+    if (active.mode === "move") {
+      const target = Math.max(0, snapTime(current, primary.start, options));
+      let shift = target - primary.start;
+      const selected = current.clips.filter((clip) => selectedIds.has(clip.id));
+      const earliest = Math.min(...selected.map((clip) => clip.start));
+      if (earliest + shift < 0) {
+        shift = -earliest;
+      }
+      if (Math.abs(shift) < 0.000001) {
+        return current;
+      }
+      return {
+        ...current,
+        clips: current.clips.map((clip) =>
+          selectedIds.has(clip.id)
+            ? { ...clip, start: round(clip.start + shift) }
+            : clip,
+        ),
+      };
+    }
+
+    if (active.mode === "trim-start") {
+      const end = primary.start + primary.duration;
+      const minStart = Math.max(0, primary.start - primary.offset);
+      const target = clamp(
+        snapTime(current, primary.start, options),
+        minStart,
+        end - MIN_CLIP,
+      );
+      if (Math.abs(target - primary.start) < 0.000001) {
+        return current;
+      }
+      return {
+        ...current,
+        clips: current.clips.map((clip) =>
+          clip.id === primary.id
+            ? {
+                ...clip,
+                start: round(target),
+                duration: round(Math.max(MIN_CLIP, end - target)),
+                offset: round(primary.offset + (target - primary.start)),
+              }
+            : clip,
+        ),
+      };
+    }
+
+    const sourceLimit = primary.kind === "image" ? undefined : primary.sourceDuration;
+    let target = snapTime(current, primary.start + primary.duration, options);
+    if (sourceLimit !== undefined) {
+      target = Math.min(target, primary.start + sourceLimit - primary.offset);
+    }
+    target = Math.max(primary.start + MIN_CLIP, target);
+    if (Math.abs(target - (primary.start + primary.duration)) < 0.000001) {
+      return current;
+    }
+    return {
+      ...current,
+      clips: current.clips.map((clip) =>
+        clip.id === primary.id
+          ? { ...clip, duration: round(target - primary.start) }
+          : clip,
+      ),
+    };
+  }
+
+  function sameClips(a: TimelineDoc, b: TimelineDoc): boolean {
+    if (a.clips.length !== b.clips.length) {
+      return false;
+    }
+    return a.clips.every((clip, index) => {
+      const other = b.clips[index];
+      return (
+        clip.id === other.id &&
+        clip.trackId === other.trackId &&
+        Math.abs(clip.start - other.start) < 0.000001 &&
+        Math.abs(clip.duration - other.duration) < 0.000001 &&
+        Math.abs(clip.offset - other.offset) < 0.000001
+      );
+    });
   }
 
   function beginClipPointer(
@@ -1643,7 +1773,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
         active.changed = false;
       }
     };
-    const onUp = () => {
+    const onUp = (upEvent?: Event) => {
       const active = dragRef.current;
       dragRef.current = null;
       setDragActive(false);
@@ -1657,9 +1787,18 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       } catch {
         // Capture may already be gone after a cancel or blur.
       }
-      if (active?.changed) {
-        finishDrag(active.originalDoc);
+      if (!active?.changed) {
+        return;
       }
+      const alt = upEvent instanceof PointerEvent ? upEvent.altKey : false;
+      const released = alt ? docRef.current : snapReleased(active, docRef.current);
+      if (sameClips(released, active.originalDoc)) {
+        // A short drag that snaps back to the start is not an edit.
+        previewDoc(active.originalDoc);
+        return;
+      }
+      previewDoc(released);
+      finishDrag(active.originalDoc);
     };
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
