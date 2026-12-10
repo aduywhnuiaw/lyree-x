@@ -185,6 +185,16 @@ Mono timecodes, hairline rules, lime LED active states, filmstrip textures, tick
 - Drag & drop: dimmed fixed overlay with a dashed signal card; dropping a folder or files starts the same import.
 - Media and Generate panels stay mounted; only the inactive one is hidden, so media state and drop listeners survive navigation.
 
+## Timeline core (implemented in Stage 3)
+
+- Timeline document: tracks, clips, markers, snap mode, zoom, loop and follow.
+- Ruler in bars with time labels; zoom 8–240 px/s; Ctrl+wheel zoom, Shift+wheel pan.
+- Snapping to grid, clip edges, playhead and markers; Alt disables snap live.
+- Select/marquee, move, trim, blade, split, delete, duplicate, 100-step undo.
+- Track mute/solo/lock/visibility; overlap shown as a striped transition placeholder.
+- Transport drives the playhead; audio is played through a hidden element and stays in sync.
+- Filmstrip, image thumbnail and waveform inside clips; media added via `+` or double-click.
+
 ## Feedback after Stage 0
 
 The acid-lime palette was rejected as too harsh. The muted replacement is accepted as an interim, but the owner says it now reads too gray. The next direction is **strict metallic graphite**: not bright, not washed out — a dense mid-contrast instrument with steel edges, readable type and one restrained signal.

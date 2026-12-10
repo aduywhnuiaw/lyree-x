@@ -134,8 +134,13 @@ fn media_dirs(app: &tauri::AppHandle) -> Result<MediaDirs, String> {
     Ok(MediaDirs { thumbs, proxies })
 }
 
-fn import_one(path: &Path, dirs: &MediaDirs) -> Result<ImportedMedia, String> {
+fn import_one(
+    app: &tauri::AppHandle,
+    path: &Path,
+    dirs: &MediaDirs,
+) -> Result<ImportedMedia, String> {
     let probe: MediaProbe = lyree_media::probe_media(path)?;
+    let _ = app.asset_protocol_scope().allow_file(path);
     let id = media_id(path);
 
     let thumbnail_path = dirs.thumbs.join(format!("{id}.jpg"));
@@ -256,7 +261,7 @@ fn import_media_blocking(
                 name,
             },
         );
-        if let Ok(item) = import_one(path, &dirs) {
+        if let Ok(item) = import_one(&app, path, &dirs) {
             result.push(item);
         }
     }
@@ -296,7 +301,7 @@ fn missing_media(paths: Vec<String>) -> Vec<String> {
 async fn relink_media(app: tauri::AppHandle, path: String) -> Result<ImportedMedia, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let dirs = media_dirs(&app)?;
-        import_one(Path::new(&path), &dirs)
+        import_one(&app, Path::new(&path), &dirs)
     })
     .await
     .map_err(|error| format!("Relink task failed: {error}"))?
@@ -329,6 +334,16 @@ fn save_project_state(app: tauri::AppHandle, state: serde_json::Value) -> Result
     Ok(path.to_string_lossy().to_string())
 }
 
+fn allow_media_state(app: &tauri::AppHandle, state: &serde_json::Value) {
+    if let Some(media) = state.get("media").and_then(|value| value.as_array()) {
+        for item in media {
+            if let Some(path) = item.get("path").and_then(|value| value.as_str()) {
+                let _ = app.asset_protocol_scope().allow_file(path);
+            }
+        }
+    }
+}
+
 #[tauri::command]
 fn load_project_state(app: tauri::AppHandle) -> Result<Option<serde_json::Value>, String> {
     let path = app
@@ -346,6 +361,7 @@ fn load_project_state(app: tauri::AppHandle) -> Result<Option<serde_json::Value>
         std::fs::read(&path).map_err(|error| format!("Не удалось прочитать проект: {error}"))?;
     let state = serde_json::from_slice(&bytes)
         .map_err(|error| format!("Повреждённый файл проекта: {error}"))?;
+    allow_media_state(&app, &state);
     Ok(Some(state))
 }
 
@@ -422,10 +438,13 @@ fn save_project_to(path: String, state: serde_json::Value) -> Result<String, Str
 }
 
 #[tauri::command]
-fn load_project_from(path: String) -> Result<serde_json::Value, String> {
+fn load_project_from(app: tauri::AppHandle, path: String) -> Result<serde_json::Value, String> {
     let bytes =
         std::fs::read(&path).map_err(|error| format!("Не удалось прочитать проект: {error}"))?;
-    serde_json::from_slice(&bytes).map_err(|error| format!("Повреждённый файл проекта: {error}"))
+    let state = serde_json::from_slice(&bytes)
+        .map_err(|error| format!("Повреждённый файл проекта: {error}"))?;
+    allow_media_state(&app, &state);
+    Ok(state)
 }
 
 #[tauri::command]

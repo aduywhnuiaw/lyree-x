@@ -10,10 +10,12 @@ import {
   Link2,
   LoaderCircle,
   Music2,
+  Plus,
   Scissors,
   Star,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { saveProjectPatch } from "../../lib/projectStore";
 import { formatTimecode } from "../../lib/time";
 import { isTauri } from "../../lib/tauri";
 
@@ -193,9 +195,7 @@ export function MediaPanel() {
     if (!isTauri()) {
       return;
     }
-    await invoke("save_project_state", {
-      state: { version: 1, media: next },
-    });
+    await saveProjectPatch({ media: next });
   }
 
   async function importPaths(paths: string[]) {
@@ -300,6 +300,10 @@ export function MediaPanel() {
     }
   }
 
+  function addToTimeline(item: MediaItem) {
+    window.dispatchEvent(new CustomEvent("lyree:add-clip", { detail: { media: item } }));
+  }
+
   function toggle(setter: typeof setFavorites, id: string) {
     setter((current) => {
       const next = new Set(current);
@@ -385,6 +389,7 @@ export function MediaPanel() {
               <div
                 className={`media-item ${isBanned ? "banned" : ""} ${isMissing ? "missing" : ""}`}
                 key={item.id}
+                onDoubleClick={() => addToTimeline(item)}
               >
                 <div className="media-thumb">
                   {item.filmstrip && item.filmstrip.length > 0 ? (
@@ -457,6 +462,15 @@ export function MediaPanel() {
                     </button>
                   ) : (
                     <>
+                      <button
+                        className="icon-button"
+                        type="button"
+                        aria-label={`Добавить на таймлайн ${item.name}`}
+                        title="Добавить на таймлайн"
+                        onClick={() => addToTimeline(item)}
+                      >
+                        <Plus size={13} />
+                      </button>
                       {item.kind === "video" && (
                         <button
                           className="icon-button"

@@ -1,0 +1,280 @@
+export type TrackKind = "text" | "video" | "audio";
+export type ClipKind = "text" | "video" | "image" | "audio";
+
+export type SnapMode =
+  | "bar"
+  | "1/2"
+  | "1/4"
+  | "1/8"
+  | "1/16"
+  | "1/32"
+  | "triplet"
+  | "frame"
+  | "off";
+
+export type Track = {
+  id: string;
+  name: string;
+  kind: TrackKind;
+  muted: boolean;
+  solo: boolean;
+  locked: boolean;
+  hidden: boolean;
+};
+
+export type Clip = {
+  id: string;
+  trackId: string;
+  kind: ClipKind;
+  name: string;
+  start: number;
+  duration: number;
+  offset: number;
+  mediaId?: string;
+  path?: string;
+  sourceDuration?: number;
+  thumbnail?: string | null;
+  filmstrip?: string[];
+  waveform?: number[];
+  text?: string;
+};
+
+export type TimelineSettings = {
+  bpm: number;
+  beatsPerBar: number;
+  fps: number;
+  snap: SnapMode;
+  zoom: number;
+  loop: boolean;
+  follow: boolean;
+};
+
+export type Marker = {
+  id: string;
+  time: number;
+  label: string;
+};
+
+export type TimelineDoc = {
+  version: 1;
+  tracks: Track[];
+  clips: Clip[];
+  markers: Marker[];
+  settings: TimelineSettings;
+};
+
+export type MediaLike = {
+  id: string;
+  name: string;
+  kind: ClipKind;
+  path: string;
+  duration: number | null;
+  thumbnail: string | null;
+  filmstrip?: string[];
+  waveform?: number[];
+};
+
+export const LANE_HEIGHT = 56;
+export const RULER_HEIGHT = 34;
+export const SNAP_MODES: { value: SnapMode; label: string }[] = [
+  { value: "bar", label: "Bar" },
+  { value: "1/2", label: "1/2" },
+  { value: "1/4", label: "1/4" },
+  { value: "1/8", label: "1/8" },
+  { value: "1/16", label: "1/16" },
+  { value: "1/32", label: "1/32" },
+  { value: "triplet", label: "Triplet" },
+  { value: "frame", label: "Frame" },
+  { value: "off", label: "Off" },
+];
+
+export function newId(prefix = "clip"): string {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+export function defaultSettings(): TimelineSettings {
+  return {
+    bpm: 128,
+    beatsPerBar: 4,
+    fps: 30,
+    snap: "1/4",
+    zoom: 48,
+    loop: false,
+    follow: true,
+  };
+}
+
+export function defaultTracks(): Track[] {
+  return [
+    { id: "text", name: "Text", kind: "text", muted: false, solo: false, locked: false, hidden: false },
+    { id: "video", name: "Video", kind: "video", muted: false, solo: false, locked: false, hidden: false },
+    { id: "audio", name: "Audio", kind: "audio", muted: false, solo: false, locked: false, hidden: false },
+  ];
+}
+
+export function emptyDoc(): TimelineDoc {
+  return {
+    version: 1,
+    tracks: defaultTracks(),
+    clips: [],
+    markers: [],
+    settings: defaultSettings(),
+  };
+}
+
+export function seedDemoDoc(): TimelineDoc {
+  const doc = emptyDoc();
+  doc.markers = [
+    { id: newId("marker"), time: 8, label: "M1" },
+    { id: newId("marker"), time: 16, label: "M2" },
+  ];
+  doc.clips = [
+    {
+      id: newId("text"),
+      trackId: "text",
+      kind: "text",
+      name: "Я ТАК ХОЧУ",
+      text: "Я ТАК ХОЧУ",
+      start: 2,
+      duration: 6,
+      offset: 0,
+    },
+    {
+      id: newId("text"),
+      trackId: "text",
+      kind: "text",
+      name: "БЕГАТЬ",
+      text: "БЕГАТЬ",
+      start: 12,
+      duration: 6,
+      offset: 0,
+    },
+  ];
+  return doc;
+}
+
+export function beatDuration(settings: TimelineSettings): number {
+  return 60 / Math.max(1, settings.bpm);
+}
+
+export function barDuration(settings: TimelineSettings): number {
+  return beatDuration(settings) * Math.max(1, settings.beatsPerBar);
+}
+
+export function snapStep(settings: TimelineSettings): number {
+  const beat = beatDuration(settings);
+  switch (settings.snap) {
+    case "bar":
+      return barDuration(settings);
+    case "1/2":
+      return beat * 2;
+    case "1/4":
+      return beat;
+    case "1/8":
+      return beat / 2;
+    case "1/16":
+      return beat / 4;
+    case "1/32":
+      return beat / 8;
+    case "triplet":
+      return beat / 3;
+    case "frame":
+      return 1 / Math.max(1, settings.fps);
+    default:
+      return 0;
+  }
+}
+
+type SnapOptions = {
+  pxPerSecond: number;
+  excludeClipId?: string;
+  excludeClipIds?: Set<string>;
+  playhead?: number;
+  markers?: number[];
+  thresholdPx?: number;
+};
+
+/**
+ * Grid snap is sticky; clip edges and the playhead win when they are closer
+ * than the pixel threshold. Alt bypasses the whole function in the caller.
+ */
+export function snapTime(
+  doc: TimelineDoc,
+  time: number,
+  options: SnapOptions,
+): number {
+  if (doc.settings.snap === "off") {
+    return time;
+  }
+  const step = snapStep(doc.settings);
+  let candidate = step > 0 ? Math.round(time / step) * step : time;
+  let bestDistance = Math.abs(candidate - time);
+  const threshold = (options.thresholdPx ?? 7) / Math.max(1, options.pxPerSecond);
+
+  const consider = (value: number) => {
+    const distance = Math.abs(value - time);
+    if (distance <= threshold && distance < bestDistance) {
+      candidate = value;
+      bestDistance = distance;
+    }
+  };
+
+  for (const clip of doc.clips) {
+    if (clip.id === options.excludeClipId || options.excludeClipIds?.has(clip.id)) {
+      continue;
+    }
+    consider(clip.start);
+    consider(clip.start + clip.duration);
+  }
+  if (options.playhead !== undefined) {
+    consider(options.playhead);
+  }
+  for (const marker of options.markers ?? []) {
+    consider(marker);
+  }
+
+  return Math.max(0, candidate);
+}
+
+export function maxEnd(doc: TimelineDoc): number {
+  return doc.clips.reduce((end, clip) => Math.max(end, clip.start + clip.duration), 0);
+}
+
+export function contentDuration(doc: TimelineDoc): number {
+  return Math.max(60, maxEnd(doc) + 10);
+}
+
+export function overlapsOnTrack(clips: Clip[]): { start: number; end: number }[] {
+  const sorted = [...clips].sort((a, b) => a.start - b.start);
+  const regions: { start: number; end: number }[] = [];
+  for (let index = 1; index < sorted.length; index += 1) {
+    const previousEnd = sorted[index - 1].start + sorted[index - 1].duration;
+    const start = sorted[index].start;
+    if (start < previousEnd - 0.001) {
+      regions.push({ start, end: Math.min(previousEnd, start + sorted[index].duration) });
+    }
+  }
+  return regions;
+}
+
+/** Dev-only stress fixture for the 100-clip / 60 fps acceptance run. */
+export function stressDoc(count = 100): TimelineDoc {
+  const doc = emptyDoc();
+  const tracks = doc.tracks;
+  for (let index = 0; index < count; index += 1) {
+    const track = tracks[index % tracks.length];
+    const kind: ClipKind = track.kind === "audio" ? "audio" : track.kind === "text" ? "text" : "video";
+    doc.clips.push({
+      id: newId("stress"),
+      trackId: track.id,
+      kind,
+      name: `Clip ${index + 1}`,
+      text: track.kind === "text" ? `Line ${index + 1}` : undefined,
+      start: Math.floor(index / tracks.length) * 1.6,
+      duration: 1.4,
+      offset: 0,
+    });
+  }
+  doc.settings.zoom = 24;
+  return doc;
+}

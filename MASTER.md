@@ -85,6 +85,18 @@ Minimum window: **1440 px wide**. The context panel and inspector never collapse
 - Drop overlay: fixed dim layer, dashed signal border, graphite card, icon + two lines; pointer events pass through.
 - Empty state: dashed border, film icon, `No media yet`, and a line about importing or dropping files.
 
+## Timeline (Stage 3)
+
+- Layout: 156 px track labels, 34 px ruler, 56 px lanes. Tracks: Text (content), Video (signal), Audio (steel).
+- Toolbar groups: undo/redo, select/blade, duplicate/delete/marker, snap select, zoom, follow/loop, transport, BPM/Timings, status. Keep 26 px controls, 10 px gaps.
+- Ruler: bar number 8.5 px mono, time 7 px muted; marker flag 7.5 px signal text on graphite. Bar/beat grid uses 7.5%/2.6% white lines.
+- Clip: 48 px high, 3 px radius. Text = graphite/content gradient; video = filmstrip; audio = steel border with 26% signal waveform. Selected = 1 px signal ring. Trim handles 6 px, visible on hover/selection.
+- Overlap: 1 px dashed amber border with 45° stripes and `×`; transition placeholder only.
+- Snap select: Bar, 1/2, 1/4, 1/8, 1/16, 1/32, Triplet, Frame, Off. Alt bypasses snap live.
+- Markers: click sets the playhead, double-click deletes; add via flag button or `M`.
+- Empty state: centered muted hint "Перетащи медиа из пула или нажми +…".
+- Do not show native scrollbars thicker than 10 px; keep the timeline within the 300 px shell row.
+
 ## Components
 
 ### Buttons

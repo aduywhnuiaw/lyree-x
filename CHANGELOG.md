@@ -14,6 +14,19 @@ The format follows Keep a Changelog and Semantic Versioning.
 - 16:9 letterboxed preview stage.
 - Stage 1 screenshots at 1440×900 and 1280×800.
 
+### Stage 3 — timeline core
+
+- Real timeline document: tracks, clips, markers, settings; autosave patches merge media and timeline safely.
+- Bars/beats ruler with time labels, zoom 8–240 px/s, Ctrl+wheel zoom, Shift+wheel pan.
+- Snap modes: Bar, 1/2, 1/4, 1/8, 1/16, 1/32, Triplet, Frame, Off; snaps to grid, clip edges, playhead and markers; Alt bypass.
+- Move/trim with handles, blade, split at playhead, delete, duplicate, marquee, Shift multi-select, Ctrl+A.
+- 100-step undo/redo; track mute/solo/lock/visibility; overlap transition placeholder.
+- Markers: add with `M`, click to jump, double-click to delete.
+- Transport: play/pause, frame step, loop, follow; audio element playback with sub-millisecond playhead sync.
+- Filmstrip, image thumbnails and waveforms inside clips; media added via `+` or double-click.
+- Dynamic asset scope for user media paths.
+- 100-clip stress fixture at `?timelineStress=100`; 128.7 fps measured.
+
 ### Stage 2C — background import, scenes, relink and VFR
 
 - Async background import queue with `media-import-progress` events, progress bar and per-file counter; UI stays responsive.

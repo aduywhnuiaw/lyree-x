@@ -4,13 +4,13 @@ Last updated: 2026-12-10
 
 ## Current
 
-- Stage: **2 — Project core and media import (2C checkpoint)**
-- State: **2C checkpoint ready — background import, drag & drop, scenes, relink, VFR; 22-file / 30-minute acceptance**
-- Branch: `feat/media-import`
-- PR: [#11](https://github.com/aduywhnuiaw/lyree-x/pull/11) (draft)
-- Stage 1: approved and merged in PR #10
-- Stage 2 reports: `docs/reports/stage-02a.md`, `docs/reports/stage-02b.md`, `docs/reports/stage-02c.md`
-- Next step: user approval of Stage 2; then Stage 3 — timeline core.
+- Stage: **3 — Timeline core**
+- State: **checkpoint ready — real timeline, snapping, editing, undo, transport, audio sync**
+- Branch: `feat/timeline-core`
+- PR: pending
+- Stage 2: approved and merged in PR #11
+- Stage 3 report: `docs/reports/stage-03.md`
+- Next step: user approval of Stage 3; then Stage 4 — audio analysis and beat grid.
 
 ## Approved decisions
 
@@ -41,8 +41,8 @@ Last updated: 2026-12-10
 |---|---|---|---|---|
 | 0 | Foundation, spike and delivery skeleton | approved, merged | #1 | yes |
 | 1 | Design system and app shell | approved, merged | #10 | yes |
-| 2 | Project core and media import | 2C checkpoint | #11 | — |
-| 3 | Timeline core | not started | — | — |
+| 2 | Project core and media import | approved, merged | #11 | yes |
+| 3 | Timeline core | checkpoint ready | — | — |
 | 4 | Audio analysis and beat grid | not started | — | — |
 | 5 | Lyrics import and timing editor | not started | — | — |
 | 6 | Text renderer and presets | not started | — | — |
