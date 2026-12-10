@@ -6,7 +6,7 @@ use std::process::Command;
 use lyree_core::Project;
 use lyree_media::{MediaKind, MediaProbe};
 use serde::{Deserialize, Serialize};
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct ImportedMedia {
@@ -106,19 +106,119 @@ fn media_id(path: &Path) -> String {
     format!("media-{:x}", hasher.finish())
 }
 
-#[tauri::command]
-fn import_media(app: tauri::AppHandle, paths: Vec<String>) -> Result<Vec<ImportedMedia>, String> {
+#[derive(Debug, Clone, Serialize)]
+struct ImportProgress {
+    phase: String,
+    current: usize,
+    total: usize,
+    name: String,
+}
+
+struct MediaDirs {
+    thumbs: PathBuf,
+    proxies: PathBuf,
+}
+
+fn media_dirs(app: &tauri::AppHandle) -> Result<MediaDirs, String> {
     let cache_root = app
         .path()
         .app_cache_dir()
         .map_err(|error| format!("Не удалось получить app cache dir: {error}"))?
         .join("media");
-    let thumbs_dir = cache_root.join("thumbs");
-    let proxies_dir = cache_root.join("proxies");
-    std::fs::create_dir_all(&thumbs_dir)
+    let thumbs = cache_root.join("thumbs");
+    let proxies = cache_root.join("proxies");
+    std::fs::create_dir_all(&thumbs)
         .map_err(|error| format!("Не удалось создать кэш медиа: {error}"))?;
-    std::fs::create_dir_all(&proxies_dir)
+    std::fs::create_dir_all(&proxies)
         .map_err(|error| format!("Не удалось создать кэш прокси: {error}"))?;
+    Ok(MediaDirs { thumbs, proxies })
+}
+
+fn import_one(path: &Path, dirs: &MediaDirs) -> Result<ImportedMedia, String> {
+    let probe: MediaProbe = lyree_media::probe_media(path)?;
+    let id = media_id(path);
+
+    let thumbnail_path = dirs.thumbs.join(format!("{id}.jpg"));
+    let thumbnail = if matches!(probe.kind, MediaKind::Video | MediaKind::Image) {
+        let seek = if matches!(probe.kind, MediaKind::Image) {
+            0.0
+        } else {
+            1.0
+        };
+        if thumbnail_path.exists()
+            || lyree_media::generate_thumbnail(path, &thumbnail_path, seek).is_ok()
+        {
+            Some(thumbnail_path.to_string_lossy().to_string())
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+
+    let proxy = if matches!(probe.kind, MediaKind::Video) {
+        let proxy_path = dirs.proxies.join(format!("{id}.mp4"));
+        if proxy_path.exists() || lyree_media::generate_proxy(path, &proxy_path).is_ok() {
+            Some(proxy_path.to_string_lossy().to_string())
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+
+    let mut filmstrip = Vec::new();
+    if matches!(probe.kind, MediaKind::Video) {
+        if let Some(duration) = probe.duration.filter(|duration| *duration > 0.2) {
+            for (index, fraction) in [0.15, 0.5, 0.85].iter().enumerate() {
+                let frame_path = dirs.thumbs.join(format!("{id}-{index}.jpg"));
+                let seek = duration * fraction;
+                if frame_path.exists()
+                    || lyree_media::generate_thumbnail(path, &frame_path, seek).is_ok()
+                {
+                    filmstrip.push(frame_path.to_string_lossy().to_string());
+                }
+            }
+        }
+    }
+
+    let waveform = if matches!(probe.kind, MediaKind::Audio) {
+        lyree_media::waveform_peaks(path, 160).ok()
+    } else {
+        None
+    };
+
+    Ok(ImportedMedia {
+        id,
+        path: probe.path,
+        name: probe.name,
+        kind: probe.kind,
+        duration: probe.duration,
+        width: probe.width,
+        height: probe.height,
+        fps: probe.fps,
+        thumbnail,
+        proxy,
+        filmstrip,
+        waveform,
+        vfr: probe.vfr,
+    })
+}
+
+fn import_media_blocking(
+    app: tauri::AppHandle,
+    paths: Vec<String>,
+) -> Result<Vec<ImportedMedia>, String> {
+    let dirs = media_dirs(&app)?;
+    let _ = app.emit(
+        "media-import-progress",
+        ImportProgress {
+            phase: "scanning".to_string(),
+            current: 0,
+            total: 0,
+            name: String::new(),
+        },
+    );
 
     let mut collected = Vec::new();
     let mut seen = HashSet::new();
@@ -126,82 +226,89 @@ fn import_media(app: tauri::AppHandle, paths: Vec<String>) -> Result<Vec<Importe
         collect_media_paths(Path::new(&path), &mut collected, &mut seen);
     }
 
-    let mut result = Vec::new();
-    for path in collected {
-        let probe: MediaProbe = match lyree_media::probe_media(&path) {
-            Ok(probe) => probe,
-            Err(_) => continue,
-        };
-
-        let id = media_id(&path);
-        let thumbnail_path = thumbs_dir.join(format!("{id}.jpg"));
-        let thumbnail = if matches!(probe.kind, MediaKind::Video | MediaKind::Image) {
-            let seek = if matches!(probe.kind, MediaKind::Image) {
-                0.0
-            } else {
-                1.0
-            };
-            if thumbnail_path.exists()
-                || lyree_media::generate_thumbnail(&path, &thumbnail_path, seek).is_ok()
-            {
-                Some(thumbnail_path.to_string_lossy().to_string())
-            } else {
-                None
-            }
-        } else {
-            None
-        };
-
-        let proxy = if matches!(probe.kind, MediaKind::Video) {
-            let proxy_path = proxies_dir.join(format!("{id}.mp4"));
-            if proxy_path.exists() || lyree_media::generate_proxy(&path, &proxy_path).is_ok() {
-                Some(proxy_path.to_string_lossy().to_string())
-            } else {
-                None
-            }
-        } else {
-            None
-        };
-
-        let mut filmstrip = Vec::new();
-        if matches!(probe.kind, MediaKind::Video) {
-            if let Some(duration) = probe.duration.filter(|duration| *duration > 0.2) {
-                for (index, fraction) in [0.15, 0.5, 0.85].iter().enumerate() {
-                    let frame_path = thumbs_dir.join(format!("{id}-{index}.jpg"));
-                    let seek = duration * fraction;
-                    if frame_path.exists()
-                        || lyree_media::generate_thumbnail(&path, &frame_path, seek).is_ok()
-                    {
-                        filmstrip.push(frame_path.to_string_lossy().to_string());
-                    }
-                }
-            }
-        }
-
-        let waveform = if matches!(probe.kind, MediaKind::Audio) {
-            lyree_media::waveform_peaks(&path, 160).ok()
-        } else {
-            None
-        };
-
-        result.push(ImportedMedia {
-            id,
-            path: probe.path,
-            name: probe.name,
-            kind: probe.kind,
-            duration: probe.duration,
-            width: probe.width,
-            height: probe.height,
-            fps: probe.fps,
-            thumbnail,
-            proxy,
-            filmstrip,
-            waveform,
-            vfr: probe.vfr,
-        });
+    let total = collected.len();
+    if total == 0 {
+        let _ = app.emit(
+            "media-import-progress",
+            ImportProgress {
+                phase: "done".to_string(),
+                current: 0,
+                total: 0,
+                name: String::new(),
+            },
+        );
+        return Ok(Vec::new());
     }
 
+    let mut result = Vec::with_capacity(total);
+    for (index, path) in collected.iter().enumerate() {
+        let name = path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or("media")
+            .to_string();
+        let _ = app.emit(
+            "media-import-progress",
+            ImportProgress {
+                phase: "processing".to_string(),
+                current: index + 1,
+                total,
+                name,
+            },
+        );
+        if let Ok(item) = import_one(path, &dirs) {
+            result.push(item);
+        }
+    }
+
+    let _ = app.emit(
+        "media-import-progress",
+        ImportProgress {
+            phase: "done".to_string(),
+            current: total,
+            total,
+            name: String::new(),
+        },
+    );
+
     Ok(result)
+}
+
+#[tauri::command]
+async fn import_media(
+    app: tauri::AppHandle,
+    paths: Vec<String>,
+) -> Result<Vec<ImportedMedia>, String> {
+    tauri::async_runtime::spawn_blocking(move || import_media_blocking(app, paths))
+        .await
+        .map_err(|error| format!("Import task failed: {error}"))?
+}
+
+#[tauri::command]
+fn missing_media(paths: Vec<String>) -> Vec<String> {
+    paths
+        .into_iter()
+        .filter(|path| !Path::new(path).exists())
+        .collect()
+}
+
+#[tauri::command]
+async fn relink_media(app: tauri::AppHandle, path: String) -> Result<ImportedMedia, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let dirs = media_dirs(&app)?;
+        import_one(Path::new(&path), &dirs)
+    })
+    .await
+    .map_err(|error| format!("Relink task failed: {error}"))?
+}
+
+#[tauri::command]
+async fn detect_scenes(path: String, threshold: Option<f64>) -> Result<Vec<f64>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        lyree_media::detect_scenes(Path::new(&path), threshold.unwrap_or(0.3))
+    })
+    .await
+    .map_err(|error| format!("Scene detection failed: {error}"))?
 }
 
 #[tauri::command]
@@ -348,6 +455,9 @@ pub fn run() {
             ffmpeg_version,
             generate_test_clip,
             import_media,
+            missing_media,
+            relink_media,
+            detect_scenes,
             save_project_state,
             load_project_state,
             save_project_to,

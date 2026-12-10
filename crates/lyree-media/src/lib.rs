@@ -288,6 +288,45 @@ pub fn generate_thumbnail(input: &Path, output: &Path, at: f64) -> Result<(), St
     Ok(())
 }
 
+pub fn detect_scenes(input: &Path, threshold: f64) -> Result<Vec<f64>, String> {
+    let filter = format!("select='gt(scene,{threshold})',showinfo");
+    let output = Command::new("ffmpeg")
+        .args([
+            "-hide_banner",
+            "-nostats",
+            "-i",
+            &input.to_string_lossy(),
+            "-filter:v",
+            &filter,
+            "-an",
+            "-f",
+            "null",
+            "-",
+        ])
+        .output()
+        .map_err(|error| format!("ffmpeg not found: {error}"))?;
+
+    if !output.status.success() {
+        return Err(String::from_utf8_lossy(&output.stderr).to_string());
+    }
+
+    let mut times = parse_scene_times(&String::from_utf8_lossy(&output.stderr));
+    times.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    times.dedup_by(|a, b| (*a - *b).abs() < 0.1);
+    times.truncate(500);
+    Ok(times)
+}
+
+fn parse_scene_times(log: &str) -> Vec<f64> {
+    log.lines()
+        .filter_map(|line| {
+            let marker = "pts_time:";
+            let start = line.find(marker)? + marker.len();
+            line[start..].split_whitespace().next()?.parse().ok()
+        })
+        .collect()
+}
+
 pub fn is_media_extension(path: &Path) -> bool {
     let extension = path
         .extension()
@@ -389,6 +428,13 @@ mod tests {
         assert_eq!(parse_rate("30/1"), Some(30.0));
         assert_eq!(parse_rate("0/0"), None);
         assert_eq!(parse_rate("garbage"), None);
+    }
+
+    #[test]
+    fn parses_scene_times_from_showinfo() {
+        let log = "[Parsed_showinfo_1 @ 0000] n:0 pts:51200 pts_time:2 duration:512 duration_time:0.04\n\
+                   [Parsed_showinfo_1 @ 0000] n:1 pts:102400 pts_time:4 duration:512 duration_time:0.04";
+        assert_eq!(parse_scene_times(log), vec![2.0, 4.0]);
     }
 
     #[test]

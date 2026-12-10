@@ -73,6 +73,18 @@ Minimum window: **1440 px wide**. The context panel and inspector never collapse
 - Minimum width 1440 px.
 - Global `user-select: none`; only `input`, `textarea`, `select` and `contenteditable` are selectable.
 
+## Media pool states
+
+- Row: 60×36 thumbnail, name, mono meta, action icons. Thumbnail keeps its aspect via `object-fit: cover`.
+- Filmstrip: three frames; audio rows show a 1 px waveform in signal color.
+- `VFR` badge: amber, mono 8 px; tooltip explains the CFR 30 fps proxy.
+- `MISSING` badge: danger border/text; the row border turns danger and the thumbnail drops to 50% opacity.
+- Relink: danger link icon replaces the scene/favorite/ban group while a file is missing.
+- `N CUTS` badge: muted mono; 1 px signal ticks over the thumbnail at each scene time.
+- Import progress: uppercase 9 px header, `N/M` counter, 3 px track with signal gradient fill, 8.5 px file name. The button shows `Importing…` and a spinner.
+- Drop overlay: fixed dim layer, dashed signal border, graphite card, icon + two lines; pointer events pass through.
+- Empty state: dashed border, film icon, `No media yet`, and a line about importing or dropping files.
+
 ## Components
 
 ### Buttons

@@ -276,6 +276,12 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    const showMedia = () => setActiveNav("media");
+    window.addEventListener("lyree:show-media", showMedia);
+    return () => window.removeEventListener("lyree:show-media", showMedia);
+  }, []);
+
   async function windowAction(action: "minimize" | "maximize" | "close") {
     if (!isTauri()) {
       return;
@@ -456,7 +462,12 @@ export default function App() {
         </nav>
 
         <aside className="context-panel">
-          {activeNav === "media" ? <MediaPanel /> : <GeneratePanel />}
+          <div className={`context-view ${activeNav === "media" ? "" : "is-hidden"}`}>
+            <MediaPanel />
+          </div>
+          <div className={`context-view ${activeNav === "media" ? "is-hidden" : ""}`}>
+            <GeneratePanel />
+          </div>
         </aside>
 
         <main className="center-stage">

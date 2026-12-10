@@ -14,6 +14,16 @@ The format follows Keep a Changelog and Semantic Versioning.
 - 16:9 letterboxed preview stage.
 - Stage 1 screenshots at 1440×900 and 1280×800.
 
+### Stage 2C — background import, scenes, relink and VFR
+
+- Async background import queue with `media-import-progress` events, progress bar and per-file counter; UI stays responsive.
+- Native drag & drop: drop overlay, auto-switch to Media, folders and files through the same import pipeline.
+- Basic scene detection via ffmpeg `scene` filter; Scissors action, `N cuts` badge and thumbnail markers.
+- Missing-file detection on load, danger border, `MISSING` badge and relink button; `relink_media` re-probes and rebuilds cache.
+- Amber `VFR` badge with a CFR-proxy tooltip.
+- Media panel stays mounted across navigation.
+- 22-file / 30-minute acceptance run documented in `docs/reports/stage-02c.md`.
+
 ### Stage 2B — proxies, waveform and project files
 
 - 720p CFR H.264 proxies for imported video.
