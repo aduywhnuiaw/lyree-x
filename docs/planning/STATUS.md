@@ -1,17 +1,17 @@
 # Lyree X — status
 
-Last updated: 2026-12-10
+Last updated: 2026-12-11
 
 ## Current
 
-- Stage: **3 — Timeline core**
-- State: **polish pass complete — grid magnet during drag + snap on release, layout-independent hotkeys, drag reset, large-window layout checkpointed**
-- Branch: `feat/timeline-core`
-- PR: [#12](https://github.com/aduywhnuiaw/lyree-x/pull/12) (draft)
-- Stage 2: approved and merged in PR #11
+- Stage: **4 — Audio analysis and beat grid**
+- State: **implementation in progress on `feat/audio-analysis`** — Rust DSP + decode + Tauri command/cache, tempo UI, beat grid, sections, energy curve, metronome; checks green, manual QA pending.
+- Branch: `feat/audio-analysis`
+- PR: [#13](https://github.com/aduywhnuiaw/lyree-x/pull/13) (draft)
+- Stage 3: approved and merged in PR #12 (`8924819`)
 - Reports: `docs/reports/stage-03.md`, `docs/reports/review-2026-12-10.md`
-- Checkpoint: Stage 3 polish commit on `feat/timeline-core`; no Stage 4 work started.
-- Next step: **none** — Stage 3 approval pending; Stage 4 is explicitly not started.
+- Checkpoint: Stage 4 WIP commit on `feat/audio-analysis`; backup archive on Desktop.
+- Next step: manual QA on Windows, stage report, wait for approval.
 
 ## Approved decisions
 
@@ -43,8 +43,8 @@ Last updated: 2026-12-10
 | 0 | Foundation, spike and delivery skeleton | approved, merged | #1 | yes |
 | 1 | Design system and app shell | approved, merged | #10 | yes |
 | 2 | Project core and media import | approved, merged | #11 | yes |
-| 3 | Timeline core | polish checkpoint pending review | #12 | — |
-| 4 | Audio analysis and beat grid | not started | — | — |
+| 3 | Timeline core | approved, merged | #12 | yes |
+| 4 | Audio analysis and beat grid | in progress | draft | — |
 | 5 | Lyrics import and timing editor | not started | — | — |
 | 6 | Text renderer and presets | not started | — | — |
 | 7 | Whisper transcription | not started | — | — |

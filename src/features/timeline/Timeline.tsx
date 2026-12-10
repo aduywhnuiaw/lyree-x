@@ -13,14 +13,18 @@ import {
   Flag,
   Magnet,
   MousePointer2,
+  Music2,
   Pause,
   Play,
   Redo2,
   Repeat,
   Scissors,
+  SlidersHorizontal,
   SkipBack,
   Trash2,
   Undo2,
+  Volume2,
+  VolumeX,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
@@ -44,6 +48,7 @@ import {
   defaultSettings,
   defaultTracks,
   emptyDoc,
+  gridStart,
   maxEnd,
   newId,
   overlapsOnTrack,
@@ -213,6 +218,34 @@ const ClipView = memo(function ClipView({
   );
 });
 
+const SECTION_LABELS: Record<string, string> = {
+  intro: "Интро",
+  verse: "Куплет",
+  chorus: "Припев",
+  break: "Брейк",
+  outro: "Аутро",
+};
+
+type RawAnalysis = {
+  bpm: number;
+  confidence: number;
+  offset: number;
+  beats_per_bar: number;
+  duration: number;
+  beats: number[];
+  downbeats: number[];
+  onsets: number[];
+  energy: {
+    time: number;
+    rms: number;
+    low: number;
+    mid: number;
+    high: number;
+    spectral_flux: number;
+  }[];
+  sections: { start: number; end: number; label: string; energy: number }[];
+};
+
 export function Timeline({ onOpenTimings }: TimelineProps) {
   const [doc, setDocState] = useState<TimelineDoc>(() => emptyDoc());
   const docRef = useRef(doc);
@@ -236,6 +269,14 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
   } | null>(null);
   const [clipboardCount, setClipboardCount] = useState(0);
   const [markerMenuOpen, setMarkerMenuOpen] = useState(false);
+  const [tempoMenuOpen, setTempoMenuOpen] = useState(false);
+  const [analysisBusy, setAnalysisBusy] = useState(false);
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
+  const [offsetDraft, setOffsetDraft] = useState("0.000");
+  const [tapCount, setTapCount] = useState(0);
+  const tempoMenuRef = useRef<HTMLDivElement | null>(null);
+  const tapsRef = useRef<number[]>([]);
+  const clickContextRef = useRef<AudioContext | null>(null);
   const clipboardRef = useRef<Clip[]>([]);
   const markerMenuRef = useRef<HTMLDivElement | null>(null);
   const pastRef = useRef<TimelineDoc[]>([]);
@@ -276,6 +317,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
   useEffect(() => {
     docRef.current = doc;
     setBpmDraft(String(doc.settings.bpm));
+    setOffsetDraft((doc.settings.offset ?? 0).toFixed(3));
   }, [doc]);
 
   useEffect(() => {
@@ -305,6 +347,28 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [markerMenuOpen]);
+
+  useEffect(() => {
+    if (!tempoMenuOpen) {
+      return;
+    }
+    const onPointerDown = (event: MouseEvent) => {
+      if (!tempoMenuRef.current?.contains(event.target as Node)) {
+        setTempoMenuOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setTempoMenuOpen(false);
+      }
+    };
+    window.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [tempoMenuOpen]);
 
   useEffect(() => {
     selectedRef.current = selected;
@@ -487,10 +551,139 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       setBpmDraft(String(docRef.current.settings.bpm));
       return;
     }
-    const next = clamp(Math.round(parsed), 40, 300);
+    const next = clamp(Math.round(parsed * 100) / 100, 40, 300);
     setBpmDraft(String(next));
     if (next !== docRef.current.settings.bpm) {
       updateSettings({ bpm: next });
+    }
+  }
+
+  function commitOffset() {
+    const parsed = Number(offsetDraft.replace(",", "."));
+    if (!Number.isFinite(parsed) || Math.abs(parsed) > 30) {
+      setOffsetDraft((docRef.current.settings.offset ?? 0).toFixed(3));
+      return;
+    }
+    const next = Math.round(parsed * 1000) / 1000;
+    setOffsetDraft(next.toFixed(3));
+    if (next !== docRef.current.settings.offset) {
+      updateSettings({ offset: next });
+    }
+  }
+
+  function scaleBpm(factor: number) {
+    const next = clamp(
+      Math.round(docRef.current.settings.bpm * factor * 100) / 100,
+      40,
+      300,
+    );
+    setBpmDraft(String(next));
+    updateSettings({ bpm: next });
+  }
+
+  function tapTempo() {
+    const now = performance.now();
+    const taps = tapsRef.current.filter((time) => now - time < 2500);
+    taps.push(now);
+    tapsRef.current = taps;
+    setTapCount(taps.length);
+    if (taps.length < 2) {
+      return;
+    }
+    const intervals: number[] = [];
+    for (let index = 1; index < taps.length; index += 1) {
+      intervals.push(taps[index] - taps[index - 1]);
+    }
+    intervals.sort((a, b) => a - b);
+    const median = intervals[Math.floor(intervals.length / 2)];
+    if (median < 200) {
+      return;
+    }
+    const bpm = clamp(Math.round((60000 / median) * 10) / 10, 40, 300);
+    setBpmDraft(String(bpm));
+    updateSettings({ bpm });
+  }
+
+  function playClick(accent: boolean) {
+    const Constructor = window.AudioContext;
+    if (!Constructor) {
+      return;
+    }
+    const context = clickContextRef.current ?? new Constructor();
+    clickContextRef.current = context;
+    if (context.state === "suspended") {
+      void context.resume();
+    }
+    const now = context.currentTime;
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    oscillator.type = "square";
+    oscillator.frequency.value = accent ? 1568 : 1046;
+    gain.gain.setValueAtTime(accent ? 0.09 : 0.05, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+    oscillator.connect(gain);
+    gain.connect(context.destination);
+    oscillator.start(now);
+    oscillator.stop(now + 0.05);
+  }
+
+  function audioClipForAnalysis(): Clip | undefined {
+    const clips = docRef.current.clips.filter((clip) => clip.kind === "audio" && clip.path);
+    return clips.find((clip) => selectedRef.current.has(clip.id)) ?? clips[0];
+  }
+
+  async function runAnalysis() {
+    if (!isTauri()) {
+      setAnalysisError("Анализ доступен только в приложении");
+      return;
+    }
+    const clip = audioClipForAnalysis();
+    if (!clip?.path) {
+      setAnalysisError("Добавь аудиоклип на таймлайн");
+      return;
+    }
+    setAnalysisBusy(true);
+    setAnalysisError(null);
+    try {
+      const raw = await invoke<RawAnalysis>("analyze_audio", {
+        path: clip.path,
+        beatsPerBar: docRef.current.settings.beatsPerBar,
+      });
+      const current = docRef.current;
+      const next: TimelineDoc = {
+        ...current,
+        analysisClipId: clip.id,
+        analysis: {
+          bpm: raw.bpm,
+          confidence: raw.confidence,
+          offset: raw.offset,
+          beatsPerBar: raw.beats_per_bar,
+          duration: raw.duration,
+          beats: raw.beats,
+          downbeats: raw.downbeats,
+          onsets: raw.onsets,
+          energy: raw.energy.map((frame) => ({
+            time: frame.time,
+            rms: frame.rms,
+            low: frame.low,
+            mid: frame.mid,
+            high: frame.high,
+            spectralFlux: frame.spectral_flux,
+          })),
+          sections: raw.sections,
+        },
+        settings: {
+          ...current.settings,
+          bpm: Math.round(raw.bpm * 100) / 100,
+          offset: Math.round(raw.offset * 1000) / 1000,
+        },
+      };
+      commit(next);
+      setTempoMenuOpen(true);
+    } catch (error) {
+      setAnalysisError(String(error));
+    } finally {
+      setAnalysisBusy(false);
     }
   }
 
@@ -1020,6 +1213,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
 
     let frame = 0;
     let last = performance.now();
+    let lastBeat = -1;
     let activeClipId: string | null = activeAudioClipRef.current;
 
     const tick = (now: number) => {
@@ -1054,6 +1248,17 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       }
 
       last = now;
+
+      const beatLength = beatDuration(current.settings);
+      if (current.settings.metronome && beatLength > 0) {
+        const beatIndex = Math.floor(
+          (position - current.settings.offset) / beatLength,
+        );
+        if (beatIndex !== lastBeat) {
+          lastBeat = beatIndex;
+          playClick(beatIndex % Math.max(1, current.settings.beatsPerBar) === 0);
+        }
+      }
 
       if (position >= end) {
         if (current.settings.loop) {
@@ -1946,12 +2151,13 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
 
   const rulerMarks = useMemo(() => {
     const bar = barDuration(doc.settings);
+    const start = gridStart(doc.settings);
     const barPx = bar * zoom;
     const stepBars = barPx >= 56 ? 1 : Math.ceil(56 / Math.max(1, barPx));
     const marks: { bar: number; time: number }[] = [];
-    const totalBars = Math.ceil(contentDuration(doc) / bar);
+    const totalBars = Math.ceil(Math.max(0, contentDuration(doc) - start) / bar);
     for (let barIndex = 0; barIndex < totalBars; barIndex += stepBars) {
-      marks.push({ bar: barIndex + 1, time: barIndex * bar });
+      marks.push({ bar: barIndex + 1, time: start + barIndex * bar });
     }
     return marks;
   }, [doc, zoom]);
@@ -1959,11 +2165,79 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
   const beatPx = beatDuration(doc.settings) * zoom;
   const barPx = barDuration(doc.settings) * zoom;
   const stepPx = Math.max(6, snapStep(doc.settings) * zoom);
+  const gridOffsetPx = gridStart(doc.settings) * zoom;
   const laneBackground = {
     backgroundImage:
       "linear-gradient(to right, rgba(255,255,255,0.075) 1px, transparent 1px), linear-gradient(to right, rgba(255,255,255,0.026) 1px, transparent 1px)",
     backgroundSize: `${Math.max(12, barPx)}px 100%, ${doc.settings.snap === "off" ? Math.max(12, beatPx) : stepPx}px 100%`,
+    backgroundPosition: `${gridOffsetPx}px 0, ${gridOffsetPx}px 0`,
   };
+
+  const analysisClip = useMemo(
+    () => doc.clips.find((clip) => clip.id === doc.analysisClipId),
+    [doc.clips, doc.analysisClipId],
+  );
+
+  const analysisOverlay = useMemo(() => {
+    const analysis = doc.analysis;
+    if (!analysis || !analysisClip || analysisClip.kind !== "audio") {
+      return null;
+    }
+    const origin = analysisClip.start - analysisClip.offset;
+    const clipEnd = analysisClip.start + analysisClip.duration;
+    const sections = analysis.sections.flatMap((section, index) => {
+      const left = Math.max(0, origin + section.start);
+      const right = Math.min(clipEnd, origin + section.end);
+      if (right - left < 0.08) {
+        return [];
+      }
+      return [
+        {
+          key: `${section.label}-${index}`,
+          label: SECTION_LABELS[section.label] ?? section.label,
+          rawLabel: section.label,
+          left,
+          width: right - left,
+          energy: section.energy,
+        },
+      ];
+    });
+
+    const points = analysis.energy
+      .filter(
+        (frame) =>
+          frame.time >= analysisClip.offset &&
+          frame.time <= analysisClip.offset + analysisClip.duration,
+      )
+      .map((frame) => ({
+        x: (origin + frame.time) * zoom,
+        y: LANE_HEIGHT - 3 - frame.rms * (LANE_HEIGHT - 11),
+      }));
+    const line = points
+      .map(
+        (point, index) =>
+          `${index === 0 ? "M" : "L"}${point.x.toFixed(1)} ${point.y.toFixed(1)}`,
+      )
+      .join(" ");
+    const first = points[0];
+    const last = points[points.length - 1];
+    const area =
+      points.length > 1
+        ? `${line} L${last.x.toFixed(1)} ${LANE_HEIGHT} L${first.x.toFixed(1)} ${LANE_HEIGHT} Z`
+        : "";
+
+    return {
+      trackId: analysisClip.trackId,
+      sections,
+      line,
+      area,
+      width: Math.max(width, 640),
+    };
+  }, [analysisClip, doc.analysis, width, zoom]);
+
+  const analysisConfidence = doc.analysis?.confidence ?? 0;
+  const confidenceTone =
+    analysisConfidence >= 0.6 ? "good" : analysisConfidence >= 0.35 ? "warn" : "low";
   const mediaDropIndex = mediaDrag?.trackId
     ? doc.tracks.findIndex((track) => track.id === mediaDrag.trackId)
     : -1;
@@ -2152,7 +2426,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
               type="number"
               min={40}
               max={300}
-              step={1}
+              step={0.01}
               aria-label="BPM"
               value={bpmDraft}
               onChange={(event) => setBpmDraft(event.target.value)}
@@ -2171,6 +2445,137 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
           <button className="tool-pill timings-trigger" type="button" onClick={onOpenTimings}>
             <Clock3 size={14} /> Timings
           </button>
+        </div>
+
+        <div className="tool-group tempo-group" ref={tempoMenuRef}>
+          <button
+            className="tool-pill analyze-pill"
+            type="button"
+            disabled={analysisBusy}
+            onClick={() => void runAnalysis()}
+            title={analysisError ?? "Анализ BPM, сетки, секций и энергии"}
+          >
+            <Music2 size={14} /> {analysisBusy ? "Анализ…" : "Анализ"}
+          </button>
+          <button
+            className={`tool-pill tempo-pill ${tempoMenuOpen ? "active" : ""}`}
+            type="button"
+            onClick={() => setTempoMenuOpen((open) => !open)}
+            aria-expanded={tempoMenuOpen}
+            title="Темп, офсет, размер, метроном"
+          >
+            <SlidersHorizontal size={14} /> Tempo
+            {doc.analysis && (
+              <span
+                className={`tl-confidence-dot ${confidenceTone}`}
+                title={`Уверенность анализа ${Math.round(analysisConfidence * 100)}%`}
+              />
+            )}
+          </button>
+
+          {tempoMenuOpen && (
+            <div className="tl-tempo-menu" role="dialog" aria-label="Темп и сетка">
+              <div className="tl-tempo-head">
+                <span>Темп и сетка</span>
+                <span className={`tl-confidence ${confidenceTone}`}>
+                  {doc.analysis
+                    ? `${Math.round(analysisConfidence * 100)}%`
+                    : "нет анализа"}
+                </span>
+              </div>
+
+              {analysisError && <div className="tl-tempo-error">{analysisError}</div>}
+
+              <div className="tl-tempo-row">
+                <button className="tl-tempo-tap" type="button" onClick={tapTempo}>
+                  <Music2 size={13} /> TAP
+                  {tapCount > 0 && <span className="mono">{tapCount}</span>}
+                </button>
+                <button
+                  className="tl-tempo-step"
+                  type="button"
+                  title="Половинный темп"
+                  onClick={() => scaleBpm(0.5)}
+                >
+                  ÷2
+                </button>
+                <button
+                  className="tl-tempo-step"
+                  type="button"
+                  title="Двойной темп"
+                  onClick={() => scaleBpm(2)}
+                >
+                  ×2
+                </button>
+              </div>
+
+              <label className="tl-tempo-row">
+                <span>Смещение</span>
+                <input
+                  className="mono tl-tempo-input"
+                  value={offsetDraft}
+                  aria-label="Смещение сетки в секундах"
+                  onChange={(event) => setOffsetDraft(event.target.value)}
+                  onBlur={commitOffset}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.currentTarget.blur();
+                    } else if (event.key === "Escape") {
+                      setOffsetDraft((docRef.current.settings.offset ?? 0).toFixed(3));
+                      event.currentTarget.blur();
+                    }
+                  }}
+                />
+                <span className="mono muted">с</span>
+              </label>
+
+              <label className="tl-tempo-row">
+                <span>Размер</span>
+                <select
+                  className="tl-tempo-select"
+                  value={doc.settings.beatsPerBar}
+                  aria-label="Музыкальный размер"
+                  onChange={(event) =>
+                    updateSettings({ beatsPerBar: Number(event.target.value) })
+                  }
+                >
+                  {[2, 3, 4, 6, 8].map((beats) => (
+                    <option key={beats} value={beats}>
+                      {beats}/4
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <button
+                className={`tl-tempo-row tl-tempo-toggle ${doc.settings.metronome ? "on" : ""}`}
+                type="button"
+                onClick={() => updateSettings({ metronome: !doc.settings.metronome })}
+              >
+                {doc.settings.metronome ? <Volume2 size={14} /> : <VolumeX size={14} />}
+                <span>Метроном</span>
+                <span className="mono muted">
+                  {doc.settings.metronome ? "вкл" : "выкл"}
+                </span>
+              </button>
+
+              <div className="tl-tempo-foot">
+                <button
+                  className="tl-tempo-reset"
+                  type="button"
+                  onClick={() => {
+                    updateSettings({ offset: 0 });
+                    setOffsetDraft("0.000");
+                  }}
+                >
+                  Сбросить офсет
+                </button>
+                <span className="mono muted">
+                  {doc.analysis ? `${doc.analysis.sections.length} секций` : "не анализировался"}
+                </span>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="timeline-status">
@@ -2371,6 +2776,43 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                           ×
                         </div>
                       ))}
+                    {!track.hidden &&
+                      analysisOverlay &&
+                      analysisOverlay.trackId === track.id && (
+                        <div className="tl-analysis-layer" aria-hidden="true">
+                          {analysisOverlay.sections.map((section) => (
+                            <div
+                              key={section.key}
+                              className={`tl-section-band tl-section-${section.rawLabel}`}
+                              style={{
+                                left: section.left * zoom,
+                                width: section.width * zoom,
+                              }}
+                              title={`${section.label} · ${Math.round(section.energy * 100)}% энергии`}
+                            >
+                              <span className="tl-section-chip">
+                                {section.label}
+                              </span>
+                            </div>
+                          ))}
+                          {analysisOverlay.line && (
+                            <svg
+                              className="tl-energy-curve"
+                              width={analysisOverlay.width}
+                              height={LANE_HEIGHT}
+                            >
+                              <path
+                                className="tl-energy-area"
+                                d={analysisOverlay.area}
+                              />
+                              <path
+                                className="tl-energy-line"
+                                d={analysisOverlay.line}
+                              />
+                            </svg>
+                          )}
+                        </div>
+                      )}
                   </div>
                 );
               })}
