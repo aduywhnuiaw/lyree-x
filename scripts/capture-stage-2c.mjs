@@ -40,7 +40,8 @@ while (Date.now() < deadline) {
 }
 
 const sceneItem = page.locator(".media-item", { hasText: "scene_cuts.mp4" });
-await sceneItem.getByRole("button", { name: /Найти сцены/ }).click();
+await sceneItem.click({ button: "right" });
+await page.locator(".tl-context-menu .tl-menu-item", { hasText: "Найти сцены" }).click();
 await page.waitForTimeout(3500);
 
 await page.evaluate(async () => {

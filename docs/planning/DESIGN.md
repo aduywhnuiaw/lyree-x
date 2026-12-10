@@ -184,6 +184,22 @@ Mono timecodes, hairline rules, lime LED active states, filmstrip textures, tick
 - Import: progress panel with phase, `N/M`, 3 px signal track and current file name; the pool updates when the batch finishes.
 - Drag & drop: dimmed fixed overlay with a dashed signal card; dropping a folder or files starts the same import.
 - Media and Generate panels stay mounted; only the inactive one is hidden, so media state and drop listeners survive navigation.
+- Skipped files use an amber warning row; recovery/save messages use an amber toast below the topbar.
+
+## Timeline core (implemented in Stage 3)
+
+- Timeline document: tracks, clips, markers, snap mode, zoom, loop and follow.
+- Ruler in bars with time labels; zoom 8–240 px/s; Ctrl+wheel zoom, Shift+wheel pan.
+- Move snapping always uses the clip's left edge; during the drag the clip follows the pointer and magnets to the grid/edges/markers within 6 px, with a guide showing the release line. On release it snaps to the nearest grid line (edges/markers within 5 px); Alt keeps the move and the drop free. Playhead scrub always snaps to the grid. Drag previews reset when the position returns to the start, and left/width transitions are disabled during the drag.
+- Keyboard: Delete/Backspace, Ctrl+Z/Shift+Z/Y, Ctrl+A/C/X/V/D, S split, B blade, V select, M marker, arrows frame-step, Space play/pause; layout-independent `event.code` with a letter fallback.
+- Blade is an FL-style cool-blue line with small Y caps on the hovered track, grid-snapped; Alt cuts freely.
+- Select/marquee, move, trim, blade, split, copy/cut/paste, delete, duplicate, 100-step undo.
+- Clip menu: Copy/Cut/Duplicate/Split/Delete/Lock. Empty lane: Paste here/Add marker here/Select all/Clear selection. Marker menu: Jump/Delete. Browser context menu is suppressed outside inputs.
+- BPM is editable in the toolbar pill; the grid and ruler follow it.
+- Track mute/solo/lock/visibility; overlap shown as a striped transition placeholder.
+- Transport drives the playhead; audio is played through a hidden element and stays in sync.
+- Filmstrip, image thumbnail and waveform inside clips; media added by dragging from the pool or double-click.
+- Media rows expose only the favorite star; add/scenes/ban/relink live in the right-click menu. Favorites sort newest-first and persist.
 
 ## Feedback after Stage 0
 

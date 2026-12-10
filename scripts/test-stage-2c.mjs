@@ -74,7 +74,8 @@ const longMeta = await page
   .catch(() => "");
 
 const sceneItem = page.locator(".media-item", { hasText: "scene_cuts.mp4" });
-await sceneItem.getByRole("button", { name: /Найти сцены/ }).click();
+await sceneItem.click({ button: "right" });
+await page.locator(".tl-context-menu .tl-menu-item", { hasText: "Найти сцены" }).click();
 await page.waitForTimeout(4000);
 const sceneBadge = await sceneItem
   .locator(".media-badge.scene")
@@ -89,14 +90,18 @@ await page.waitForTimeout(1600);
 await page.getByRole("button", { name: "Media", exact: true }).click();
 await page.waitForTimeout(800);
 const missingItem = page.locator(".media-item", { hasText: "title_card.png" });
+await missingItem.click({ button: "right" });
 const missingInfo = {
   className: await missingItem.getAttribute("class"),
   badge: await missingItem.locator(".media-badge.missing").innerText().catch(() => ""),
-  relinkButtons: await missingItem.getByRole("button", { name: /Перепривязать/ }).count(),
+  relinkItems: await page
+    .locator(".tl-context-menu .tl-menu-item", { hasText: "Перепривязать" })
+    .count(),
   missingCommand: await page.evaluate(async (paths) => {
-    return window.__TAURI_INTERNALS__.invoke("missing_media", { paths });
+    return await window.__TAURI_INTERNALS__.invoke("missing_media", { paths });
   }, [titlePath]),
 };
+await page.keyboard.press("Escape");
 
 const relinkProbe = await page.evaluate(async (path) => {
   try {

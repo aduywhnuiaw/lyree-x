@@ -190,11 +190,11 @@ Hard rules:
 **Demo:** edit a test timeline: snap, Alt-free move, blade, duplicate, undo, save/reopen.
 
 **Acceptance criteria:**
-- [ ] 100 clips at 60 fps UI.
-- [ ] No time drift after save/load.
-- [ ] 100 undo steps.
-- [ ] Alt-free move and trim work.
-- [ ] Playhead audio sync.
+- [x] 100 clips at 60 fps UI.
+- [x] No time drift after save/load.
+- [x] 100 undo steps.
+- [x] Alt-free move and trim work.
+- [x] Playhead audio sync.
 
 **Gate:** timeline core approved.
 

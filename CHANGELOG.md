@@ -14,6 +14,55 @@ The format follows Keep a Changelog and Semantic Versioning.
 - 16:9 letterboxed preview stage.
 - Stage 1 screenshots at 1440×900 and 1280×800.
 
+### Stage 3 follow-up fixes (user review, 2026-12-10)
+
+- Move snapping always uses the clip's left edge; trim snaps the active edge; marker magnets use a 5 px threshold with a live snap guide.
+- Drag follows the pointer 1:1 with a 6 px magnet to the grid/edges/markers; the guide previews the release line. On release the clip always snaps to the nearest grid line (a clip edge or marker can win within 5 px); Alt keeps the drag and the drop free. Short drags no longer freeze or skip a line.
+- Drag ignores sub-3 px jitter and disables the 45 ms left/width animation; the preview resets to the original position when a magnetic move returns to it.
+- Blade tool: FL-style blue cut line with small Y caps on the hovered track, grid-snapped, Alt for free cuts; crosshair cursor.
+- Playhead scrubbing snaps to the current grid; Alt is free.
+- BPM is editable in the existing pill (40–300), persists and rebuilds the grid/ruler.
+- Clip context menu: Copy, Cut, Duplicate, Split at playhead, Delete, Lock. Empty-lane menu: Paste here, Add marker here, Select all, Clear selection. Native context menu suppressed outside fields. Actions that cannot run on a locked track are disabled.
+- Toolbar Copy no longer duplicates; Copy/Cut/Paste clipboard with Ctrl+C/X/V and a Paste button.
+- Media library rows show only the favorite star; add/scenes/ban/relink moved to right-click. Favorites sort newest-first and persist.
+- Media can be dragged from the library to the timeline with a ghost, target-track highlight, insertion line and clip entrance animation.
+- Marker list button in the timeline header with jump/delete rows; marker right-click Jump/Delete.
+- Timings: load/save via project state, Apply persists, Start uses the real playhead, Space tap stamps words, JSON/CSV import.
+- Timeline shortcuts use physical key codes plus a letter fallback, so Ctrl+Z/C/X/V/D/A, S, B, V and M work on a Russian layout; Space always plays even after clicking a toolbar button.
+- Clicking outside a field blurs it, so shortcuts work immediately after BPM or text editing.
+- The lyric composition scales with the preview frame on large windows instead of staying fixed at 76 px.
+- Tab no longer focuses/highlights chrome; tiny cross caps, smooth clip/menu/drop animations.
+
+### Review fixes (2026-12-10)
+
+- Image clips keep an arbitrary trim length instead of collapsing to 0.1 s.
+- Locked tracks now block delete, duplicate and split.
+- Atomic project/autosave writes (`tmp` + rename + `.bak`, backup recovery).
+- Settings debounce no longer reverts a newer clip edit.
+- New/Open preserve unsaved work as `Recovered project.lyrx` with a notice.
+- No phantom demo clips when a project has media but no timeline.
+- Relink propagates to timeline clips and keeps scenes/favorites.
+- Native non-passive wheel zoom; no passive-listener warning.
+- Timeline shortcuts are ignored while the Timings dialog is open.
+- Close flushes queued saves before destroying the window.
+- Import shows "Пропущено файлов: N"; folder scan has a cycle/depth guard.
+- Pointer capture/cancel for drag, trim, scrub and marquee.
+- Marker labels no longer duplicate; marquee skips hidden tracks.
+- Reduced-motion import spinner stays functional.
+
+### Stage 3 — timeline core
+
+- Real timeline document: tracks, clips, markers, settings; autosave patches merge media and timeline safely.
+- Bars/beats ruler with time labels, zoom 8–240 px/s, Ctrl+wheel zoom, Shift+wheel pan.
+- Snap modes: Bar, 1/2, 1/4, 1/8, 1/16, 1/32, Triplet, Frame, Off; snaps to grid, clip edges, playhead and markers; Alt bypass.
+- Move/trim with handles, blade, split at playhead, delete, duplicate, marquee, Shift multi-select, Ctrl+A.
+- 100-step undo/redo; track mute/solo/lock/visibility; overlap transition placeholder.
+- Markers: add with `M`, click to jump, double-click to delete.
+- Transport: play/pause, frame step, loop, follow; audio element playback with sub-millisecond playhead sync.
+- Filmstrip, image thumbnails and waveforms inside clips; media added via `+` or double-click.
+- Dynamic asset scope for user media paths.
+- 100-clip stress fixture at `?timelineStress=100`; 128.7 fps measured.
+
 ### Stage 2C — background import, scenes, relink and VFR
 
 - Async background import queue with `media-import-progress` events, progress bar and per-file counter; UI stays responsive.

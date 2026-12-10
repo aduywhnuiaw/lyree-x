@@ -1,29 +1,20 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
-  Activity,
   ChevronDown,
-  Clock3,
-  Copy,
   Download,
   FolderOpen,
-  Magnet,
   Maximize2,
   Minus,
-  MousePointer2,
   Music2,
   Pause,
   Play,
-  Redo2,
-  Scissors,
   Settings,
   SkipBack,
   SkipForward,
   SlidersHorizontal,
   Sparkles,
   Square,
-  Trash2,
   Type,
-  Undo2,
   Volume2,
   Wand2,
   X,
@@ -34,7 +25,9 @@ import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialo
 import { GeneratePanel } from "./features/generate/GeneratePanel";
 import { MediaPanel } from "./features/media/MediaPanel";
 import { SpikePanel } from "./features/spike/SpikePanel";
+import { Timeline } from "./features/timeline/Timeline";
 import { TimingsDialog } from "./features/timings/TimingsDialog";
+import { flushProjectSaves } from "./lib/projectStore";
 import { isTauri } from "./lib/tauri";
 
 const menuItems = [
@@ -68,19 +61,6 @@ const navItems = [
   { id: "presets", label: "Presets", icon: SlidersHorizontal },
   { id: "settings", label: "Settings", icon: Settings },
 ] as const;
-
-const videoBlocks = [
-  { left: 0, width: 13, label: "01" },
-  { left: 13, width: 7, label: "02" },
-  { left: 20, width: 15, label: "03" },
-  { left: 35, width: 8, label: "04" },
-  { left: 43, width: 18, label: "05" },
-  { left: 61, width: 10, label: "06" },
-  { left: 71, width: 14, label: "07" },
-  { left: 85, width: 15, label: "08" },
-];
-
-const rulerMarks = ["0:00", "0:05", "0:10", "0:15", "0:20", "0:25", "0:30", "0:35"];
 
 const autoSpike =
   typeof window !== "undefined" &&
@@ -130,6 +110,7 @@ export default function App() {
   const [projectsDir, setProjectsDir] = useState("");
   const [projectName, setProjectName] = useState("Untitled project");
   const [currentProjectPath, setCurrentProjectPath] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const fileMenuRef = useRef<HTMLDivElement | null>(null);
   const projectMenuRef = useRef<HTMLDivElement | null>(null);
 
@@ -147,8 +128,35 @@ export default function App() {
     }
   }
 
+  async function preserveCurrentWork(): Promise<string | null> {
+    await flushProjectSaves();
+    const state = await invoke<{
+      media?: unknown[];
+      timeline?: { clips?: unknown[] } | null;
+    } | null>("load_project_state");
+    if (!state) {
+      return null;
+    }
+    const hasWork =
+      (state.media?.length ?? 0) > 0 || (state.timeline?.clips?.length ?? 0) > 0;
+    if (!hasWork) {
+      return null;
+    }
+
+    if (currentProjectPath) {
+      await invoke("save_project_to", { path: currentProjectPath, state });
+      return null;
+    }
+
+    const directory = await invoke<string>("projects_directory");
+    const path = `${directory}\\Recovered project.lyrx`;
+    await invoke("save_project_to", { path, state });
+    return path;
+  }
+
   async function openProjectPath(path: string) {
     try {
+      const recovery = await preserveCurrentWork();
       const state = await invoke<{ media?: unknown[] }>("load_project_from", { path });
       await invoke("save_project_state", { state });
       window.dispatchEvent(new CustomEvent("lyree:project-loaded", { detail: state }));
@@ -157,8 +165,11 @@ export default function App() {
       setFileMenuOpen(false);
       setProjectMenuOpen(false);
       await refreshProjects();
+      if (recovery) {
+        setNotice(`Текущая работа сохранена в «${projectNameFromPath(recovery)}»`);
+      }
     } catch (error) {
-      console.error(error);
+      setNotice(`Не удалось открыть проект: ${String(error)}`);
     }
   }
 
@@ -184,7 +195,15 @@ export default function App() {
       return;
     }
     try {
-      const state = await invoke("load_project_state");
+      await flushProjectSaves();
+      const state = (await invoke("load_project_state")) ?? {
+        version: 1,
+        media: [],
+        timeline: null,
+        favorites: [],
+        banned: [],
+        timings: null,
+      };
       await invoke("save_project_to", { path: target, state });
       setProjectName(projectNameFromPath(target));
       setCurrentProjectPath(target);
@@ -192,17 +211,21 @@ export default function App() {
       setProjectMenuOpen(false);
       await refreshProjects();
     } catch (error) {
-      console.error(error);
+      setNotice(`Не удалось сохранить проект: ${String(error)}`);
     }
   }
 
   async function newProject() {
     try {
-      if (currentProjectPath) {
-        const current = await invoke("load_project_state");
-        await invoke("save_project_to", { path: currentProjectPath, state: current });
-      }
-      const empty = { version: 1, media: [] };
+      const recovery = await preserveCurrentWork();
+      const empty = {
+        version: 1,
+        media: [],
+        timeline: null,
+        favorites: [],
+        banned: [],
+        timings: null,
+      };
       await invoke("save_project_state", { state: empty });
       window.dispatchEvent(new CustomEvent("lyree:project-loaded", { detail: empty }));
       setProjectName("Untitled project");
@@ -210,8 +233,11 @@ export default function App() {
       setFileMenuOpen(false);
       setProjectMenuOpen(false);
       await refreshProjects();
+      if (recovery) {
+        setNotice(`Текущая работа сохранена в «${projectNameFromPath(recovery)}»`);
+      }
     } catch (error) {
-      console.error(error);
+      setNotice(`Не удалось создать проект: ${String(error)}`);
     }
   }
 
@@ -221,13 +247,21 @@ export default function App() {
       return;
     }
     try {
-      const state = await invoke("load_project_state");
+      await flushProjectSaves();
+      const state = (await invoke("load_project_state")) ?? {
+        version: 1,
+        media: [],
+        timeline: null,
+        favorites: [],
+        banned: [],
+        timings: null,
+      };
       await invoke("save_project_to", { path: currentProjectPath, state });
       setFileMenuOpen(false);
       setProjectMenuOpen(false);
       await refreshProjects();
     } catch (error) {
-      console.error(error);
+      setNotice(`Не удалось сохранить проект: ${String(error)}`);
     }
   }
 
@@ -282,6 +316,91 @@ export default function App() {
     return () => window.removeEventListener("lyree:show-media", showMedia);
   }, []);
 
+  useEffect(() => {
+    const onSaveError = (event: Event) => {
+      setNotice(`Ошибка автосохранения: ${(event as CustomEvent<string>).detail}`);
+    };
+    window.addEventListener("lyree:save-error", onSaveError);
+    return () => window.removeEventListener("lyree:save-error", onSaveError);
+  }, []);
+
+  useEffect(() => {
+    const onContextMenu = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target?.closest(
+          'input, textarea, select, [contenteditable="true"]',
+        )
+      ) {
+        return;
+      }
+      event.preventDefault();
+    };
+    window.addEventListener("contextmenu", onContextMenu);
+    return () => window.removeEventListener("contextmenu", onContextMenu);
+  }, []);
+
+  useEffect(() => {
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target?.closest(
+          'input, textarea, select, [contenteditable="true"]',
+        )
+      ) {
+        return;
+      }
+      const active = document.activeElement as HTMLElement | null;
+      if (active && active !== document.body) {
+        active.blur();
+      }
+    };
+    window.addEventListener("pointerdown", onPointerDown, true);
+    return () => window.removeEventListener("pointerdown", onPointerDown, true);
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Tab") {
+        return;
+      }
+      if (document.querySelector('[data-state="open"][role="dialog"]')) {
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+      event.preventDefault();
+      (document.activeElement as HTMLElement | null)?.blur();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    if (!isTauri()) {
+      return;
+    }
+    let unlisten: (() => void) | undefined;
+    void getCurrentWindow()
+      .onCloseRequested(async (event) => {
+        event.preventDefault();
+        await flushProjectSaves();
+        await getCurrentWindow().destroy();
+      })
+      .then((stop) => {
+        unlisten = stop;
+      });
+    return () => unlisten?.();
+  }, []);
+
   async function windowAction(action: "minimize" | "maximize" | "close") {
     if (!isTauri()) {
       return;
@@ -292,6 +411,7 @@ export default function App() {
     } else if (action === "maximize") {
       await appWindow.toggleMaximize();
     } else {
+      await flushProjectSaves();
       await appWindow.close();
     }
   }
@@ -444,6 +564,20 @@ export default function App() {
           </button>
         </div>
       </header>
+
+      {notice && (
+        <div className="app-notice" role="status" aria-live="polite">
+          <span>{notice}</span>
+          <button
+            className="icon-button"
+            type="button"
+            aria-label="Закрыть уведомление"
+            onClick={() => setNotice(null)}
+          >
+            <X size={13} />
+          </button>
+        </div>
+      )}
 
       <div className="workspace">
         <nav className="rail" aria-label="Разделы">
@@ -619,137 +753,7 @@ export default function App() {
         </aside>
       </div>
 
-      <section className="timeline">
-        <div className="timeline-toolbar">
-          <div className="tool-group">
-            <button className="icon-button" type="button" aria-label="Отменить">
-              <Undo2 size={16} />
-            </button>
-            <button className="icon-button" type="button" aria-label="Повторить">
-              <Redo2 size={16} />
-            </button>
-            <span className="tool-divider" />
-            <button className="icon-button active" type="button" aria-label="Выделение">
-              <MousePointer2 size={16} />
-            </button>
-            <button className="icon-button" type="button" aria-label="Ножницы">
-              <Scissors size={16} />
-            </button>
-            <button className="icon-button" type="button" aria-label="Копировать">
-              <Copy size={16} />
-            </button>
-            <button className="icon-button" type="button" aria-label="Удалить">
-              <Trash2 size={16} />
-            </button>
-          </div>
-
-          <div className="tool-group">
-            <button className="tool-pill active" type="button">
-              <Magnet size={14} /> Snap 1/4
-            </button>
-            <span className="tool-pill muted">Bar · Beat · Frame</span>
-          </div>
-
-          <div className="tool-group bpm-group">
-            <button className="tool-pill bpm-pill" type="button" aria-label="Выбор BPM">
-              <Activity size={14} />
-              <span className="mono">128 BPM</span>
-              <ChevronDown size={12} />
-            </button>
-            <button
-              className="tool-pill timings-trigger"
-              type="button"
-              onClick={() => setTimingsOpen(true)}
-            >
-              <Clock3 size={14} /> Timings
-            </button>
-          </div>
-
-          <div className="timeline-status">
-            <span className="mono">4/4</span>
-            <span className="mono muted">30 fps</span>
-          </div>
-        </div>
-
-        <div className="timeline-body">
-          <div className="track-labels">
-            <div className="track-label ruler-spacer" />
-            <div className="track-label">
-              <span className="track-color track-color-text" />
-              <span className="track-name">Text</span>
-              <span className="track-controls">
-                <button type="button" className="track-btn active" aria-label="Mute Text">M</button>
-                <button type="button" className="track-btn" aria-label="Solo Text">S</button>
-                <button type="button" className="track-btn" aria-label="Lock Text">L</button>
-              </span>
-            </div>
-            <div className="track-label">
-              <span className="track-color track-color-video" />
-              <span className="track-name">Video</span>
-              <span className="track-controls">
-                <button type="button" className="track-btn" aria-label="Mute Video">M</button>
-                <button type="button" className="track-btn" aria-label="Solo Video">S</button>
-                <button type="button" className="track-btn" aria-label="Lock Video">L</button>
-              </span>
-            </div>
-            <div className="track-label">
-              <span className="track-color track-color-audio" />
-              <span className="track-name">Audio</span>
-              <span className="track-controls">
-                <button type="button" className="track-btn" aria-label="Mute Audio">M</button>
-                <button type="button" className="track-btn" aria-label="Solo Audio">S</button>
-                <button type="button" className="track-btn" aria-label="Lock Audio">L</button>
-              </span>
-            </div>
-          </div>
-
-          <div className="track-area">
-            <div className="ruler">
-              {rulerMarks.map((mark) => (
-                <span key={mark} className="mono">
-                  {mark}
-                </span>
-              ))}
-            </div>
-
-            <div className="lane text-lane">
-              <div className="clip text-clip clip-one">
-                <span>Я ТАК ХОЧУ</span>
-              </div>
-              <div className="clip text-clip clip-two">
-                <span>БЕГАТЬ</span>
-              </div>
-            </div>
-
-            <div className="lane video-lane">
-              {videoBlocks.map((block) => (
-                <div
-                  key={block.label}
-                  className="clip video-clip"
-                  style={{ left: `${block.left}%`, width: `${block.width}%` }}
-                >
-                  <span className="mono">{block.label}</span>
-                </div>
-              ))}
-            </div>
-
-            <div className="lane audio-lane">
-              <div className="waveform" aria-hidden="true">
-                {Array.from({ length: 140 }).map((_, index) => {
-                  const height = 12 + Math.abs(Math.sin(index * 0.43) * 30);
-                  return <i key={index} style={{ height: `${height}px` }} />;
-                })}
-              </div>
-              <span className="audio-label mono">track_01.wav</span>
-            </div>
-
-            <div className="beat-lines" aria-hidden="true" />
-            <div className="playhead" aria-hidden="true">
-              <span />
-            </div>
-          </div>
-        </div>
-      </section>
+      <Timeline onOpenTimings={() => setTimingsOpen(true)} />
 
       <TimingsDialog open={timingsOpen} onOpenChange={setTimingsOpen} />
 

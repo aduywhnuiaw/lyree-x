@@ -7,7 +7,10 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { saveProjectPatch } from "../../lib/projectStore";
+import { isTauri } from "../../lib/tauri";
 import { formatTimecode, parseTimecode } from "../../lib/time";
 
 type Word = {
@@ -72,11 +75,195 @@ export function TimingsDialog({
   const [lines, setLines] = useState<Line[]>(initialLines);
   const [selectedId, setSelectedId] = useState("line-1");
   const [loop, setLoop] = useState(true);
+  const [tapIndex, setTapIndex] = useState(0);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const selected = useMemo(
     () => lines.find((line) => line.id === selectedId) ?? lines[0],
     [lines, selectedId],
   );
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    let cancelled = false;
+    setTapIndex(0);
+    if (!isTauri()) {
+      setLines(initialLines);
+      setSelectedId(initialLines[0].id);
+      return;
+    }
+    void invoke<{ timings?: { lines: Line[] } } | null>("load_project_state")
+      .then((state) => {
+        if (cancelled) {
+          return;
+        }
+        const stored = state?.timings?.lines;
+        if (stored && stored.length > 0) {
+          setLines(stored);
+          setSelectedId(stored[0].id);
+        } else {
+          setLines(initialLines);
+          setSelectedId(initialLines[0].id);
+        }
+      })
+      .catch(() => {
+        // A missing timings block falls back to the starter lines.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || !loop) {
+      return;
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== " ") {
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        tag === "BUTTON" ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+      event.preventDefault();
+      void tapNext();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, loop, selected, tapIndex]);
+
+  function requestPlayhead(): Promise<number> {
+    return new Promise((resolve) => {
+      let done = false;
+      let timer = 0;
+      const handler = (event: Event) => {
+        if (done) {
+          return;
+        }
+        done = true;
+        window.clearTimeout(timer);
+        window.removeEventListener("lyree:playhead-value", handler);
+        resolve((event as CustomEvent<number>).detail ?? 0);
+      };
+      window.addEventListener("lyree:playhead-value", handler);
+      window.dispatchEvent(new Event("lyree:request-playhead"));
+      timer = window.setTimeout(() => {
+        if (done) {
+          return;
+        }
+        done = true;
+        window.removeEventListener("lyree:playhead-value", handler);
+        resolve(0);
+      }, 150);
+    });
+  }
+
+  async function tapNext() {
+    const playhead = await requestPlayhead();
+    const word = selected.words[tapIndex];
+    if (!word) {
+      return;
+    }
+    updateWord(word.id, {
+      start: formatTimecode(playhead),
+      end: formatTimecode(playhead + 0.3),
+    });
+    setTapIndex((current) =>
+      selected.words.length > 0 ? (current + 1) % selected.words.length : 0,
+    );
+  }
+
+  async function apply() {
+    if (isTauri()) {
+      await saveProjectPatch({ timings: { lines } });
+    }
+    onOpenChange(false);
+  }
+
+  async function importFile(file: File) {
+    const text = await file.text();
+    const asTime = (value: unknown) =>
+      typeof value === "number"
+        ? formatTimecode(value)
+        : typeof value === "string" && value.trim()
+          ? value.trim()
+          : "00:00.000";
+
+    let imported: Line[] = [];
+    if (file.name.toLowerCase().endsWith(".json")) {
+      try {
+        const data = JSON.parse(text) as
+          | { lines?: unknown[] }
+          | unknown[];
+        const rawLines = Array.isArray(data)
+          ? [{ id: "line-import", text: "Imported", words: data }]
+          : Array.isArray(data.lines)
+            ? data.lines
+            : [];
+        imported = (rawLines as Array<Record<string, unknown>>)
+          .map((line, lineIndex) => ({
+            id: String(line.id ?? `line-import-${lineIndex}`),
+            text: String(line.text ?? "Imported"),
+            words: (Array.isArray(line.words) ? line.words : []).map(
+              (word, wordIndex) => {
+                const value = word as Record<string, unknown>;
+                return {
+                  id: String(value.id ?? `w-import-${lineIndex}-${wordIndex}`),
+                  text: String(value.text ?? "word"),
+                  start: asTime(value.start),
+                  end: asTime(value.end),
+                };
+              },
+            ),
+          }))
+          .filter((line) => line.words.length > 0);
+      } catch {
+        imported = [];
+      }
+    } else {
+      const rows = text
+        .split(/\r?\n/)
+        .map((row) => row.trim())
+        .filter(Boolean)
+        .map((row) => row.split(",").map((cell) => cell.trim()))
+        .filter(
+          (row) =>
+            row.length >= 3 &&
+            (row[1].includes(":") || row[1].includes(".") || !Number.isNaN(Number(row[1]))),
+        );
+      if (rows.length > 0) {
+        imported = [
+          {
+            id: `line-import-${Date.now()}`,
+            text: "Imported",
+            words: rows.map((row, index) => ({
+              id: `w-import-${Date.now()}-${index}`,
+              text: row[0],
+              start: asTime(row[1]),
+              end: asTime(row[2]),
+            })),
+          },
+        ];
+      }
+    }
+
+    if (imported.length > 0) {
+      setLines(imported);
+      setSelectedId(imported[0].id);
+      setTapIndex(0);
+    }
+  }
 
   function updateWord(wordId: string, patch: Partial<Word>) {
     setLines((current) =>
@@ -109,7 +296,7 @@ export function TimingsDialog({
     });
   }
 
-  function setAtPlayhead(wordId: string) {
+  async function setAtPlayhead(wordId: string) {
     const word = selected.words.find((candidate) => candidate.id === wordId);
     if (!word) {
       return;
@@ -117,9 +304,10 @@ export function TimingsDialog({
     const start = parseTimecode(word.start);
     const end = parseTimecode(word.end);
     const duration = Math.max(0.2, start !== null && end !== null ? end - start : 0.4);
+    const playhead = await requestPlayhead();
     updateWord(wordId, {
-      start: formatTimecode(12.48),
-      end: formatTimecode(12.48 + duration),
+      start: formatTimecode(playhead),
+      end: formatTimecode(playhead + duration),
     });
   }
 
@@ -141,7 +329,7 @@ export function TimingsDialog({
 
   function addWord() {
     const last = selected.words[selected.words.length - 1];
-    const start = last ? (parseTimecode(last.end) ?? 12.48) : 12.48;
+    const start = last ? (parseTimecode(last.end) ?? 0) : 0;
     const next: Word = {
       id: `w-${Date.now()}`,
       text: "word",
@@ -228,9 +416,26 @@ export function TimingsDialog({
                   <Plus size={15} />
                 </button>
               </div>
-              <button className="timing-import" type="button">
+              <button
+                className="timing-import"
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+              >
                 <Upload size={14} /> Import JSON / CSV
               </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json,.csv"
+                hidden
+                onChange={(event) => {
+                  const file = event.currentTarget.files?.[0];
+                  event.currentTarget.value = "";
+                  if (file) {
+                    void importFile(file);
+                  }
+                }}
+              />
               <div className="timing-line-list">
                 {lines.map((line, index) => (
                   <button
@@ -344,7 +549,7 @@ export function TimingsDialog({
                   <Magnet size={14} />
                   <span>Align</span>
                 </div>
-                <button className="ghost timing-action" type="button" onClick={() => selected.words[0] && setAtPlayhead(selected.words[0].id)}>
+                <button className="ghost timing-action" type="button" onClick={() => selected.words[0] && void setAtPlayhead(selected.words[0].id)}>
                   Start = playhead
                 </button>
                 <button className="ghost timing-action" type="button" onClick={() => selected.words[0] && snapWord(selected.words[0].id)}>
@@ -387,9 +592,9 @@ export function TimingsDialog({
               <Dialog.Close asChild>
                 <button className="ghost" type="button">Cancel</button>
               </Dialog.Close>
-              <Dialog.Close asChild>
-                <button className="primary" type="button">Apply</button>
-              </Dialog.Close>
+              <button className="primary" type="button" onClick={() => void apply()}>
+                Apply
+              </button>
             </div>
           </footer>
         </Dialog.Content>

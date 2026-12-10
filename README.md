@@ -2,7 +2,7 @@
 
 Desktop lyric-video editor with beat-synced auto-assembly and an FL Studio-like timeline.
 
-> Status: **Stage 2C — media workflow checkpoint**. The product is being built in gated stages; see [`docs/planning/STAGES.md`](docs/planning/STAGES.md) and [`MASTER.md`](MASTER.md).
+> Status: **Stage 3 — timeline follow-up fixes**. The product is being built in gated stages; see [`docs/planning/STAGES.md`](docs/planning/STAGES.md) and [`MASTER.md`](MASTER.md).
 
 ## What it will do
 
