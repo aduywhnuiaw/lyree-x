@@ -63,7 +63,8 @@ const mixed = await importFrom(`${root}\\mixed`);
 const mixedAgain = await importFrom(`${root}\\mixed`);
 
 const sceneItem = page.locator(".media-item", { hasText: "scene_cuts.mp4" });
-await sceneItem.getByRole("button", { name: /Найти сцены/ }).click();
+await sceneItem.click({ button: "right" });
+await page.locator(".tl-context-menu .tl-menu-item", { hasText: "Найти сцены" }).click();
 await page.waitForTimeout(3500);
 const scenes = {
   badge: await sceneItem.locator(".media-badge.scene").innerText().catch(() => ""),
@@ -90,11 +91,14 @@ await page.reload();
 await page.waitForTimeout(1500);
 await page.getByRole("button", { name: "Media", exact: true }).click();
 await page.waitForTimeout(500);
+const missingItem = page.locator(".media-item", { hasText: "title_card.png" });
+await missingItem.click({ button: "right" });
 const missing = {
   rows: await page.locator(".media-item.missing").count(),
   badge: await page.locator(".media-badge.missing").innerText().catch(() => ""),
-  relink: await page.getByRole("button", { name: /Перепривязать/ }).count(),
+  relink: await page.locator(".tl-context-menu .tl-menu-item", { hasText: "Перепривязать" }).count(),
 };
+await page.keyboard.press("Escape");
 await rename(`${titlePath}.bak`, titlePath);
 await page.reload();
 await page.waitForTimeout(1500);

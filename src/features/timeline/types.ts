@@ -209,7 +209,7 @@ export function snapTime(
   const step = snapStep(doc.settings);
   let candidate = step > 0 ? Math.round(time / step) * step : time;
   let bestDistance = Math.abs(candidate - time);
-  const threshold = (options.thresholdPx ?? 7) / Math.max(1, options.pxPerSecond);
+  const threshold = (options.thresholdPx ?? 5) / Math.max(1, options.pxPerSecond);
 
   const consider = (value: number) => {
     const distance = Math.abs(value - time);

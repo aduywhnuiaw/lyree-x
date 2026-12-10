@@ -59,9 +59,9 @@ Date: 2026-12-10
 
 - The preview area is still the Stage 1 static composition; it does not render timeline clips yet. Audio playback is timeline-accurate.
 - One audio clip plays at a time; crossfades and multiple audio layers come with transitions/effects stages.
-- BPM is fixed at 128 and the beat grid follows it; Stage 4 adds analysis and manual BPM.
-- Marker labels are auto-numbered; renaming and dragging markers are not implemented.
-- Internal media-pool drag is not used because Tauri reserves native drag & drop; adding is via `+` or double-click.
+- BPM is editable manually in the toolbar pill (40–300); Stage 4 adds automatic analysis, tap tempo and offset.
+- Marker labels are auto-numbered; renaming and dragging markers are not implemented. Right-click and the header list manage existing markers.
+- Media-pool dragging is a pointer-driven ghost/drop (Tauri reserves native HTML5 drag), and double-click also adds at the playhead.
 - Native Save As/Open dialogs are manual; autosave reload and project JSON are verified.
 - The 100-clip stress fixture uses lightweight clips; a 100-clip real-media image stress run remains a later performance task.
 

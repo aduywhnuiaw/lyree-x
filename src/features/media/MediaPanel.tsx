@@ -3,15 +3,11 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open } from "@tauri-apps/plugin-dialog";
 import {
-  Ban,
   Film,
   FolderOpen,
   Image as ImageIcon,
-  Link2,
   LoaderCircle,
   Music2,
-  Plus,
-  Scissors,
   Star,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -88,13 +84,16 @@ export function MediaPanel() {
   const [items, setItems] = useState<MediaItem[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [favorites, setFavorites] = useState<Set<string>>(new Set());
+  const [favorites, setFavorites] = useState<string[]>([]);
   const [banned, setBanned] = useState<Set<string>>(new Set());
   const [missing, setMissing] = useState<Set<string>>(new Set());
   const [progress, setProgress] = useState<ImportProgress | null>(null);
   const [skipped, setSkipped] = useState<{ name: string; error: string }[]>([]);
   const [dragOver, setDragOver] = useState(false);
   const [sceneBusy, setSceneBusy] = useState<string | null>(null);
+  const [mediaMenu, setMediaMenu] = useState<{ x: number; y: number; item: MediaItem } | null>(
+    null,
+  );
   const itemsRef = useRef<MediaItem[]>([]);
   const busyRef = useRef(false);
   const loadTokenRef = useRef(0);
@@ -102,6 +101,27 @@ export function MediaPanel() {
   const totalDuration = useMemo(
     () => items.reduce((sum, item) => sum + (item.duration ?? 0), 0),
     [items],
+  );
+
+  const favoriteIds = useMemo(() => new Set(favorites), [favorites]);
+
+  const orderedItems = useMemo(
+    () =>
+      [...items].sort((left, right) => {
+        const leftIndex = favorites.indexOf(left.id);
+        const rightIndex = favorites.indexOf(right.id);
+        if (leftIndex >= 0 && rightIndex >= 0) {
+          return leftIndex - rightIndex;
+        }
+        if (leftIndex >= 0) {
+          return -1;
+        }
+        if (rightIndex >= 0) {
+          return 1;
+        }
+        return 0;
+      }),
+    [items, favorites],
   );
 
   useEffect(() => {
@@ -128,7 +148,11 @@ export function MediaPanel() {
     }
     let cancelled = false;
     const loadToken = loadTokenRef.current;
-    void invoke<{ media?: MediaItem[] } | null>("load_project_state")
+    void invoke<{
+      media?: MediaItem[];
+      favorites?: string[];
+      banned?: string[];
+    } | null>("load_project_state")
       .then((state) => {
         if (cancelled || loadToken !== loadTokenRef.current) {
           return;
@@ -136,6 +160,8 @@ export function MediaPanel() {
         if (state?.media) {
           itemsRef.current = state.media;
           setItems(state.media);
+          setFavorites(state.favorites ?? []);
+          setBanned(new Set(state.banned ?? []));
           void refreshMissing(state.media);
         }
       })
@@ -150,11 +176,19 @@ export function MediaPanel() {
 
   useEffect(() => {
     const handleProject = (event: Event) => {
-      const state = (event as CustomEvent<{ media?: MediaItem[] }>).detail;
+      const state = (
+        event as CustomEvent<{
+          media?: MediaItem[];
+          favorites?: string[];
+          banned?: string[];
+        }>
+      ).detail;
       loadTokenRef.current += 1;
       if (state?.media) {
         itemsRef.current = state.media;
         setItems(state.media);
+        setFavorites(state.favorites ?? []);
+        setBanned(new Set(state.banned ?? []));
         void refreshMissing(state.media);
       }
     };
@@ -162,6 +196,19 @@ export function MediaPanel() {
     return () => window.removeEventListener("lyree:project-loaded", handleProject);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!mediaMenu) {
+      return;
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMediaMenu(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mediaMenu]);
 
   useEffect(() => {
     if (!isTauri()) {
@@ -320,24 +367,17 @@ export function MediaPanel() {
       );
       itemsRef.current = next;
       setItems(next);
-      setFavorites((current) => {
-        if (!current.has(item.id)) {
-          return current;
-        }
-        const updated = new Set(current);
-        updated.delete(item.id);
-        updated.add(replacement.id);
-        return updated;
-      });
-      setBanned((current) => {
-        if (!current.has(item.id)) {
-          return current;
-        }
-        const updated = new Set(current);
-        updated.delete(item.id);
-        updated.add(replacement.id);
-        return updated;
-      });
+      const nextFavorites = favorites.map((id) =>
+        id === item.id ? replacement.id : id,
+      );
+      const nextBanned = new Set(banned);
+      if (nextBanned.has(item.id)) {
+        nextBanned.delete(item.id);
+        nextBanned.add(replacement.id);
+      }
+      setFavorites(nextFavorites);
+      setBanned(nextBanned);
+      persistLists(nextFavorites, nextBanned);
       window.dispatchEvent(
         new CustomEvent("lyree:media-relinked", {
           detail: { oldId: item.id, oldPath: item.path, media: replacement },
@@ -379,16 +419,69 @@ export function MediaPanel() {
     window.dispatchEvent(new CustomEvent("lyree:add-clip", { detail: { media: item } }));
   }
 
-  function toggle(setter: typeof setFavorites, id: string) {
-    setter((current) => {
-      const next = new Set(current);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
+  function beginMediaDrag(event: React.PointerEvent<HTMLDivElement>, item: MediaItem) {
+    if (event.button !== 0) {
+      return;
+    }
+    const target = event.target as HTMLElement;
+    if (target.closest("button")) {
+      return;
+    }
+    const startX = event.clientX;
+    const startY = event.clientY;
+    let started = false;
+    let onMove: (moveEvent: PointerEvent) => void = () => undefined;
+    let onUp: () => void = () => undefined;
+    const cleanup = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+    };
+    onMove = (moveEvent: PointerEvent) => {
+      if (started || Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) < 5) {
+        return;
       }
-      return next;
+      started = true;
+      cleanup();
+      window.dispatchEvent(
+        new CustomEvent("lyree:media-drag-start", {
+          detail: { media: item, x: moveEvent.clientX, y: moveEvent.clientY },
+        }),
+      );
+    };
+    onUp = () => cleanup();
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  }
+
+  function persistLists(nextFavorites: string[], nextBanned: Set<string>) {
+    if (!isTauri()) {
+      return;
+    }
+    void saveProjectPatch({
+      favorites: nextFavorites,
+      banned: [...nextBanned],
     });
+  }
+
+  function toggleFavorite(id: string) {
+    const next = favorites.includes(id)
+      ? favorites.filter((favorite) => favorite !== id)
+      : [id, ...favorites];
+    setFavorites(next);
+    persistLists(next, banned);
+  }
+
+  function toggleBanned(id: string) {
+    const next = new Set(banned);
+    if (next.has(id)) {
+      next.delete(id);
+    } else {
+      next.add(id);
+    }
+    setBanned(next);
+    persistLists(favorites, next);
   }
 
   return (
@@ -457,19 +550,29 @@ export function MediaPanel() {
           <div className="media-empty">
             <Film size={24} />
             <strong>No media yet</strong>
-            <span>Import a folder or drop files into the window.</span>
+            <span>Import a folder, drop files, or drag assets to the timeline. Right-click an asset for actions.</span>
           </div>
         ) : (
-          items.map((item) => {
+          orderedItems.map((item) => {
             const isBanned = banned.has(item.id);
-            const isFavorite = favorites.has(item.id);
+            const isFavorite = favoriteIds.has(item.id);
             const isMissing = missing.has(item.path);
             const duration = item.duration ?? 0;
             return (
               <div
                 className={`media-item ${isBanned ? "banned" : ""} ${isMissing ? "missing" : ""}`}
                 key={item.id}
+                onPointerDown={(event) => {
+                  if (!isMissing) {
+                    beginMediaDrag(event, item);
+                  }
+                }}
                 onDoubleClick={() => addToTimeline(item)}
+                onContextMenu={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  setMediaMenu({ x: event.clientX, y: event.clientY, item });
+                }}
               >
                 <div className="media-thumb">
                   {item.filmstrip && item.filmstrip.length > 0 ? (
@@ -530,67 +633,100 @@ export function MediaPanel() {
                   <span className="media-meta mono">{meta(item)}</span>
                 </div>
                 <div className="media-actions">
-                  {isMissing ? (
-                    <button
-                      className="icon-button relink"
-                      type="button"
-                      aria-label={`Перепривязать ${item.name}`}
-                      title="Перепривязать файл"
-                      onClick={() => void relinkItem(item)}
-                    >
-                      <Link2 size={13} />
-                    </button>
-                  ) : (
-                    <>
-                      <button
-                        className="icon-button"
-                        type="button"
-                        aria-label={`Добавить на таймлайн ${item.name}`}
-                        title="Добавить на таймлайн"
-                        onClick={() => addToTimeline(item)}
-                      >
-                        <Plus size={13} />
-                      </button>
-                      {item.kind === "video" && (
-                        <button
-                          className="icon-button"
-                          type="button"
-                          aria-label={`Найти сцены ${item.name}`}
-                          title="Найти сцены"
-                          onClick={() => void detectItemScenes(item)}
-                          disabled={sceneBusy === item.id}
-                        >
-                          {sceneBusy === item.id ? (
-                            <LoaderCircle size={13} className="spin" />
-                          ) : (
-                            <Scissors size={13} />
-                          )}
-                        </button>
-                      )}
-                      <button
-                        className={`icon-button ${isFavorite ? "active" : ""}`}
-                        type="button"
-                        aria-label={`В избранное ${item.name}`}
-                        onClick={() => toggle(setFavorites, item.id)}
-                      >
-                        <Star size={13} />
-                      </button>
-                      <button
-                        className={`icon-button ${isBanned ? "active danger-hover" : "danger-hover"}`}
-                        type="button"
-                        aria-label={`Исключить ${item.name}`}
-                        onClick={() => toggle(setBanned, item.id)}
-                      >
-                        <Ban size={13} />
-                      </button>
-                    </>
-                  )}
+                  <button
+                    className={`icon-button ${isFavorite ? "active" : ""}`}
+                    type="button"
+                    aria-label={`В избранное ${item.name}`}
+                    title={isFavorite ? "Убрать из избранного" : "В избранное"}
+                    onClick={() => toggleFavorite(item.id)}
+                  >
+                    <Star size={13} />
+                  </button>
                 </div>
               </div>
             );
           })
         )}
       </div>
+
+      {mediaMenu && (
+        <>
+          <div
+            className="tl-menu-backdrop"
+            onMouseDown={() => setMediaMenu(null)}
+            onContextMenu={(event) => event.preventDefault()}
+          />
+          <div
+            className="tl-context-menu"
+            style={{
+              left: Math.min(mediaMenu.x, Math.max(8, window.innerWidth - 224)),
+              top: Math.min(mediaMenu.y, Math.max(8, window.innerHeight - 260)),
+            }}
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <button
+              className="tl-menu-item"
+              type="button"
+              disabled={missing.has(mediaMenu.item.path)}
+              onClick={() => {
+                addToTimeline(mediaMenu.item);
+                setMediaMenu(null);
+              }}
+            >
+              Добавить на таймлайн
+            </button>
+            {mediaMenu.item.kind === "video" && (
+              <button
+                className="tl-menu-item"
+                type="button"
+                disabled={missing.has(mediaMenu.item.path) || sceneBusy === mediaMenu.item.id}
+                onClick={() => {
+                  void detectItemScenes(mediaMenu.item);
+                  setMediaMenu(null);
+                }}
+              >
+                {sceneBusy === mediaMenu.item.id ? "Поиск сцен…" : "Найти сцены"}
+              </button>
+            )}
+            <div className="tl-menu-sep" />
+            <button
+              className="tl-menu-item"
+              type="button"
+              onClick={() => {
+                toggleFavorite(mediaMenu.item.id);
+                setMediaMenu(null);
+              }}
+            >
+              {favoriteIds.has(mediaMenu.item.id) ? "Убрать из избранного" : "В избранное"}
+            </button>
+            <button
+              className="tl-menu-item"
+              type="button"
+              onClick={() => {
+                toggleBanned(mediaMenu.item.id);
+                setMediaMenu(null);
+              }}
+            >
+              {banned.has(mediaMenu.item.id) ? "Вернуть в пул" : "Исключить"}
+            </button>
+            {missing.has(mediaMenu.item.path) && (
+              <>
+                <div className="tl-menu-sep" />
+                <button
+                  className="tl-menu-item danger"
+                  type="button"
+                  onClick={() => {
+                    void relinkItem(mediaMenu.item);
+                    setMediaMenu(null);
+                  }}
+                >
+                  Перепривязать файл…
+                </button>
+              </>
+            )}
+          </div>
+        </>
+      )}
 
       {dragOver && (
         <div className="media-drop-overlay">

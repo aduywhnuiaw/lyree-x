@@ -1,8 +1,10 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import {
   Activity,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ClipboardPaste,
   Clock3,
   Copy,
   Crosshair,
@@ -70,6 +72,19 @@ type MarqueeDrag = {
   currentX: number;
   currentY: number;
   active: boolean;
+};
+
+type ContextMenuState =
+  | { kind: "clip"; x: number; y: number; clipId: string }
+  | { kind: "marker"; x: number; y: number; markerId: string }
+  | { kind: "lane"; x: number; y: number; trackId: string; time: number };
+
+type MediaDragState = {
+  media: MediaLike;
+  x: number;
+  y: number;
+  trackId: string | null;
+  time: number;
 };
 
 type TimelineProps = {
@@ -140,6 +155,7 @@ type ClipViewProps = {
   selected: boolean;
   locked: boolean;
   onPointerDown: (event: React.PointerEvent<HTMLElement>, clip: Clip, mode: DragMode) => void;
+  onContextMenu: (event: React.MouseEvent<HTMLElement>, clip: Clip) => void;
 };
 
 const ClipView = memo(function ClipView({
@@ -148,6 +164,7 @@ const ClipView = memo(function ClipView({
   selected,
   locked,
   onPointerDown,
+  onContextMenu,
 }: ClipViewProps) {
   const width = Math.max(6, clip.duration * zoom);
   return (
@@ -160,6 +177,7 @@ const ClipView = memo(function ClipView({
       data-duration={clip.duration}
       data-track={clip.trackId}
       onPointerDown={(event) => onPointerDown(event, clip, "move")}
+      onContextMenu={(event) => onContextMenu(event, clip)}
     >
       {clip.kind === "video" && clip.filmstrip && clip.filmstrip.length > 0 ? (
         <div className="tl-filmstrip">
@@ -211,6 +229,19 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
   const [marquee, setMarquee] = useState<MarqueeRect | null>(null);
   const [, setHistoryVersion] = useState(0);
   const [dragActive, setDragActive] = useState(false);
+  const [bpmDraft, setBpmDraft] = useState(String(doc.settings.bpm));
+  const [snapGuide, setSnapGuide] = useState<number | null>(null);
+  const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
+  const [mediaDrag, setMediaDrag] = useState<MediaDragState | null>(null);
+  const [bladeHover, setBladeHover] = useState<{
+    trackId: string;
+    index: number;
+    time: number;
+  } | null>(null);
+  const [clipboardCount, setClipboardCount] = useState(0);
+  const [markerMenuOpen, setMarkerMenuOpen] = useState(false);
+  const clipboardRef = useRef<Clip[]>([]);
+  const markerMenuRef = useRef<HTMLDivElement | null>(null);
   const pastRef = useRef<TimelineDoc[]>([]);
   const futureRef = useRef<TimelineDoc[]>([]);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -232,13 +263,52 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     },
     [],
   );
+  const clipContextRef = useRef<
+    (event: React.MouseEvent<HTMLElement>, clip: Clip) => void
+  >(() => undefined);
+  clipContextRef.current = openClipMenu;
+  const stableClipContextMenu = useCallback(
+    (event: React.MouseEvent<HTMLElement>, clip: Clip) => {
+      clipContextRef.current(event, clip);
+    },
+    [],
+  );
 
   const zoom = doc.settings.zoom;
   const width = contentDuration(doc) * zoom;
 
   useEffect(() => {
     docRef.current = doc;
+    setBpmDraft(String(doc.settings.bpm));
   }, [doc]);
+
+  useEffect(() => {
+    if (tool !== "blade") {
+      setBladeHover(null);
+    }
+  }, [tool]);
+
+  useEffect(() => {
+    if (!markerMenuOpen) {
+      return;
+    }
+    const onPointerDown = (event: MouseEvent) => {
+      if (!markerMenuRef.current?.contains(event.target as Node)) {
+        setMarkerMenuOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMarkerMenuOpen(false);
+      }
+    };
+    window.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [markerMenuOpen]);
 
   useEffect(() => {
     selectedRef.current = selected;
@@ -287,6 +357,8 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     const emptySelection = new Set<string>();
     selectedRef.current = emptySelection;
     setSelected(emptySelection);
+    clipboardRef.current = [];
+    setClipboardCount(0);
     setPlayheadSafe(0);
   }
 
@@ -361,11 +433,16 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     void persistDoc(next);
   }
 
-  function addMediaToTimeline(item: MediaLike, at?: number) {
+  function addMediaToTimeline(item: MediaLike, at?: number, trackId?: string) {
     const current = docRef.current;
-    const track = current.tracks.find(
-      (candidate) => candidate.kind === (item.kind === "audio" ? "audio" : "video"),
-    );
+    const expectedKind = item.kind === "audio" ? "audio" : "video";
+    const requested = trackId
+      ? current.tracks.find((candidate) => candidate.id === trackId)
+      : undefined;
+    const track =
+      requested && requested.kind === expectedKind
+        ? requested
+        : current.tracks.find((candidate) => candidate.kind === expectedKind);
     if (!track || track.locked || track.hidden) {
       return;
     }
@@ -408,15 +485,195 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     commit(next);
   }
 
+  function commitBpm() {
+    const parsed = Number(bpmDraft);
+    if (!Number.isFinite(parsed)) {
+      setBpmDraft(String(docRef.current.settings.bpm));
+      return;
+    }
+    const next = clamp(Math.round(parsed), 40, 300);
+    setBpmDraft(String(next));
+    if (next !== docRef.current.settings.bpm) {
+      updateSettings({ bpm: next });
+    }
+  }
+
+  function openClipMenu(event: React.MouseEvent<HTMLElement>, clip: Clip) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!selectedRef.current.has(clip.id)) {
+      const selection = new Set([clip.id]);
+      selectedRef.current = selection;
+      setSelected(selection);
+    }
+    setContextMenu({
+      kind: "clip",
+      x: event.clientX,
+      y: event.clientY,
+      clipId: clip.id,
+    });
+  }
+
+  function openMarkerMenu(event: React.MouseEvent<HTMLElement>, markerId: string) {
+    event.preventDefault();
+    event.stopPropagation();
+    setContextMenu({
+      kind: "marker",
+      x: event.clientX,
+      y: event.clientY,
+      markerId,
+    });
+  }
+
+  function openLaneMenu(event: React.MouseEvent<HTMLElement>) {
+    const target = event.target as HTMLElement;
+    if (target.closest(".tl-clip") || target.closest(".tl-marker")) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    const lane = target.closest(".tl-lane") as HTMLElement | null;
+    const trackId = lane?.dataset.trackId;
+    if (!lane || !trackId) {
+      return;
+    }
+    const rect = lane.getBoundingClientRect();
+    setContextMenu({
+      kind: "lane",
+      x: event.clientX,
+      y: event.clientY,
+      trackId,
+      time: Math.max(0, (event.clientX - rect.left) / docRef.current.settings.zoom),
+    });
+  }
+
+  function contextClip(): Clip | undefined {
+    if (contextMenu?.kind !== "clip") {
+      return undefined;
+    }
+    return docRef.current.clips.find((clip) => clip.id === contextMenu.clipId);
+  }
+
+  function closeContextMenu() {
+    setContextMenu(null);
+  }
+
+  function menuSplitClip() {
+    const clip = contextClip();
+    if (clip) {
+      splitClipAt(clip, playheadRef.current);
+    }
+    closeContextMenu();
+  }
+
+  function menuCopyClip() {
+    const clip = contextClip();
+    if (clip) {
+      const selection = new Set([clip.id]);
+      selectedRef.current = selection;
+      setSelected(selection);
+      copySelected();
+    }
+    closeContextMenu();
+  }
+
+  function menuCutClip() {
+    const clip = contextClip();
+    if (clip) {
+      const selection = new Set([clip.id]);
+      selectedRef.current = selection;
+      setSelected(selection);
+      cutSelected();
+    }
+    closeContextMenu();
+  }
+
+  function menuPasteHere() {
+    if (contextMenu?.kind === "lane") {
+      pasteClips(contextMenu.time, contextMenu.trackId);
+    }
+    closeContextMenu();
+  }
+
+  function menuAddMarkerHere() {
+    if (contextMenu?.kind === "lane") {
+      addMarker(contextMenu.time);
+    }
+    closeContextMenu();
+  }
+
+  function menuSelectAll() {
+    selectAll();
+    closeContextMenu();
+  }
+
+  function menuClearSelection() {
+    const emptySelection = new Set<string>();
+    selectedRef.current = emptySelection;
+    setSelected(emptySelection);
+    closeContextMenu();
+  }
+
+  function menuDuplicateClip() {
+    const clip = contextClip();
+    if (clip) {
+      const selection = new Set([clip.id]);
+      selectedRef.current = selection;
+      setSelected(selection);
+      duplicateSelected();
+    }
+    closeContextMenu();
+  }
+
+  function menuDeleteClip() {
+    const clip = contextClip();
+    if (clip) {
+      const selection = new Set([clip.id]);
+      selectedRef.current = selection;
+      setSelected(selection);
+      deleteSelected();
+    }
+    closeContextMenu();
+  }
+
+  function menuToggleClipLock() {
+    const clip = contextClip();
+    if (clip) {
+      toggleTrack(clip.trackId, "locked");
+    }
+    closeContextMenu();
+  }
+
+  function menuJumpMarker() {
+    if (contextMenu?.kind !== "marker") {
+      return;
+    }
+    const marker = docRef.current.markers.find(
+      (candidate) => candidate.id === contextMenu.markerId,
+    );
+    if (marker) {
+      setPlayheadSafe(marker.time);
+    }
+    closeContextMenu();
+  }
+
+  function menuDeleteMarker() {
+    if (contextMenu?.kind !== "marker") {
+      return;
+    }
+    removeMarker(contextMenu.markerId);
+    closeContextMenu();
+  }
+
   function selectAll() {
     const selection = new Set(docRef.current.clips.map((clip) => clip.id));
     selectedRef.current = selection;
     setSelected(selection);
   }
 
-  function addMarker() {
+  function addMarker(at?: number) {
     const current = docRef.current;
-    const time = round(playheadRef.current);
+    const time = round(at ?? playheadRef.current);
     if (current.markers.some((marker) => Math.abs(marker.time - time) < 0.01)) {
       return;
     }
@@ -469,6 +726,73 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     setSelected(emptySelection);
   }
 
+  function copySelected() {
+    const ids = selectedRef.current;
+    const source = docRef.current.clips.filter((clip) => ids.has(clip.id));
+    if (source.length === 0) {
+      return;
+    }
+    clipboardRef.current = source.map((clip) => ({ ...clip }));
+    setClipboardCount(source.length);
+  }
+
+  function cutSelected() {
+    const ids = selectedRef.current;
+    const source = docRef.current.clips.filter((clip) => ids.has(clip.id));
+    if (source.length === 0) {
+      return;
+    }
+    clipboardRef.current = source.map((clip) => ({ ...clip }));
+    setClipboardCount(source.length);
+    deleteSelected();
+  }
+
+  function pasteClips(at?: number, trackId?: string) {
+    const source = clipboardRef.current;
+    if (source.length === 0) {
+      return;
+    }
+    const current = docRef.current;
+    const minStart = Math.min(...source.map((clip) => clip.start));
+    const targetTime = Math.max(0, at ?? playheadRef.current);
+    const target = trackId
+      ? current.tracks.find((track) => track.id === trackId)
+      : undefined;
+    const copies: Clip[] = [];
+
+    for (const clip of source) {
+      const expectedKind =
+        clip.kind === "audio" ? "audio" : clip.kind === "text" ? "text" : "video";
+      let track =
+        target && target.kind === expectedKind && !target.locked && !target.hidden
+          ? target
+          : current.tracks.find((candidate) => candidate.id === clip.trackId);
+      if (!track || track.locked || track.hidden) {
+        track = current.tracks.find(
+          (candidate) =>
+            candidate.kind === expectedKind && !candidate.locked && !candidate.hidden,
+        );
+      }
+      if (!track) {
+        continue;
+      }
+      copies.push({
+        ...clip,
+        id: newId(clip.kind),
+        trackId: track.id,
+        start: round(targetTime + (clip.start - minStart)),
+      });
+    }
+
+    if (copies.length === 0) {
+      return;
+    }
+    commit({ ...current, clips: [...current.clips, ...copies] });
+    const selection = new Set(copies.map((clip) => clip.id));
+    selectedRef.current = selection;
+    setSelected(selection);
+  }
+
   function duplicateSelected() {
     const ids = selectedRef.current;
     const current = docRef.current;
@@ -512,6 +836,73 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     };
     commit(next);
     return true;
+  }
+
+  function bladeTimeAt(clientX: number, lane: HTMLElement, alt: boolean): number {
+    const rect = lane.getBoundingClientRect();
+    const raw = Math.max(0, (clientX - rect.left) / docRef.current.settings.zoom);
+    if (alt) {
+      return raw;
+    }
+    const step = snapStep(docRef.current.settings);
+    return step > 0 ? Math.round(raw / step) * step : raw;
+  }
+
+  function cutClipsAtTrack(trackId: string, time: number) {
+    const current = docRef.current;
+    const targets = current.clips.filter(
+      (clip) =>
+        clip.trackId === trackId &&
+        time > clip.start + 0.04 &&
+        time < clip.start + clip.duration - 0.04,
+    );
+    if (targets.length === 0) {
+      return;
+    }
+    const replacements = new Map<string, Clip[]>();
+    for (const clip of targets) {
+      const leftDuration = time - clip.start;
+      replacements.set(clip.id, [
+        { ...clip, duration: leftDuration },
+        {
+          ...clip,
+          id: newId(clip.kind),
+          start: time,
+          duration: clip.start + clip.duration - time,
+          offset: clip.offset + leftDuration,
+        },
+      ]);
+    }
+    commit({
+      ...current,
+      clips: current.clips.flatMap((clip) => replacements.get(clip.id) ?? [clip]),
+    });
+  }
+
+  function handleLaneMove(event: React.PointerEvent<HTMLDivElement>) {
+    if (tool !== "blade") {
+      if (bladeHover) {
+        setBladeHover(null);
+      }
+      return;
+    }
+    const target = event.target as HTMLElement;
+    const lane = target.closest(".tl-lane") as HTMLElement | null;
+    const trackId = lane?.dataset.trackId;
+    if (!lane || !trackId) {
+      setBladeHover(null);
+      return;
+    }
+    const index = docRef.current.tracks.findIndex((track) => track.id === trackId);
+    if (index < 0) {
+      setBladeHover(null);
+      return;
+    }
+    setBladeHover({
+      trackId,
+      index,
+      time: bladeTimeAt(event.clientX, lane, event.altKey),
+    });
   }
 
   function splitAtPlayhead() {
@@ -729,6 +1120,15 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       if (document.querySelector('[data-state="open"][role="dialog"]')) {
         return;
       }
+      if (event.key === "Tab") {
+        event.preventDefault();
+        return;
+      }
+      if (event.key === "Escape" && contextMenu) {
+        event.preventDefault();
+        setContextMenu(null);
+        return;
+      }
       if (event.key === " " && isButtonTarget(event.target)) {
         return;
       }
@@ -747,6 +1147,15 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       } else if (mod && key === "a") {
         event.preventDefault();
         selectAll();
+      } else if (mod && key === "c") {
+        event.preventDefault();
+        copySelected();
+      } else if (mod && key === "x") {
+        event.preventDefault();
+        cutSelected();
+      } else if (mod && key === "v") {
+        event.preventDefault();
+        pasteClips();
       } else if (mod && key === "d") {
         event.preventDefault();
         duplicateSelected();
@@ -779,7 +1188,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing]);
+  }, [playing, contextMenu]);
 
   useEffect(() => {
     const onProject = (event: Event) => {
@@ -844,9 +1253,94 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       }
     };
 
+    const onRequestPlayhead = () => {
+      window.dispatchEvent(
+        new CustomEvent("lyree:playhead-value", { detail: playheadRef.current }),
+      );
+    };
+    const onMediaDragStart = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{ media?: MediaLike; x?: number; y?: number }>
+      ).detail;
+      if (!detail?.media) {
+        return;
+      }
+      const media = detail.media;
+      let last: MediaDragState = {
+        media,
+        x: detail.x ?? 0,
+        y: detail.y ?? 0,
+        trackId: null,
+        time: 0,
+      };
+      setMediaDrag(last);
+
+      const onMove = (moveEvent: PointerEvent) => {
+        const element = document.elementFromPoint(
+          moveEvent.clientX,
+          moveEvent.clientY,
+        );
+        const lane = element?.closest(".tl-lane") as HTMLElement | null;
+        const candidateId = lane?.dataset.trackId ?? null;
+        const candidate = candidateId
+          ? docRef.current.tracks.find((track) => track.id === candidateId)
+          : undefined;
+        const expectedKind = media.kind === "audio" ? "audio" : "video";
+        const trackId =
+          candidate && candidate.kind === expectedKind && !candidate.locked && !candidate.hidden
+            ? candidate.id
+            : null;
+        const time = lane
+          ? Math.max(
+              0,
+              (moveEvent.clientX - lane.getBoundingClientRect().left) /
+                docRef.current.settings.zoom,
+            )
+          : 0;
+        last = {
+          media,
+          x: moveEvent.clientX,
+          y: moveEvent.clientY,
+          trackId,
+          time,
+        };
+        setMediaDrag(last);
+      };
+      const cleanup = () => {
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        window.removeEventListener("pointercancel", onCancel);
+        window.removeEventListener("keydown", onKey);
+        window.removeEventListener("blur", onCancel);
+      };
+      const onUp = () => {
+        cleanup();
+        setMediaDrag(null);
+        if (last.trackId) {
+          addMediaToTimeline(media, last.time, last.trackId);
+        }
+      };
+      const onCancel = () => {
+        cleanup();
+        setMediaDrag(null);
+      };
+      const onKey = (keyEvent: KeyboardEvent) => {
+        if (keyEvent.key === "Escape") {
+          onCancel();
+        }
+      };
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onCancel);
+      window.addEventListener("keydown", onKey);
+      window.addEventListener("blur", onCancel);
+    };
+
     window.addEventListener("lyree:project-loaded", onProject);
     window.addEventListener("lyree:add-clip", onAdd);
     window.addEventListener("lyree:media-relinked", onRelinked);
+    window.addEventListener("lyree:request-playhead", onRequestPlayhead);
+    window.addEventListener("lyree:media-drag-start", onMediaDragStart);
 
     const stress = import.meta.env.DEV
       ? Number(new URLSearchParams(window.location.search).get("timelineStress"))
@@ -858,6 +1352,8 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
         window.removeEventListener("lyree:project-loaded", onProject);
         window.removeEventListener("lyree:add-clip", onAdd);
         window.removeEventListener("lyree:media-relinked", onRelinked);
+        window.removeEventListener("lyree:request-playhead", onRequestPlayhead);
+        window.removeEventListener("lyree:media-drag-start", onMediaDragStart);
       };
     }
 
@@ -894,17 +1390,24 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       window.removeEventListener("lyree:project-loaded", onProject);
       window.removeEventListener("lyree:add-clip", onAdd);
         window.removeEventListener("lyree:media-relinked", onRelinked);
+        window.removeEventListener("lyree:request-playhead", onRequestPlayhead);
+        window.removeEventListener("lyree:media-drag-start", onMediaDragStart);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function timeFromClientX(clientX: number): number {
+  function timeFromClientX(clientX: number, alt = false): number {
     const lanes = lanesRef.current;
     if (!lanes) {
       return 0;
     }
     const rect = lanes.getBoundingClientRect();
-    return Math.max(0, (clientX - rect.left) / docRef.current.settings.zoom);
+    const raw = Math.max(0, (clientX - rect.left) / docRef.current.settings.zoom);
+    if (alt) {
+      return raw;
+    }
+    const step = snapStep(docRef.current.settings);
+    return step > 0 ? Math.round(raw / step) * step : raw;
   }
 
   function beginScrub(event: React.PointerEvent<HTMLDivElement>) {
@@ -913,7 +1416,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     }
     event.preventDefault();
     setPlaying(false);
-    setPlayheadSafe(timeFromClientX(event.clientX));
+    setPlayheadSafe(timeFromClientX(event.clientX, event.altKey));
 
     const pointerId = event.pointerId;
     const captureTarget = event.currentTarget;
@@ -924,7 +1427,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     }
 
     const onMove = (moveEvent: PointerEvent) => {
-      setPlayheadSafe(timeFromClientX(moveEvent.clientX));
+      setPlayheadSafe(timeFromClientX(moveEvent.clientX, moveEvent.altKey));
     };
     const onUp = () => {
       window.removeEventListener("pointermove", onMove);
@@ -954,23 +1457,16 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       start = Math.max(0, start);
 
       if (!alt) {
-        const snappedStart = snapTime(originalDoc, start, {
+        const rawStart = start;
+        start = snapTime(originalDoc, start, {
           pxPerSecond: activeZoom,
           excludeClipIds: selectedIds,
           playhead: playheadRef.current,
           markers: originalDoc.markers.map((marker) => marker.time),
         });
-        const snappedEnd =
-          snapTime(originalDoc, start + primary.duration, {
-            pxPerSecond: activeZoom,
-            excludeClipIds: selectedIds,
-            playhead: playheadRef.current,
-            markers: originalDoc.markers.map((marker) => marker.time),
-          }) - primary.duration;
-        start =
-          Math.abs(snappedStart - start) <= Math.abs(snappedEnd - start)
-            ? snappedStart
-            : snappedEnd;
+        setSnapGuide(Math.abs(start - rawStart) > 0.00001 ? start : null);
+      } else {
+        setSnapGuide(null);
       }
 
       let delta = start - primary.start;
@@ -994,15 +1490,19 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     if (mode === "trim-start") {
       const minStart = Math.max(0, primary.start - primary.offset);
       let start = clamp(primary.start + dx, minStart, end - MIN_CLIP);
+      let snapped = false;
       if (!alt) {
+        const rawStart = start;
         start = snapTime(originalDoc, start, {
           pxPerSecond: activeZoom,
           excludeClipIds: selectedIds,
           playhead: playheadRef.current,
           markers: originalDoc.markers.map((marker) => marker.time),
         });
+        snapped = Math.abs(start - rawStart) > 0.00001;
       }
       start = clamp(start, minStart, end - MIN_CLIP);
+      setSnapGuide(snapped ? start : null);
       const duration = Math.max(MIN_CLIP, end - start);
       return {
         ...originalDoc,
@@ -1025,18 +1525,22 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       nextEnd = Math.min(nextEnd, primary.start + sourceLimit - primary.offset);
     }
     nextEnd = Math.max(primary.start + MIN_CLIP, nextEnd);
+    let endSnapped = false;
     if (!alt) {
+      const rawEnd = nextEnd;
       nextEnd = snapTime(originalDoc, nextEnd, {
         pxPerSecond: activeZoom,
         excludeClipIds: selectedIds,
         playhead: playheadRef.current,
         markers: originalDoc.markers.map((marker) => marker.time),
       });
+      endSnapped = Math.abs(nextEnd - rawEnd) > 0.00001;
     }
     if (sourceLimit !== undefined) {
       nextEnd = Math.min(nextEnd, primary.start + sourceLimit - primary.offset);
     }
     nextEnd = Math.max(primary.start + MIN_CLIP, nextEnd);
+    setSnapGuide(endSnapped ? nextEnd : null);
     return {
       ...originalDoc,
       clips: originalDoc.clips.map((clip) =>
@@ -1052,6 +1556,9 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     clip: Clip,
     mode: DragMode,
   ) {
+    if (event.button !== 0) {
+      return;
+    }
     const track = docRef.current.tracks.find((candidate) => candidate.id === clip.trackId);
     if (!track || track.locked) {
       return;
@@ -1061,7 +1568,11 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       event.preventDefault();
       event.stopPropagation();
       const rect = event.currentTarget.getBoundingClientRect();
-      splitClipAt(clip, clip.start + (event.clientX - rect.left) / docRef.current.settings.zoom);
+      const raw = clip.start + (event.clientX - rect.left) / docRef.current.settings.zoom;
+      const step = snapStep(docRef.current.settings);
+      const time =
+        event.altKey || step <= 0 ? raw : Math.round(raw / step) * step;
+      cutClipsAtTrack(clip.trackId, time);
       return;
     }
 
@@ -1129,6 +1640,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       const active = dragRef.current;
       dragRef.current = null;
       setDragActive(false);
+      setSnapGuide(null);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
@@ -1158,7 +1670,19 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
   }
 
   function beginLanePointer(event: React.PointerEvent<HTMLDivElement>) {
-    if (event.button !== 0 || event.target !== event.currentTarget) {
+    if (event.button !== 0) {
+      return;
+    }
+    if (tool === "blade") {
+      const lane = event.currentTarget;
+      const trackId = lane.dataset.trackId;
+      if (trackId) {
+        event.preventDefault();
+        cutClipsAtTrack(trackId, bladeTimeAt(event.clientX, lane, event.altKey));
+      }
+      return;
+    }
+    if (event.target !== event.currentTarget) {
       return;
     }
     event.preventDefault();
@@ -1170,7 +1694,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     const initialRect = lanes.getBoundingClientRect();
     const startX = event.clientX - initialRect.left;
     const startY = event.clientY - initialRect.top;
-    setPlayheadSafe(Math.max(0, startX / docRef.current.settings.zoom));
+    setPlayheadSafe(timeFromClientX(event.clientX, event.altKey));
     const drag: MarqueeDrag = {
       startX,
       startY,
@@ -1294,9 +1818,33 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       "linear-gradient(to right, rgba(255,255,255,0.075) 1px, transparent 1px), linear-gradient(to right, rgba(255,255,255,0.026) 1px, transparent 1px)",
     backgroundSize: `${Math.max(12, barPx)}px 100%, ${doc.settings.snap === "off" ? Math.max(12, beatPx) : stepPx}px 100%`,
   };
+  const mediaDropIndex = mediaDrag?.trackId
+    ? doc.tracks.findIndex((track) => track.id === mediaDrag.trackId)
+    : -1;
+  const menuClip =
+    contextMenu?.kind === "clip"
+      ? doc.clips.find((clip) => clip.id === contextMenu.clipId)
+      : undefined;
+  const menuTrack = menuClip
+    ? doc.tracks.find((track) => track.id === menuClip.trackId)
+    : undefined;
+  const menuCanSplit =
+    !!menuClip &&
+    playhead > menuClip.start + 0.04 &&
+    playhead < menuClip.start + menuClip.duration - 0.04;
+  const menuMarker =
+    contextMenu?.kind === "marker"
+      ? doc.markers.find((marker) => marker.id === contextMenu.markerId)
+      : undefined;
+  const menuPosition = contextMenu
+    ? {
+        left: Math.min(contextMenu.x, Math.max(8, window.innerWidth - 224)),
+        top: Math.min(contextMenu.y, Math.max(8, window.innerHeight - 240)),
+      }
+    : { left: 0, top: 0 };
 
   return (
-    <section className={`timeline tl-timeline ${dragActive ? "dragging" : ""}`}>
+    <section className={`timeline tl-timeline tool-${tool} ${dragActive ? "dragging" : ""}`}>
       <div className="timeline-toolbar tl-toolbar">
         <div className="tool-group">
           <button
@@ -1337,11 +1885,22 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
           <button
             className="icon-button"
             type="button"
-            aria-label="Продублировать"
-            onClick={duplicateSelected}
+            aria-label="Копировать"
+            title="Копировать (Ctrl+C)"
+            onClick={copySelected}
             disabled={selected.size === 0}
           >
             <Copy size={16} />
+          </button>
+          <button
+            className="icon-button"
+            type="button"
+            aria-label="Вставить"
+            title="Вставить (Ctrl+V)"
+            onClick={() => pasteClips()}
+            disabled={clipboardCount === 0}
+          >
+            <ClipboardPaste size={16} />
           </button>
           <button
             className="icon-button"
@@ -1358,7 +1917,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
             type="button"
             aria-label="Добавить маркер"
             title="Добавить маркер (M)"
-            onClick={addMarker}
+            onClick={() => addMarker()}
           >
             <Flag size={15} />
           </button>
@@ -1432,10 +1991,29 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
         </div>
 
         <div className="tool-group bpm-group">
-          <button className="tool-pill bpm-pill" type="button" aria-label="BPM" title="BPM появится в Stage 4">
+          <label className="tool-pill bpm-pill bpm-editable" title="BPM">
             <Activity size={14} />
-            <span className="mono">{doc.settings.bpm} BPM</span>
-          </button>
+            <input
+              className="bpm-input"
+              type="number"
+              min={40}
+              max={300}
+              step={1}
+              aria-label="BPM"
+              value={bpmDraft}
+              onChange={(event) => setBpmDraft(event.target.value)}
+              onBlur={commitBpm}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.currentTarget.blur();
+                } else if (event.key === "Escape") {
+                  setBpmDraft(String(docRef.current.settings.bpm));
+                  event.currentTarget.blur();
+                }
+              }}
+            />
+            <span className="mono bpm-unit">BPM</span>
+          </label>
           <button className="tool-pill timings-trigger" type="button" onClick={onOpenTimings}>
             <Clock3 size={14} /> Timings
           </button>
@@ -1451,7 +2029,67 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
 
       <div className="timeline-body tl-body">
         <div className="tl-labels">
-          <div className="tl-label-spacer" style={{ height: RULER_HEIGHT }} />
+          <div
+            className="tl-label-spacer"
+            style={{ height: RULER_HEIGHT }}
+            ref={markerMenuRef}
+          >
+            <button
+              className="tl-marker-list-button"
+              type="button"
+              onClick={() => setMarkerMenuOpen((current) => !current)}
+              aria-expanded={markerMenuOpen}
+              title="Список маркеров"
+            >
+              <Flag size={12} />
+              <span className="mono">{doc.markers.length}</span>
+              <ChevronDown size={11} />
+            </button>
+
+            {markerMenuOpen && (
+              <div className="tl-marker-menu">
+                <div className="tl-marker-menu-head">
+                  <span>Markers</span>
+                  <button
+                    className="icon-button"
+                    type="button"
+                    aria-label="Добавить маркер"
+                    title="Добавить маркер на плейхеде"
+                    onClick={() => addMarker()}
+                  >
+                    <Flag size={12} />
+                  </button>
+                </div>
+                {doc.markers.length === 0 ? (
+                  <div className="tl-marker-menu-empty">No markers yet</div>
+                ) : (
+                  doc.markers.map((marker) => (
+                    <div className="tl-marker-row" key={marker.id}>
+                      <button
+                        className="tl-marker-jump"
+                        type="button"
+                        onClick={() => {
+                          setPlayheadSafe(marker.time);
+                          setMarkerMenuOpen(false);
+                        }}
+                      >
+                        <span>{marker.label}</span>
+                        <span className="mono">{formatTimecode(marker.time)}</span>
+                      </button>
+                      <button
+                        className="tl-marker-remove"
+                        type="button"
+                        aria-label={`Удалить маркер ${marker.label}`}
+                        onClick={() => removeMarker(marker.id)}
+                      >
+                        <Trash2 size={11} />
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
           {doc.tracks.map((track) => {
             const trackClips = doc.clips.filter((clip) => clip.trackId === track.id);
             return (
@@ -1522,10 +2160,11 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                   key={marker.id}
                   type="button"
                   style={{ left: marker.time * zoom }}
-                  title={`${marker.label} · ${formatTimecode(marker.time)} · двойной клик удаляет`}
+                  title={`${marker.label} · ${formatTimecode(marker.time)} · правый клик — меню`}
                   onPointerDown={(event) => event.stopPropagation()}
                   onClick={() => setPlayheadSafe(marker.time)}
                   onDoubleClick={() => removeMarker(marker.id)}
+                  onContextMenu={(event) => openMarkerMenu(event, marker.id)}
                 >
                   <span className="tl-marker-label mono">{marker.label}</span>
                 </button>
@@ -1536,13 +2175,19 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
               className="tl-lanes"
               ref={lanesRef}
               style={{ height: doc.tracks.length * LANE_HEIGHT }}
+              onPointerMove={handleLaneMove}
+              onPointerLeave={() => setBladeHover(null)}
+              onContextMenu={openLaneMenu}
             >
               {doc.tracks.map((track) => {
                 const trackClips = doc.clips.filter((clip) => clip.trackId === track.id);
                 return (
                   <div
                     key={track.id}
-                    className={`tl-lane tl-${track.kind}`}
+                    data-track-id={track.id}
+                    className={`tl-lane tl-${track.kind} ${
+                      mediaDrag?.trackId === track.id ? "drop-target" : ""
+                    }`}
                     style={{ height: LANE_HEIGHT, ...laneBackground }}
                     onPointerDown={beginLanePointer}
                   >
@@ -1555,6 +2200,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                           selected={selected.has(clip.id)}
                           locked={track.locked}
                           onPointerDown={stableClipPointer}
+                          onContextMenu={stableClipContextMenu}
                         />
                       ))}
                     {!track.hidden &&
@@ -1575,9 +2221,24 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                 );
               })}
 
+              {snapGuide !== null && (
+                <div className="tl-snap-guide" style={{ left: snapGuide * zoom }} />
+              )}
+
+              {mediaDropIndex >= 0 && mediaDrag && (
+                <div
+                  className="tl-drop-line"
+                  style={{
+                    left: mediaDrag.time * zoom,
+                    top: mediaDropIndex * LANE_HEIGHT,
+                    height: LANE_HEIGHT,
+                  }}
+                />
+              )}
+
               {doc.clips.length === 0 && (
                 <div className="tl-empty-hint">
-                  Перетащи медиа из пула или нажми <b>+</b> в строке ассета
+                  Перетащи медиа из пула на таймлайн
                 </div>
               )}
 
@@ -1597,9 +2258,129 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                 <span className="tl-playhead-grip" />
               </div>
             </div>
+
+            {tool === "blade" && bladeHover && (
+              <div
+                className="tl-blade-line"
+                style={{
+                  left: bladeHover.time * zoom,
+                  top: RULER_HEIGHT + bladeHover.index * LANE_HEIGHT,
+                  height: LANE_HEIGHT,
+                }}
+              >
+                <svg
+                  className="tl-blade-cap top"
+                  width="7"
+                  height="6"
+                  viewBox="0 0 7 6"
+                  aria-hidden="true"
+                >
+                  <path d="M1 1 L3.5 5 L6 1" />
+                </svg>
+                <svg
+                  className="tl-blade-cap bottom"
+                  width="7"
+                  height="6"
+                  viewBox="0 0 7 6"
+                  aria-hidden="true"
+                >
+                  <path d="M1 5 L3.5 1 L6 5" />
+                </svg>
+              </div>
+            )}
           </div>
         </div>
       </div>
+
+      {contextMenu && (
+        <>
+          <div
+            className="tl-menu-backdrop"
+            onMouseDown={closeContextMenu}
+            onContextMenu={(event) => event.preventDefault()}
+          />
+          <div
+            className="tl-context-menu"
+            style={menuPosition}
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            {contextMenu.kind === "clip" ? (
+              <>
+                <button className="tl-menu-item" type="button" onClick={menuCopyClip}>
+                  Copy
+                </button>
+                <button className="tl-menu-item" type="button" onClick={menuCutClip}>
+                  Cut
+                </button>
+                <button className="tl-menu-item" type="button" onClick={menuDuplicateClip}>
+                  Duplicate
+                </button>
+                <div className="tl-menu-sep" />
+                <button
+                  className="tl-menu-item"
+                  type="button"
+                  disabled={!menuCanSplit}
+                  onClick={menuSplitClip}
+                >
+                  Split at playhead
+                </button>
+                <button className="tl-menu-item danger" type="button" onClick={menuDeleteClip}>
+                  Delete
+                </button>
+                <div className="tl-menu-sep" />
+                <button className="tl-menu-item" type="button" onClick={menuToggleClipLock}>
+                  {menuTrack?.locked ? "Unlock track" : "Lock track"}
+                </button>
+              </>
+            ) : contextMenu.kind === "marker" ? (
+              <>
+                <button className="tl-menu-item" type="button" onClick={menuJumpMarker}>
+                  Jump to {menuMarker?.label ?? "marker"}
+                </button>
+                <button className="tl-menu-item danger" type="button" onClick={menuDeleteMarker}>
+                  Delete marker
+                </button>
+              </>
+            ) : (
+              <>
+                <div className="file-menu-caption">
+                  {formatTimecode(contextMenu.time)}
+                </div>
+                <button
+                  className="tl-menu-item"
+                  type="button"
+                  disabled={clipboardCount === 0}
+                  onClick={menuPasteHere}
+                >
+                  Paste here
+                </button>
+                <button className="tl-menu-item" type="button" onClick={menuAddMarkerHere}>
+                  Add marker here
+                </button>
+                <div className="tl-menu-sep" />
+                <button className="tl-menu-item" type="button" onClick={menuSelectAll}>
+                  Select all
+                </button>
+                <button className="tl-menu-item" type="button" onClick={menuClearSelection}>
+                  Clear selection
+                </button>
+              </>
+            )}
+          </div>
+        </>
+      )}
+
+      {mediaDrag && (
+        <div
+          className="media-drag-ghost"
+          style={{ left: mediaDrag.x + 14, top: mediaDrag.y + 14 }}
+        >
+          {mediaDrag.media.thumbnail ? (
+            <img src={convertFileSrc(mediaDrag.media.thumbnail)} alt="" />
+          ) : null}
+          <span>{mediaDrag.media.name}</span>
+        </div>
+      )}
 
       <audio ref={audioRef} className="tl-audio-element" preload="auto" />
     </section>

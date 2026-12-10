@@ -75,28 +75,33 @@ Minimum window: **1440 px wide**. The context panel and inspector never collapse
 
 ## Media pool states
 
-- Row: 60×36 thumbnail, name, mono meta, action icons. Thumbnail keeps its aspect via `object-fit: cover`.
+- Row: 60×36 thumbnail, name, mono meta, and **only the favorite star** as a visible button; add/scenes/ban/relink are in the right-click menu. Thumbnail keeps its aspect via `object-fit: cover`.
 - Filmstrip: three frames; audio rows show a 1 px waveform in signal color.
 - `VFR` badge: amber, mono 8 px; tooltip explains the CFR 30 fps proxy.
-- `MISSING` badge: danger border/text; the row border turns danger and the thumbnail drops to 50% opacity.
-- Relink: danger link icon replaces the scene/favorite/ban group while a file is missing.
+- `MISSING` badge: danger border/text; the row border turns danger and the thumbnail drops to 50% opacity. Right-click → Relink.
 - `N CUTS` badge: muted mono; 1 px signal ticks over the thumbnail at each scene time.
+- Favorites sort newest-first to the top and persist in the project; the remaining pool keeps its order.
+- Rows are draggable to the timeline with a ghost card, target-lane highlight and insertion line.
 - Import progress: uppercase 9 px header, `N/M` counter, 3 px track with signal gradient fill, 8.5 px file name. The button shows `Importing…` and a spinner.
 - Drop overlay: fixed dim layer, dashed signal border, graphite card, icon + two lines; pointer events pass through.
-- Empty state: dashed border, film icon, `No media yet`, and a line about importing or dropping files.
+- Empty state: dashed border, film icon, `No media yet`, and a line about importing, dropping or right-clicking.
 - Skipped import: amber `media-warning` row with "Пропущено файлов: N" and per-file errors in the title.
 - Recovery/save notice: amber `app-notice` toast below the topbar, fixed to the right, with a close button and `aria-live="polite"`.
 
 ## Timeline (Stage 3)
 
 - Layout: 156 px track labels, 34 px ruler, 56 px lanes. Tracks: Text (content), Video (signal), Audio (steel).
-- Toolbar groups: undo/redo, select/blade, duplicate/delete/marker, snap select, zoom, follow/loop, transport, BPM/Timings, status. Keep 26 px controls, 10 px gaps.
+- Toolbar groups: undo/redo, select/blade, copy/paste/delete/marker, snap select, zoom, follow/loop, transport, editable BPM/Timings, status. Keep 26 px controls, 10 px gaps.
 - Ruler: bar number 8.5 px mono, time 7 px muted; marker flag 7.5 px signal text on graphite. Bar/beat grid uses 7.5%/2.6% white lines.
-- Clip: 48 px high, 3 px radius. Text = graphite/content gradient; video = filmstrip; audio = steel border with 26% signal waveform. Selected = 1 px signal ring. Trim handles 6 px, visible on hover/selection.
+- Clip: 48 px high, 3 px radius. Text = graphite/content gradient; video = filmstrip; audio = steel border with 26% signal waveform. Selected = 1 px signal ring. Trim handles 6 px, visible on hover/selection. 45 ms left/width transitions.
 - Overlap: 1 px dashed amber border with 45° stripes and `×`; transition placeholder only.
-- Snap select: Bar, 1/2, 1/4, 1/8, 1/16, 1/32, Triplet, Frame, Off. Alt bypasses snap live.
-- Markers: click sets the playhead, double-click deletes; add via flag button or `M`.
-- Empty state: centered muted hint "Перетащи медиа из пула или нажми +…".
+- Snap select: Bar, 1/2, 1/4, 1/8, 1/16, 1/32, Triplet, Frame, Off. Move and playhead scrub snap the **left edge**; Alt is free. Trim snaps the active edge. Marker magnets use a 5 px threshold with a live snap guide.
+- BPM: click the number inside the pill to edit; 40–300; Enter/blur commits; grid, ruler and snap recompute.
+- Blade: a 2 px cool-blue cut line with small 8 px Y caps on the hovered track, grid-snapped; Alt places it freely. Cursor is a crosshair; no custom bitmap.
+- Markers: click sets the playhead, double-click deletes; add via flag button or `M`; right-click Jump/Delete. The header flag button opens a marker list with jump/delete rows.
+- Context menus: clip = Copy/Cut/Duplicate/Split/Delete/Lock; empty lane = Paste here/Add marker here/Select all/Clear selection; markers = Jump/Delete. Browser context menu is suppressed outside inputs.
+- Clipboard: Copy/Cut/Paste via toolbar and Ctrl+C/X/V; Copy never mutates the timeline.
+- Empty state: centered muted hint "Перетащи медиа из пула на таймлайн".
 - Do not show native scrollbars thicker than 10 px; keep the timeline within the 300 px shell row.
 
 ## Components

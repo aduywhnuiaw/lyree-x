@@ -14,6 +14,20 @@ The format follows Keep a Changelog and Semantic Versioning.
 - 16:9 letterboxed preview stage.
 - Stage 1 screenshots at 1440×900 and 1280×800.
 
+### Stage 3 follow-up fixes (user review, 2026-12-10)
+
+- Move snapping always uses the clip's left edge; trim snaps the active edge; marker magnets use a 5 px threshold with a live snap guide.
+- Blade tool: FL-style blue cut line with small Y caps on the hovered track, grid-snapped, Alt for free cuts; crosshair cursor.
+- Playhead scrubbing snaps to the current grid; Alt is free.
+- BPM is editable in the existing pill (40–300), persists and rebuilds the grid/ruler.
+- Clip context menu: Copy, Cut, Duplicate, Split at playhead, Delete, Lock. Empty-lane menu: Paste here, Add marker here, Select all, Clear selection. Native context menu suppressed outside fields.
+- Toolbar Copy no longer duplicates; Copy/Cut/Paste clipboard with Ctrl+C/X/V and a Paste button.
+- Media library rows show only the favorite star; add/scenes/ban/relink moved to right-click. Favorites sort newest-first and persist.
+- Media can be dragged from the library to the timeline with a ghost, target-track highlight, insertion line and clip entrance animation.
+- Marker list button in the timeline header with jump/delete rows; marker right-click Jump/Delete.
+- Timings: load/save via project state, Apply persists, Start uses the real playhead, Space tap stamps words, JSON/CSV import.
+- Tab no longer focuses/highlights chrome; tiny cross caps, smooth clip/menu/drop animations.
+
 ### Review fixes (2026-12-10)
 
 - Image clips keep an arbitrary trim length instead of collapsing to 0.1 s.

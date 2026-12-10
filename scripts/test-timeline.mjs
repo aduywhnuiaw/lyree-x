@@ -34,10 +34,7 @@ const afterClear = await allClips().count();
 await page.getByRole("button", { name: "Media", exact: true }).click();
 await page.waitForTimeout(350);
 for (const name of ["loop_audio.wav", "test_clip.mp4"]) {
-  await page
-    .locator(".media-item", { hasText: name })
-    .getByRole("button", { name: /Добавить на таймлайн/ })
-    .click();
+  await page.locator(".media-item", { hasText: name }).locator(".media-name").dblclick();
   await page.waitForTimeout(250);
 }
 const added = { all: await allClips().count(), video: await videoClips().count(), audio: await page.locator(".tl-clip.audio").count() };

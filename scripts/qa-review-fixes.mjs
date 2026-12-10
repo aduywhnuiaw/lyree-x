@@ -35,8 +35,8 @@ async function addAudio() {
   await page.waitForTimeout(250);
   await page
     .locator(".media-item", { hasText: "loop_audio.wav" })
-    .getByRole("button", { name: /Добавить на таймлайн/ })
-    .click();
+    .locator(".media-name")
+    .dblclick();
   await page.waitForTimeout(300);
 }
 

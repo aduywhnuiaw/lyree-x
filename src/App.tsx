@@ -200,6 +200,9 @@ export default function App() {
         version: 1,
         media: [],
         timeline: null,
+        favorites: [],
+        banned: [],
+        timings: null,
       };
       await invoke("save_project_to", { path: target, state });
       setProjectName(projectNameFromPath(target));
@@ -215,7 +218,14 @@ export default function App() {
   async function newProject() {
     try {
       const recovery = await preserveCurrentWork();
-      const empty = { version: 1, media: [], timeline: null };
+      const empty = {
+        version: 1,
+        media: [],
+        timeline: null,
+        favorites: [],
+        banned: [],
+        timings: null,
+      };
       await invoke("save_project_state", { state: empty });
       window.dispatchEvent(new CustomEvent("lyree:project-loaded", { detail: empty }));
       setProjectName("Untitled project");
@@ -242,6 +252,9 @@ export default function App() {
         version: 1,
         media: [],
         timeline: null,
+        favorites: [],
+        banned: [],
+        timings: null,
       };
       await invoke("save_project_to", { path: currentProjectPath, state });
       setFileMenuOpen(false);
@@ -309,6 +322,47 @@ export default function App() {
     };
     window.addEventListener("lyree:save-error", onSaveError);
     return () => window.removeEventListener("lyree:save-error", onSaveError);
+  }, []);
+
+  useEffect(() => {
+    const onContextMenu = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target?.closest(
+          'input, textarea, select, [contenteditable="true"]',
+        )
+      ) {
+        return;
+      }
+      event.preventDefault();
+    };
+    window.addEventListener("contextmenu", onContextMenu);
+    return () => window.removeEventListener("contextmenu", onContextMenu);
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Tab") {
+        return;
+      }
+      if (document.querySelector('[data-state="open"][role="dialog"]')) {
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+      event.preventDefault();
+      (document.activeElement as HTMLElement | null)?.blur();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
   useEffect(() => {
