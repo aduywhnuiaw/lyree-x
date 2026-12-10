@@ -1,5 +1,7 @@
 use std::collections::HashSet;
+use std::fs::File;
 use std::hash::{Hash, Hasher};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -75,15 +77,25 @@ fn generate_test_clip(app: tauri::AppHandle) -> Result<String, String> {
     Ok(output_path.to_string_lossy().to_string())
 }
 
-fn collect_media_paths(input: &Path, output: &mut Vec<PathBuf>, seen: &mut HashSet<PathBuf>) {
-    if output.len() >= 500 {
+fn collect_media_paths(
+    input: &Path,
+    output: &mut Vec<PathBuf>,
+    seen: &mut HashSet<PathBuf>,
+    visited_dirs: &mut HashSet<PathBuf>,
+    depth: usize,
+) {
+    if output.len() >= 500 || depth > 32 {
         return;
     }
 
     if input.is_dir() {
+        let canonical = input.canonicalize().unwrap_or_else(|_| input.to_path_buf());
+        if !visited_dirs.insert(canonical) {
+            return;
+        }
         if let Ok(entries) = std::fs::read_dir(input) {
             for entry in entries.flatten() {
-                collect_media_paths(&entry.path(), output, seen);
+                collect_media_paths(&entry.path(), output, seen, visited_dirs, depth + 1);
                 if output.len() >= 500 {
                     return;
                 }
@@ -227,8 +239,15 @@ fn import_media_blocking(
 
     let mut collected = Vec::new();
     let mut seen = HashSet::new();
+    let mut visited_dirs = HashSet::new();
     for path in paths {
-        collect_media_paths(Path::new(&path), &mut collected, &mut seen);
+        collect_media_paths(
+            Path::new(&path),
+            &mut collected,
+            &mut seen,
+            &mut visited_dirs,
+            0,
+        );
     }
 
     let total = collected.len();
@@ -258,11 +277,17 @@ fn import_media_blocking(
                 phase: "processing".to_string(),
                 current: index + 1,
                 total,
-                name,
+                name: name.clone(),
             },
         );
-        if let Ok(item) = import_one(&app, path, &dirs) {
-            result.push(item);
+        match import_one(&app, path, &dirs) {
+            Ok(item) => result.push(item),
+            Err(error) => {
+                let _ = app.emit(
+                    "media-import-skipped",
+                    serde_json::json!({ "name": name, "error": error }),
+                );
+            }
         }
     }
 
@@ -301,7 +326,12 @@ fn missing_media(paths: Vec<String>) -> Vec<String> {
 async fn relink_media(app: tauri::AppHandle, path: String) -> Result<ImportedMedia, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let dirs = media_dirs(&app)?;
-        import_one(&app, Path::new(&path), &dirs)
+        let raw = PathBuf::from(&path);
+        if !lyree_media::is_media_extension(&raw) {
+            return Err("Файл не является поддерживаемым медиа".to_string());
+        }
+        let canonical = raw.canonicalize().unwrap_or(raw);
+        import_one(&app, &canonical, &dirs)
     })
     .await
     .map_err(|error| format!("Relink task failed: {error}"))?
@@ -316,6 +346,76 @@ async fn detect_scenes(path: String, threshold: Option<f64>) -> Result<Vec<f64>,
     .map_err(|error| format!("Scene detection failed: {error}"))?
 }
 
+fn backup_path(path: &Path) -> PathBuf {
+    let name = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("project");
+    path.with_file_name(format!("{name}.bak"))
+}
+
+fn write_json_atomic(path: &Path, state: &serde_json::Value) -> Result<(), String> {
+    let json = serde_json::to_vec_pretty(state)
+        .map_err(|error| format!("Не удалось сериализовать проект: {error}"))?;
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)
+            .map_err(|error| format!("Не удалось создать папку проекта: {error}"))?;
+    }
+
+    let name = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("project");
+    let temp = path.with_file_name(format!("{name}.tmp"));
+    {
+        let mut file = File::create(&temp)
+            .map_err(|error| format!("Не удалось открыть временный проект: {error}"))?;
+        file.write_all(&json)
+            .map_err(|error| format!("Не удалось записать проект: {error}"))?;
+        file.sync_all()
+            .map_err(|error| format!("Не удалось синхронизировать проект: {error}"))?;
+    }
+
+    if path.exists() {
+        std::fs::copy(path, backup_path(path))
+            .map_err(|error| format!("Не удалось создать резервную копию: {error}"))?;
+    }
+
+    std::fs::rename(&temp, path)
+        .map_err(|error| format!("Не удалось заменить файл проекта: {error}"))?;
+    Ok(())
+}
+
+fn read_json_with_backup(path: &Path) -> Result<serde_json::Value, String> {
+    let read = |candidate: &Path| -> Result<serde_json::Value, String> {
+        let bytes = std::fs::read(candidate)
+            .map_err(|error| format!("Не удалось прочитать проект: {error}"))?;
+        serde_json::from_slice(&bytes)
+            .map_err(|error| format!("Повреждённый файл проекта: {error}"))
+    };
+
+    match read(path) {
+        Ok(value) => Ok(value),
+        Err(primary) => {
+            let backup = backup_path(path);
+            if backup.exists() {
+                match read(&backup) {
+                    Ok(value) => {
+                        // Repair the primary file from the last good backup.
+                        let _ = std::fs::copy(&backup, path);
+                        Ok(value)
+                    }
+                    Err(backup_error) => Err(format!(
+                        "{primary}; резервная копия тоже повреждена: {backup_error}"
+                    )),
+                }
+            } else {
+                Err(primary)
+            }
+        }
+    }
+}
+
 #[tauri::command]
 fn save_project_state(app: tauri::AppHandle, state: serde_json::Value) -> Result<String, String> {
     let projects_dir = app
@@ -327,9 +427,7 @@ fn save_project_state(app: tauri::AppHandle, state: serde_json::Value) -> Result
         .map_err(|error| format!("Не удалось создать папку проектов: {error}"))?;
 
     let path = projects_dir.join("autosave.json");
-    let json = serde_json::to_vec_pretty(&state)
-        .map_err(|error| format!("Не удалось сериализовать проект: {error}"))?;
-    std::fs::write(&path, json).map_err(|error| format!("Не удалось сохранить проект: {error}"))?;
+    write_json_atomic(&path, &state)?;
 
     Ok(path.to_string_lossy().to_string())
 }
@@ -357,10 +455,7 @@ fn load_project_state(app: tauri::AppHandle) -> Result<Option<serde_json::Value>
         return Ok(None);
     }
 
-    let bytes =
-        std::fs::read(&path).map_err(|error| format!("Не удалось прочитать проект: {error}"))?;
-    let state = serde_json::from_slice(&bytes)
-        .map_err(|error| format!("Повреждённый файл проекта: {error}"))?;
+    let state = read_json_with_backup(&path)?;
     allow_media_state(&app, &state);
     Ok(Some(state))
 }
@@ -427,22 +522,13 @@ fn list_projects(app: tauri::AppHandle) -> Result<Vec<ProjectSummary>, String> {
 #[tauri::command]
 fn save_project_to(path: String, state: serde_json::Value) -> Result<String, String> {
     let path = PathBuf::from(path);
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)
-            .map_err(|error| format!("Не удалось создать папку проекта: {error}"))?;
-    }
-    let json = serde_json::to_vec_pretty(&state)
-        .map_err(|error| format!("Не удалось сериализовать проект: {error}"))?;
-    std::fs::write(&path, json).map_err(|error| format!("Не удалось сохранить проект: {error}"))?;
+    write_json_atomic(&path, &state)?;
     Ok(path.to_string_lossy().to_string())
 }
 
 #[tauri::command]
 fn load_project_from(app: tauri::AppHandle, path: String) -> Result<serde_json::Value, String> {
-    let bytes =
-        std::fs::read(&path).map_err(|error| format!("Не удалось прочитать проект: {error}"))?;
-    let state = serde_json::from_slice(&bytes)
-        .map_err(|error| format!("Повреждённый файл проекта: {error}"))?;
+    let state = read_json_with_backup(Path::new(&path))?;
     allow_media_state(&app, &state);
     Ok(state)
 }

@@ -92,10 +92,12 @@ export function MediaPanel() {
   const [banned, setBanned] = useState<Set<string>>(new Set());
   const [missing, setMissing] = useState<Set<string>>(new Set());
   const [progress, setProgress] = useState<ImportProgress | null>(null);
+  const [skipped, setSkipped] = useState<{ name: string; error: string }[]>([]);
   const [dragOver, setDragOver] = useState(false);
   const [sceneBusy, setSceneBusy] = useState<string | null>(null);
   const itemsRef = useRef<MediaItem[]>([]);
   const busyRef = useRef(false);
+  const loadTokenRef = useRef(0);
 
   const totalDuration = useMemo(
     () => items.reduce((sum, item) => sum + (item.duration ?? 0), 0),
@@ -124,8 +126,13 @@ export function MediaPanel() {
     if (!isTauri()) {
       return;
     }
+    let cancelled = false;
+    const loadToken = loadTokenRef.current;
     void invoke<{ media?: MediaItem[] } | null>("load_project_state")
       .then((state) => {
+        if (cancelled || loadToken !== loadTokenRef.current) {
+          return;
+        }
         if (state?.media) {
           itemsRef.current = state.media;
           setItems(state.media);
@@ -135,12 +142,16 @@ export function MediaPanel() {
       .catch(() => {
         // A missing or stale autosave must not block a fresh session.
       });
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     const handleProject = (event: Event) => {
       const state = (event as CustomEvent<{ media?: MediaItem[] }>).detail;
+      loadTokenRef.current += 1;
       if (state?.media) {
         itemsRef.current = state.media;
         setItems(state.media);
@@ -156,19 +167,49 @@ export function MediaPanel() {
     if (!isTauri()) {
       return;
     }
+    let cancelled = false;
     let unlisten: (() => void) | undefined;
     void listen<ImportProgress>("media-import-progress", (event) => {
       setProgress(event.payload);
     }).then((stop) => {
-      unlisten = stop;
+      if (cancelled) {
+        stop();
+      } else {
+        unlisten = stop;
+      }
     });
-    return () => unlisten?.();
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
   }, []);
 
   useEffect(() => {
     if (!isTauri()) {
       return;
     }
+    let cancelled = false;
+    let unlisten: (() => void) | undefined;
+    void listen<{ name: string; error: string }>("media-import-skipped", (event) => {
+      setSkipped((current) => [...current, event.payload]);
+    }).then((stop) => {
+      if (cancelled) {
+        stop();
+      } else {
+        unlisten = stop;
+      }
+    });
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isTauri()) {
+      return;
+    }
+    let cancelled = false;
     let unlisten: (() => void) | undefined;
     void getCurrentWebview()
       .onDragDropEvent((event) => {
@@ -184,9 +225,16 @@ export function MediaPanel() {
         }
       })
       .then((stop) => {
-        unlisten = stop;
+        if (cancelled) {
+          stop();
+        } else {
+          unlisten = stop;
+        }
       });
-    return () => unlisten?.();
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
     // The listener uses itemsRef, so it stays mounted across media changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -210,6 +258,7 @@ export function MediaPanel() {
     busyRef.current = true;
     setBusy(true);
     setError(null);
+    setSkipped([]);
     setProgress({ phase: "scanning", current: 0, total: 0, name: "" });
     try {
       const imported = await invoke<MediaItem[]>("import_media", { paths });
@@ -262,12 +311,38 @@ export function MediaPanel() {
     }
     const path = Array.isArray(selected) ? selected[0] : selected;
     try {
-      const replacement = await invoke<MediaItem>("relink_media", { path });
+      const replacement = {
+        ...(await invoke<MediaItem>("relink_media", { path })),
+        scenes: item.scenes,
+      };
       const next = itemsRef.current.map((current) =>
         current.id === item.id ? replacement : current,
       );
       itemsRef.current = next;
       setItems(next);
+      setFavorites((current) => {
+        if (!current.has(item.id)) {
+          return current;
+        }
+        const updated = new Set(current);
+        updated.delete(item.id);
+        updated.add(replacement.id);
+        return updated;
+      });
+      setBanned((current) => {
+        if (!current.has(item.id)) {
+          return current;
+        }
+        const updated = new Set(current);
+        updated.delete(item.id);
+        updated.add(replacement.id);
+        return updated;
+      });
+      window.dispatchEvent(
+        new CustomEvent("lyree:media-relinked", {
+          detail: { oldId: item.id, oldPath: item.path, media: replacement },
+        }),
+      );
       await persist(next);
       await refreshMissing(next);
       setError(null);
@@ -364,6 +439,11 @@ export function MediaPanel() {
       )}
 
       {error && <div className="media-error">{error}</div>}
+      {skipped.length > 0 && (
+        <div className="media-warning" title={skipped.map((item) => `${item.name}: ${item.error}`).join("\n")}>
+          Пропущено файлов: {skipped.length}
+        </div>
+      )}
 
       <div className="media-summary">
         <span className="field-label">Pool</span>

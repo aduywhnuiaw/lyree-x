@@ -184,6 +184,7 @@ Mono timecodes, hairline rules, lime LED active states, filmstrip textures, tick
 - Import: progress panel with phase, `N/M`, 3 px signal track and current file name; the pool updates when the batch finishes.
 - Drag & drop: dimmed fixed overlay with a dashed signal card; dropping a folder or files starts the same import.
 - Media and Generate panels stay mounted; only the inactive one is hidden, so media state and drop listeners survive navigation.
+- Skipped files use an amber warning row; recovery/save messages use an amber toast below the topbar.
 
 ## Timeline core (implemented in Stage 3)
 

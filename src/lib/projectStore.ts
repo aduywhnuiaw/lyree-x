@@ -20,6 +20,9 @@ export function saveProjectPatch(patch: Record<string, unknown>): Promise<void> 
     })
     .catch((error) => {
       console.error("project save failed", error);
+      window.dispatchEvent(
+        new CustomEvent("lyree:save-error", { detail: String(error) }),
+      );
     });
 
   return chain;

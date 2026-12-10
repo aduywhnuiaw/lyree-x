@@ -110,6 +110,7 @@ export default function App() {
   const [projectsDir, setProjectsDir] = useState("");
   const [projectName, setProjectName] = useState("Untitled project");
   const [currentProjectPath, setCurrentProjectPath] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const fileMenuRef = useRef<HTMLDivElement | null>(null);
   const projectMenuRef = useRef<HTMLDivElement | null>(null);
 
@@ -127,9 +128,35 @@ export default function App() {
     }
   }
 
+  async function preserveCurrentWork(): Promise<string | null> {
+    await flushProjectSaves();
+    const state = await invoke<{
+      media?: unknown[];
+      timeline?: { clips?: unknown[] } | null;
+    } | null>("load_project_state");
+    if (!state) {
+      return null;
+    }
+    const hasWork =
+      (state.media?.length ?? 0) > 0 || (state.timeline?.clips?.length ?? 0) > 0;
+    if (!hasWork) {
+      return null;
+    }
+
+    if (currentProjectPath) {
+      await invoke("save_project_to", { path: currentProjectPath, state });
+      return null;
+    }
+
+    const directory = await invoke<string>("projects_directory");
+    const path = `${directory}\\Recovered project.lyrx`;
+    await invoke("save_project_to", { path, state });
+    return path;
+  }
+
   async function openProjectPath(path: string) {
     try {
-      await flushProjectSaves();
+      const recovery = await preserveCurrentWork();
       const state = await invoke<{ media?: unknown[] }>("load_project_from", { path });
       await invoke("save_project_state", { state });
       window.dispatchEvent(new CustomEvent("lyree:project-loaded", { detail: state }));
@@ -138,8 +165,11 @@ export default function App() {
       setFileMenuOpen(false);
       setProjectMenuOpen(false);
       await refreshProjects();
+      if (recovery) {
+        setNotice(`Текущая работа сохранена в «${projectNameFromPath(recovery)}»`);
+      }
     } catch (error) {
-      console.error(error);
+      setNotice(`Не удалось открыть проект: ${String(error)}`);
     }
   }
 
@@ -166,7 +196,11 @@ export default function App() {
     }
     try {
       await flushProjectSaves();
-      const state = await invoke("load_project_state");
+      const state = (await invoke("load_project_state")) ?? {
+        version: 1,
+        media: [],
+        timeline: null,
+      };
       await invoke("save_project_to", { path: target, state });
       setProjectName(projectNameFromPath(target));
       setCurrentProjectPath(target);
@@ -174,17 +208,13 @@ export default function App() {
       setProjectMenuOpen(false);
       await refreshProjects();
     } catch (error) {
-      console.error(error);
+      setNotice(`Не удалось сохранить проект: ${String(error)}`);
     }
   }
 
   async function newProject() {
     try {
-      await flushProjectSaves();
-      if (currentProjectPath) {
-        const current = await invoke("load_project_state");
-        await invoke("save_project_to", { path: currentProjectPath, state: current });
-      }
+      const recovery = await preserveCurrentWork();
       const empty = { version: 1, media: [], timeline: null };
       await invoke("save_project_state", { state: empty });
       window.dispatchEvent(new CustomEvent("lyree:project-loaded", { detail: empty }));
@@ -193,8 +223,11 @@ export default function App() {
       setFileMenuOpen(false);
       setProjectMenuOpen(false);
       await refreshProjects();
+      if (recovery) {
+        setNotice(`Текущая работа сохранена в «${projectNameFromPath(recovery)}»`);
+      }
     } catch (error) {
-      console.error(error);
+      setNotice(`Не удалось создать проект: ${String(error)}`);
     }
   }
 
@@ -205,13 +238,17 @@ export default function App() {
     }
     try {
       await flushProjectSaves();
-      const state = await invoke("load_project_state");
+      const state = (await invoke("load_project_state")) ?? {
+        version: 1,
+        media: [],
+        timeline: null,
+      };
       await invoke("save_project_to", { path: currentProjectPath, state });
       setFileMenuOpen(false);
       setProjectMenuOpen(false);
       await refreshProjects();
     } catch (error) {
-      console.error(error);
+      setNotice(`Не удалось сохранить проект: ${String(error)}`);
     }
   }
 
@@ -266,6 +303,31 @@ export default function App() {
     return () => window.removeEventListener("lyree:show-media", showMedia);
   }, []);
 
+  useEffect(() => {
+    const onSaveError = (event: Event) => {
+      setNotice(`Ошибка автосохранения: ${(event as CustomEvent<string>).detail}`);
+    };
+    window.addEventListener("lyree:save-error", onSaveError);
+    return () => window.removeEventListener("lyree:save-error", onSaveError);
+  }, []);
+
+  useEffect(() => {
+    if (!isTauri()) {
+      return;
+    }
+    let unlisten: (() => void) | undefined;
+    void getCurrentWindow()
+      .onCloseRequested(async (event) => {
+        event.preventDefault();
+        await flushProjectSaves();
+        await getCurrentWindow().destroy();
+      })
+      .then((stop) => {
+        unlisten = stop;
+      });
+    return () => unlisten?.();
+  }, []);
+
   async function windowAction(action: "minimize" | "maximize" | "close") {
     if (!isTauri()) {
       return;
@@ -276,6 +338,7 @@ export default function App() {
     } else if (action === "maximize") {
       await appWindow.toggleMaximize();
     } else {
+      await flushProjectSaves();
       await appWindow.close();
     }
   }
@@ -428,6 +491,20 @@ export default function App() {
           </button>
         </div>
       </header>
+
+      {notice && (
+        <div className="app-notice" role="status" aria-live="polite">
+          <span>{notice}</span>
+          <button
+            className="icon-button"
+            type="button"
+            aria-label="Закрыть уведомление"
+            onClick={() => setNotice(null)}
+          >
+            <X size={13} />
+          </button>
+        </div>
+      )}
 
       <div className="workspace">
         <nav className="rail" aria-label="Разделы">

@@ -45,7 +45,6 @@ import {
   maxEnd,
   newId,
   overlapsOnTrack,
-  seedDemoDoc,
   snapStep,
   snapTime,
   stressDoc,
@@ -156,6 +155,7 @@ const ClipView = memo(function ClipView({
       className={`tl-clip ${clip.kind} ${selected ? "selected" : ""} ${locked ? "locked" : ""}`}
       style={{ left: clip.start * zoom, width }}
       data-clip-id={clip.id}
+      data-media-id={clip.mediaId ?? ""}
       data-start={clip.start}
       data-duration={clip.duration}
       data-track={clip.trackId}
@@ -221,6 +221,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
   const settingsTimer = useRef<number | undefined>(undefined);
   const activeAudioClipRef = useRef<string | null>(null);
   const persistEnabledRef = useRef(true);
+  const loadTokenRef = useRef(0);
   const clipPointerRef = useRef<
     (event: React.PointerEvent<HTMLElement>, clip: Clip, mode: DragMode) => void
   >(() => undefined);
@@ -274,6 +275,9 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       markers: next.markers ?? [],
       tracks: next.tracks?.length ? next.tracks : defaultTracks(),
       settings: { ...defaultSettings(), ...(next.settings ?? {}) },
+      clips: (next.clips ?? []).map((clip) =>
+        clip.kind === "image" ? { ...clip, sourceDuration: undefined } : clip,
+      ),
     };
     docRef.current = normalized;
     setDocState(normalized);
@@ -339,12 +343,22 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     };
     docRef.current = next;
     setDocState(next);
+    const keys = Object.keys(patch);
+    if (keys.length === 1 && keys[0] === "zoom") {
+      if (settingsTimer.current !== undefined) {
+        window.clearTimeout(settingsTimer.current);
+      }
+      settingsTimer.current = window.setTimeout(() => {
+        // Persist the document as it exists when the timer fires, not a stale snapshot.
+        void persistDoc(docRef.current);
+      }, 300);
+      return;
+    }
     if (settingsTimer.current !== undefined) {
       window.clearTimeout(settingsTimer.current);
+      settingsTimer.current = undefined;
     }
-    settingsTimer.current = window.setTimeout(() => {
-      void persistDoc(next);
-    }, 300);
+    void persistDoc(next);
   }
 
   function addMediaToTimeline(item: MediaLike, at?: number) {
@@ -358,6 +372,10 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
 
     const clipDuration =
       item.kind === "image" ? 3 : Math.max(0.5, item.duration ?? 4);
+    const sourceDuration =
+      item.kind !== "image" && item.duration !== null && item.duration > 0
+        ? item.duration
+        : undefined;
     const clip: Clip = {
       id: newId(item.kind),
       trackId: track.id,
@@ -366,7 +384,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       start: Math.max(0, at ?? playheadRef.current),
       duration: clipDuration,
       offset: 0,
-      sourceDuration: item.duration ?? undefined,
+      sourceDuration,
       mediaId: item.id,
       path: item.path,
       thumbnail: item.thumbnail,
@@ -402,10 +420,15 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     if (current.markers.some((marker) => Math.abs(marker.time - time) < 0.01)) {
       return;
     }
+    const nextNumber =
+      current.markers.reduce((max, item) => {
+        const number = Number.parseInt(item.label.replace(/\D/g, ""), 10);
+        return Number.isFinite(number) ? Math.max(max, number) : max;
+      }, 0) + 1;
     const marker = {
       id: newId("marker"),
       time,
-      label: `M${current.markers.length + 1}`,
+      label: `M${nextNumber}`,
     };
     commit({
       ...current,
@@ -421,16 +444,26 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     });
   }
 
+  function lockedTrackIds(current: TimelineDoc): Set<string> {
+    return new Set(
+      current.tracks.filter((track) => track.locked).map((track) => track.id),
+    );
+  }
+
   function deleteSelected() {
     const ids = selectedRef.current;
     if (ids.size === 0) {
       return;
     }
-    const next: TimelineDoc = {
-      ...docRef.current,
-      clips: docRef.current.clips.filter((clip) => !ids.has(clip.id)),
-    };
-    commit(next);
+    const current = docRef.current;
+    const locked = lockedTrackIds(current);
+    const remaining = current.clips.filter(
+      (clip) => !ids.has(clip.id) || locked.has(clip.trackId),
+    );
+    if (remaining.length === current.clips.length) {
+      return;
+    }
+    commit({ ...current, clips: remaining });
     const emptySelection = new Set<string>();
     selectedRef.current = emptySelection;
     setSelected(emptySelection);
@@ -438,7 +471,11 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
 
   function duplicateSelected() {
     const ids = selectedRef.current;
-    const source = docRef.current.clips.filter((clip) => ids.has(clip.id));
+    const current = docRef.current;
+    const locked = lockedTrackIds(current);
+    const source = current.clips.filter(
+      (clip) => ids.has(clip.id) && !locked.has(clip.trackId),
+    );
     if (source.length === 0) {
       return;
     }
@@ -480,10 +517,12 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
   function splitAtPlayhead() {
     const time = playheadRef.current;
     const current = docRef.current;
+    const locked = lockedTrackIds(current);
+    const editable = current.clips.filter((clip) => !locked.has(clip.trackId));
     const inside = (clip: Clip) => time > clip.start + 0.04 && time < clip.start + clip.duration - 0.04;
-    let targets = current.clips.filter((clip) => selectedRef.current.has(clip.id) && inside(clip));
+    let targets = editable.filter((clip) => selectedRef.current.has(clip.id) && inside(clip));
     if (targets.length === 0) {
-      targets = current.clips.filter(inside);
+      targets = editable.filter(inside);
     }
     if (targets.length === 0) {
       return;
@@ -661,8 +700,33 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
   }, [playing]);
 
   useEffect(() => {
+    const scroll = scrollRef.current;
+    if (!scroll) {
+      return;
+    }
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey) {
+        event.preventDefault();
+        zoomBy(event.deltaY < 0 ? 1.15 : 1 / 1.15);
+        return;
+      }
+      if (event.shiftKey) {
+        event.preventDefault();
+        scroll.scrollLeft += event.deltaY;
+      }
+    };
+    scroll.addEventListener("wheel", onWheel, { passive: false });
+    return () => scroll.removeEventListener("wheel", onWheel);
+    // zoomBy reads docRef/playheadRef and is safe to capture once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (isTypingTarget(event.target)) {
+        return;
+      }
+      if (document.querySelector('[data-state="open"][role="dialog"]')) {
         return;
       }
       if (event.key === " " && isButtonTarget(event.target)) {
@@ -725,6 +789,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
           timeline?: TimelineDoc | null;
         }>
       ).detail;
+      loadTokenRef.current += 1;
       persistEnabledRef.current = true;
       if (state?.timeline) {
         loadDoc(state.timeline);
@@ -740,9 +805,48 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
         addMediaToTimeline(detail.media);
       }
     };
+    const onRelinked = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{
+          oldId?: string;
+          oldPath?: string;
+          media?: MediaLike;
+        }>
+      ).detail;
+      if (!detail?.media) {
+        return;
+      }
+      let changed = false;
+      const clips = docRef.current.clips.map((clip) => {
+        if (
+          clip.mediaId !== detail.oldId &&
+          clip.path !== detail.oldPath
+        ) {
+          return clip;
+        }
+        changed = true;
+        return {
+          ...clip,
+          mediaId: detail.media?.id,
+          path: detail.media?.path,
+          name: detail.media?.name ?? clip.name,
+          thumbnail: detail.media?.thumbnail,
+          filmstrip: detail.media?.filmstrip,
+          waveform: detail.media?.waveform,
+          sourceDuration:
+            detail.media && detail.media.duration !== null && detail.media.duration > 0
+              ? detail.media.duration
+              : undefined,
+        };
+      });
+      if (changed) {
+        commit({ ...docRef.current, clips });
+      }
+    };
 
     window.addEventListener("lyree:project-loaded", onProject);
     window.addEventListener("lyree:add-clip", onAdd);
+    window.addEventListener("lyree:media-relinked", onRelinked);
 
     const stress = import.meta.env.DEV
       ? Number(new URLSearchParams(window.location.search).get("timelineStress"))
@@ -753,25 +857,23 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       return () => {
         window.removeEventListener("lyree:project-loaded", onProject);
         window.removeEventListener("lyree:add-clip", onAdd);
+        window.removeEventListener("lyree:media-relinked", onRelinked);
       };
     }
 
     let cancelled = false;
+    const loadToken = loadTokenRef.current;
     persistEnabledRef.current = true;
     if (isTauri()) {
       void invoke<{ media?: MediaLike[]; timeline?: TimelineDoc | null } | null>(
         "load_project_state",
       )
         .then((state) => {
-          if (cancelled) {
+          if (cancelled || loadToken !== loadTokenRef.current) {
             return;
           }
           if (state?.timeline) {
             loadDoc(state.timeline);
-          } else if (state?.media?.length) {
-            const seed = seedDemoDoc();
-            loadDoc(seed);
-            void persistDoc(seed);
           } else {
             const empty = emptyDoc();
             loadDoc(empty);
@@ -784,13 +886,14 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
           }
         });
     } else {
-      loadDoc(seedDemoDoc());
+      loadDoc(emptyDoc());
     }
 
     return () => {
       cancelled = true;
       window.removeEventListener("lyree:project-loaded", onProject);
       window.removeEventListener("lyree:add-clip", onAdd);
+        window.removeEventListener("lyree:media-relinked", onRelinked);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -812,15 +915,32 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     setPlaying(false);
     setPlayheadSafe(timeFromClientX(event.clientX));
 
+    const pointerId = event.pointerId;
+    const captureTarget = event.currentTarget;
+    try {
+      captureTarget.setPointerCapture(pointerId);
+    } catch {
+      // Best-effort.
+    }
+
     const onMove = (moveEvent: PointerEvent) => {
       setPlayheadSafe(timeFromClientX(moveEvent.clientX));
     };
     const onUp = () => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      window.removeEventListener("blur", onUp);
+      try {
+        captureTarget.releasePointerCapture(pointerId);
+      } catch {
+        // Capture may already be gone.
+      }
     };
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    window.addEventListener("blur", onUp);
   }
 
   function buildDragDoc(state: ClipDrag, dx: number, alt: boolean): TimelineDoc | null {
@@ -899,9 +1019,10 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       };
     }
 
+    const sourceLimit = primary.kind === "image" ? undefined : primary.sourceDuration;
     let nextEnd = end + dx;
-    if (primary.sourceDuration !== undefined) {
-      nextEnd = Math.min(nextEnd, primary.start + primary.sourceDuration - primary.offset);
+    if (sourceLimit !== undefined) {
+      nextEnd = Math.min(nextEnd, primary.start + sourceLimit - primary.offset);
     }
     nextEnd = Math.max(primary.start + MIN_CLIP, nextEnd);
     if (!alt) {
@@ -912,8 +1033,8 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
         markers: originalDoc.markers.map((marker) => marker.time),
       });
     }
-    if (primary.sourceDuration !== undefined) {
-      nextEnd = Math.min(nextEnd, primary.start + primary.sourceDuration - primary.offset);
+    if (sourceLimit !== undefined) {
+      nextEnd = Math.min(nextEnd, primary.start + sourceLimit - primary.offset);
     }
     nextEnd = Math.max(primary.start + MIN_CLIP, nextEnd);
     return {
@@ -984,6 +1105,14 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     dragRef.current = state;
     setDragActive(true);
 
+    const pointerId = event.pointerId;
+    const captureTarget = event.currentTarget;
+    try {
+      captureTarget.setPointerCapture(pointerId);
+    } catch {
+      // Pointer capture is best-effort; window listeners still handle the drag.
+    }
+
     const onMove = (moveEvent: PointerEvent) => {
       const active = dragRef.current;
       if (!active) {
@@ -1002,12 +1131,21 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       setDragActive(false);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      window.removeEventListener("blur", onUp);
+      try {
+        captureTarget.releasePointerCapture(pointerId);
+      } catch {
+        // Capture may already be gone after a cancel or blur.
+      }
       if (active?.changed) {
         finishDrag(active.originalDoc);
       }
     };
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    window.addEventListener("blur", onUp);
   }
 
   function normalizeMarquee(drag: MarqueeDrag): MarqueeRect {
@@ -1029,9 +1167,9 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     if (!lanes) {
       return;
     }
-    const rect = lanes.getBoundingClientRect();
-    const startX = event.clientX - rect.left;
-    const startY = event.clientY - rect.top;
+    const initialRect = lanes.getBoundingClientRect();
+    const startX = event.clientX - initialRect.left;
+    const startY = event.clientY - initialRect.top;
     setPlayheadSafe(Math.max(0, startX / docRef.current.settings.zoom));
     const drag: MarqueeDrag = {
       startX,
@@ -1042,29 +1180,45 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     };
     marqueeRef.current = drag;
 
+    const pointerId = event.pointerId;
+    const captureTarget = event.currentTarget;
+    try {
+      captureTarget.setPointerCapture(pointerId);
+    } catch {
+      // Best-effort.
+    }
+
     const onMove = (moveEvent: PointerEvent) => {
       const active = marqueeRef.current;
       if (!active) {
         return;
       }
-      const currentX = moveEvent.clientX - rect.left;
-      const currentY = moveEvent.clientY - rect.top;
+      const moveRect = lanes.getBoundingClientRect();
+      const currentX = moveEvent.clientX - moveRect.left;
+      const currentY = moveEvent.clientY - moveRect.top;
       const isActive = Math.hypot(currentX - active.startX, currentY - active.startY) > 4;
       const next = { ...active, currentX, currentY, active: isActive };
       marqueeRef.current = next;
       setMarquee(isActive ? normalizeMarquee(next) : null);
     };
-    const onUp = (upEvent: PointerEvent) => {
+    const onUp = () => {
       const active = marqueeRef.current;
       marqueeRef.current = null;
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      window.removeEventListener("blur", onUp);
+      try {
+        captureTarget.releasePointerCapture(pointerId);
+      } catch {
+        // Capture may already be gone.
+      }
       setMarquee(null);
       if (!active) {
         return;
       }
       if (!active.active) {
-        if (!upEvent.shiftKey) {
+        if (!event.shiftKey) {
           const emptySelection = new Set<string>();
           selectedRef.current = emptySelection;
           setSelected(emptySelection);
@@ -1077,6 +1231,9 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       const next = new Set<string>();
       for (const clip of current.clips) {
         const trackIndex = current.tracks.findIndex((track) => track.id === clip.trackId);
+        if (trackIndex < 0 || current.tracks[trackIndex].hidden) {
+          continue;
+        }
         const clipRect = {
           x: clip.start * current.settings.zoom,
           y: trackIndex * LANE_HEIGHT,
@@ -1097,21 +1254,8 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     };
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
-  }
-
-  function handleWheel(event: React.WheelEvent<HTMLDivElement>) {
-    if (event.ctrlKey) {
-      event.preventDefault();
-      zoomBy(event.deltaY < 0 ? 1.15 : 1 / 1.15);
-      return;
-    }
-    if (event.shiftKey) {
-      event.preventDefault();
-      const scroll = scrollRef.current;
-      if (scroll) {
-        scroll.scrollLeft += event.deltaY;
-      }
-    }
+    window.addEventListener("pointercancel", onUp);
+    window.addEventListener("blur", onUp);
   }
 
   function zoomBy(factor: number) {
@@ -1360,7 +1504,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
           })}
         </div>
 
-        <div className="tl-scroll" ref={scrollRef} onWheel={handleWheel}>
+        <div className="tl-scroll" ref={scrollRef}>
           <div
             className="tl-content"
             style={{ width: Math.max(width, 640), height: RULER_HEIGHT + doc.tracks.length * LANE_HEIGHT }}

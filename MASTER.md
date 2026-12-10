@@ -84,6 +84,8 @@ Minimum window: **1440 px wide**. The context panel and inspector never collapse
 - Import progress: uppercase 9 px header, `N/M` counter, 3 px track with signal gradient fill, 8.5 px file name. The button shows `Importing…` and a spinner.
 - Drop overlay: fixed dim layer, dashed signal border, graphite card, icon + two lines; pointer events pass through.
 - Empty state: dashed border, film icon, `No media yet`, and a line about importing or dropping files.
+- Skipped import: amber `media-warning` row with "Пропущено файлов: N" and per-file errors in the title.
+- Recovery/save notice: amber `app-notice` toast below the topbar, fixed to the right, with a close button and `aria-live="polite"`.
 
 ## Timeline (Stage 3)
 

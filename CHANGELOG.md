@@ -14,6 +14,23 @@ The format follows Keep a Changelog and Semantic Versioning.
 - 16:9 letterboxed preview stage.
 - Stage 1 screenshots at 1440×900 and 1280×800.
 
+### Review fixes (2026-12-10)
+
+- Image clips keep an arbitrary trim length instead of collapsing to 0.1 s.
+- Locked tracks now block delete, duplicate and split.
+- Atomic project/autosave writes (`tmp` + rename + `.bak`, backup recovery).
+- Settings debounce no longer reverts a newer clip edit.
+- New/Open preserve unsaved work as `Recovered project.lyrx` with a notice.
+- No phantom demo clips when a project has media but no timeline.
+- Relink propagates to timeline clips and keeps scenes/favorites.
+- Native non-passive wheel zoom; no passive-listener warning.
+- Timeline shortcuts are ignored while the Timings dialog is open.
+- Close flushes queued saves before destroying the window.
+- Import shows "Пропущено файлов: N"; folder scan has a cycle/depth guard.
+- Pointer capture/cancel for drag, trim, scrub and marquee.
+- Marker labels no longer duplicate; marquee skips hidden tracks.
+- Reduced-motion import spinner stays functional.
+
 ### Stage 3 — timeline core
 
 - Real timeline document: tracks, clips, markers, settings; autosave patches merge media and timeline safely.

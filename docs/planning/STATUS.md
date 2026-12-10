@@ -5,12 +5,12 @@ Last updated: 2026-12-10
 ## Current
 
 - Stage: **3 — Timeline core**
-- State: **checkpoint ready — real timeline, snapping, editing, undo, transport, audio sync**
+- State: **review complete — critical data-safety and editing bugs fixed; fixes pending review**
 - Branch: `feat/timeline-core`
-- PR: pending
-- Stage 2: approved and merged in PR #11
-- Stage 3 report: `docs/reports/stage-03.md`
-- Next step: user approval of Stage 3; then Stage 4 — audio analysis and beat grid.
+- PR: [#12](https://github.com/aduywhnuiaw/lyree-x/pull/12) (draft)
+- Stage 2: merged in PR #11; approval is currently withheld by the user
+- Reports: `docs/reports/stage-03.md`, `docs/reports/review-2026-12-10.md`
+- Next step: **none** — Stage 4 is explicitly not started; await user decision.
 
 ## Approved decisions
 
@@ -42,7 +42,7 @@ Last updated: 2026-12-10
 | 0 | Foundation, spike and delivery skeleton | approved, merged | #1 | yes |
 | 1 | Design system and app shell | approved, merged | #10 | yes |
 | 2 | Project core and media import | approved, merged | #11 | yes |
-| 3 | Timeline core | checkpoint ready | — | — |
+| 3 | Timeline core | review fixes pending | #12 | — |
 | 4 | Audio analysis and beat grid | not started | — | — |
 | 5 | Lyrics import and timing editor | not started | — | — |
 | 6 | Text renderer and presets | not started | — | — |
