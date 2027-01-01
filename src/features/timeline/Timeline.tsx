@@ -58,6 +58,10 @@ import { fromLegacyTimings } from "../lyrics/parse";
 import { saveProjectPatch } from "../../lib/projectStore";
 import { formatTimecode } from "../../lib/time";
 import { isTauri } from "../../lib/tauri";
+import { publishTimelineSnapshot } from "../pulse/bridge";
+import { applyPulseAction } from "../pulse/generator";
+import { getPulsePreset } from "../pulse/presets";
+import type { PulseApplyDetail } from "../pulse/types";
 import {
   publishTimelineDoc,
   publishTimelinePlayhead,
@@ -130,6 +134,7 @@ type TimelineProps = {
 const MIN_ZOOM = 8;
 const MAX_ZOOM = 240;
 const MIN_CLIP = 0.1;
+const PULSE_LANE_HEIGHT = 40;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -555,6 +560,28 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     loopRangeRef.current = range;
     setLoopRangeState(range);
   }
+
+  useEffect(() => {
+    publishTimelineSnapshot(doc, selected);
+  }, [doc, selected]);
+
+  useEffect(() => {
+    const onPulseApply = (event: Event) => {
+      const detail = (event as CustomEvent<PulseApplyDetail>).detail;
+      if (!detail) {
+        return;
+      }
+      const current = docRef.current;
+      const next = applyPulseAction(current, detail);
+      if (next && next !== current) {
+        commit(next);
+      }
+    };
+    window.addEventListener("lyree:pulse-apply", onPulseApply);
+    return () => window.removeEventListener("lyree:pulse-apply", onPulseApply);
+    // applyPulseAction is pure; commit reads docRef/history refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -1148,6 +1175,32 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     closeContextMenu();
   }
 
+  function menuToggleClipOnlyLock() {
+    const clip = contextClip();
+    if (clip) {
+      const current = docRef.current;
+      const nextClips = current.clips.map((candidate) =>
+        candidate.id === clip.id
+          ? { ...candidate, locked: !candidate.locked }
+          : candidate,
+      );
+      const next: TimelineDoc = {
+        ...current,
+        clips: nextClips,
+        ...(current.generate
+          ? {
+              generate: {
+                ...current.generate,
+                locks: nextClips.filter((candidate) => candidate.locked).map((candidate) => candidate.id),
+              },
+            }
+          : {}),
+      };
+      commit(next);
+    }
+    closeContextMenu();
+  }
+
   function menuJumpMarker() {
     if (contextMenu?.kind !== "marker") {
       return;
@@ -1205,10 +1258,11 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     });
   }
 
-  function lockedTrackIds(current: TimelineDoc): Set<string> {
-    return new Set(
-      current.tracks.filter((track) => track.locked).map((track) => track.id),
-    );
+  function clipIsLocked(current: TimelineDoc, clip: Clip): boolean {
+    if (clip.locked) {
+      return true;
+    }
+    return current.tracks.some((track) => track.id === clip.trackId && track.locked);
   }
 
   function deleteSelected() {
@@ -1217,9 +1271,8 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       return;
     }
     const current = docRef.current;
-    const locked = lockedTrackIds(current);
     const remaining = current.clips.filter(
-      (clip) => !ids.has(clip.id) || locked.has(clip.trackId),
+      (clip) => !ids.has(clip.id) || clipIsLocked(current, clip),
     );
     if (remaining.length === current.clips.length) {
       return;
@@ -1286,6 +1339,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
         trackId: track.id,
         start: round(targetTime + (clip.start - minStart)),
         lyricLineId: undefined,
+        locked: false,
       });
     }
 
@@ -1301,9 +1355,8 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
   function duplicateSelected() {
     const ids = selectedRef.current;
     const current = docRef.current;
-    const locked = lockedTrackIds(current);
     const source = current.clips.filter(
-      (clip) => ids.has(clip.id) && !locked.has(clip.trackId),
+      (clip) => ids.has(clip.id) && !clipIsLocked(current, clip),
     );
     if (source.length === 0) {
       return;
@@ -1313,6 +1366,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       id: newId(clip.kind),
       start: round(clip.start + clip.duration + 0.05),
       lyricLineId: undefined,
+      locked: false,
     }));
     commit({ ...docRef.current, clips: [...docRef.current.clips, ...copies] });
     const selection = new Set(copies.map((clip) => clip.id));
@@ -1360,6 +1414,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     const targets = current.clips.filter(
       (clip) =>
         clip.trackId === trackId &&
+        !clipIsLocked(current, clip) &&
         time > clip.start + 0.04 &&
         time < clip.start + clip.duration - 0.04,
     );
@@ -1416,8 +1471,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
   function splitAtPlayhead() {
     const time = playheadRef.current;
     const current = docRef.current;
-    const locked = lockedTrackIds(current);
-    const editable = current.clips.filter((clip) => !locked.has(clip.trackId));
+    const editable = current.clips.filter((clip) => !clipIsLocked(current, clip));
     const inside = (clip: Clip) => time > clip.start + 0.04 && time < clip.start + clip.duration - 0.04;
     let targets = editable.filter((clip) => selectedRef.current.has(clip.id) && inside(clip));
     if (targets.length === 0) {
@@ -2469,7 +2523,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       return;
     }
     const track = docRef.current.tracks.find((candidate) => candidate.id === clip.trackId);
-    if (!track || track.locked) {
+    if (!track || track.locked || clip.locked) {
       return;
     }
 
@@ -2512,7 +2566,9 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       setSelected(selection);
     }
 
-    const originals = docRef.current.clips.filter((candidate) => selection.has(candidate.id));
+    const originals = docRef.current.clips.filter(
+      (candidate) => selection.has(candidate.id) && !clipIsLocked(docRef.current, candidate),
+    );
     const state: ClipDrag = {
       mode,
       clipId: clip.id,
@@ -2810,6 +2866,52 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     };
   }, [analysisClip, doc.analysis, width, zoom]);
 
+  const pulseOverlay = useMemo(() => {
+    const pulse = doc.pulse;
+    if (!pulse || pulse.points.length === 0) {
+      return null;
+    }
+    const origin =
+      pulse.timeBase === "media" && analysisClip
+        ? analysisClip.start - analysisClip.offset
+        : 0;
+    const top = 9;
+    const bottom = 6;
+    const usable = PULSE_LANE_HEIGHT - top - bottom;
+    const points = pulse.points
+      .filter((point) => Number.isFinite(point.time) && Number.isFinite(point.value))
+      .map((point) => ({
+        x: (origin + point.time) * zoom,
+        y: top + (1 - clamp(point.value, 0, 1)) * usable,
+      }))
+      .sort((left, right) => left.x - right.x);
+    if (points.length === 0) {
+      return null;
+    }
+    const line = points
+      .map(
+        (point, index) =>
+          `${index === 0 ? "M" : "L"}${point.x.toFixed(1)} ${point.y.toFixed(1)}`,
+      )
+      .join(" ");
+    const first = points[0];
+    const last = points[points.length - 1];
+    const area =
+      points.length > 1
+        ? `${line} L${last.x.toFixed(1)} ${PULSE_LANE_HEIGHT} L${first.x.toFixed(1)} ${PULSE_LANE_HEIGHT} Z`
+        : "";
+    const preset = getPulsePreset(pulse.preset);
+    return {
+      line,
+      area,
+      width: Math.max(width, 640),
+      points,
+      label: preset.label,
+      intensity: pulse.intensity,
+      preset: pulse.preset,
+    };
+  }, [analysisClip, doc.pulse, width, zoom]);
+
   const analysisConfidence = doc.analysis?.confidence ?? 0;
   const confidenceTone =
     analysisConfidence >= 0.65 ? "good" : analysisConfidence >= 0.5 ? "warn" : "low";
@@ -2823,7 +2925,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
   const menuTrack = menuClip
     ? doc.tracks.find((track) => track.id === menuClip.trackId)
     : undefined;
-  const menuLocked = !!menuTrack?.locked;
+  const menuLocked = !!menuTrack?.locked || !!menuClip?.locked;
   const menuLaneTrack =
     contextMenu?.kind === "lane"
       ? doc.tracks.find((track) => track.id === contextMenu.trackId)
@@ -3246,6 +3348,21 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
               </div>
             )}
           </div>
+          {pulseOverlay && (
+            <div
+              className="tl-pulse-label"
+              style={{ height: PULSE_LANE_HEIGHT }}
+              title={`Pulse automation lane · ${pulseOverlay.label}`}
+            >
+              <span className="tl-track-color tl-track-pulse" />
+              <div className="tl-track-copy">
+                <span className="tl-track-name">Pulse</span>
+                <span className="mono tl-track-count">
+                  {pulseOverlay.label} · {Math.round(pulseOverlay.intensity * 100)}%
+                </span>
+              </div>
+            </div>
+          )}
           {doc.tracks.map((track) => {
             const trackClips = doc.clips.filter((clip) => clip.trackId === track.id);
             return (
@@ -3301,7 +3418,13 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
         <div className="tl-scroll" ref={scrollRef}>
           <div
             className="tl-content"
-            style={{ width: Math.max(width, 640), height: RULER_HEIGHT + doc.tracks.length * LANE_HEIGHT }}
+            style={{
+              width: Math.max(width, 640),
+              height:
+                RULER_HEIGHT +
+                (pulseOverlay ? PULSE_LANE_HEIGHT : 0) +
+                doc.tracks.length * LANE_HEIGHT,
+            }}
           >
             <div className="tl-ruler" onPointerDown={beginScrub}>
               {rulerMarks.map((mark) => (
@@ -3326,6 +3449,40 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                 </button>
               ))}
             </div>
+
+            {pulseOverlay && (
+              <div className="tl-pulse-row" style={{ height: PULSE_LANE_HEIGHT }}>
+                <svg
+                  className="tl-pulse-curve"
+                  width={pulseOverlay.width}
+                  height={PULSE_LANE_HEIGHT}
+                  aria-hidden="true"
+                >
+                  {pulseOverlay.area && (
+                    <path className="tl-pulse-area" d={pulseOverlay.area} />
+                  )}
+                  <path className="tl-pulse-line" d={pulseOverlay.line} />
+                  {pulseOverlay.points.map((point, index) =>
+                    index % Math.max(1, Math.floor(pulseOverlay.points.length / 48)) === 0 ? (
+                      <circle
+                        key={`pulse-dot-${index}`}
+                        className="tl-pulse-dot"
+                        cx={point.x}
+                        cy={point.y}
+                        r={1.4}
+                      />
+                    ) : null,
+                  )}
+                </svg>
+                <span className="mono tl-pulse-row-label">
+                  {pulseOverlay.label} pulse · {Math.round(pulseOverlay.intensity * 100)}%
+                </span>
+                <div
+                  className="tl-pulse-playhead"
+                  style={{ left: playhead * zoom }}
+                />
+              </div>
+            )}
 
             <div
               className="tl-lanes"
@@ -3354,7 +3511,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                           clip={clip}
                           zoom={zoom}
                           selected={selected.has(clip.id)}
-                          locked={track.locked}
+                          locked={track.locked || !!clip.locked}
                           onPointerDown={stableClipPointer}
                           onContextMenu={stableClipContextMenu}
                         />
@@ -3457,7 +3614,10 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                 className="tl-blade-line"
                 style={{
                   left: bladeHover.time * zoom,
-                  top: RULER_HEIGHT + bladeHover.index * LANE_HEIGHT,
+                  top:
+                    RULER_HEIGHT +
+                    (pulseOverlay ? PULSE_LANE_HEIGHT : 0) +
+                    bladeHover.index * LANE_HEIGHT,
                   height: LANE_HEIGHT,
                 }}
               >
@@ -3536,6 +3696,9 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                   Delete
                 </button>
                 <div className="tl-menu-sep" />
+                <button className="tl-menu-item" type="button" onClick={menuToggleClipOnlyLock}>
+                  {menuClip?.locked ? "Unlock clip" : "Lock clip"}
+                </button>
                 <button className="tl-menu-item" type="button" onClick={menuToggleClipLock}>
                   {menuTrack?.locked ? "Unlock track" : "Lock track"}
                 </button>
