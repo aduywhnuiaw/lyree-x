@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "language": "ru",
+  "lines": [
+    {
+      "id": "qa-line-1",
+      "text": "Я так хочу",
+      "start": 1.25,
+      "end": 2.5,
+      "words": [
+        { "id": "qa-w-1-1", "text": "Я", "start": 1.25, "end": 1.5 },
+        { "id": "qa-w-1-2", "text": "так", "start": 1.5, "end": 1.86 },
+        { "id": "qa-w-1-3", "text": "хочу", "start": 1.86, "end": 2.5 }
+      ]
+    },
+    {
+      "id": "qa-line-2",
+      "text": "Бегать по краю",
+      "start": 4.125,
+      "end": 6.375,
+      "words": [
+        { "id": "qa-w-2-1", "text": "Бегать", "start": 4.125, "end": 4.875 },
+        { "id": "qa-w-2-2", "text": "по", "start": 4.875, "end": 5.25 },
+        { "id": "qa-w-2-3", "text": "краю", "start": 5.25, "end": 6.375 }
+      ]
+    },
+    {
+      "id": "qa-line-3",
+      "text": "И снова тишина",
+      "start": 8.001,
+      "end": 9.999,
+      "words": [
+        { "id": "qa-w-3-1", "text": "И", "start": 8.001, "end": 8.2 },
+        { "id": "qa-w-3-2", "text": "снова", "start": 8.2, "end": 8.75 },
+        { "id": "qa-w-3-3", "text": "тишина", "start": 8.75, "end": 9.999 }
+      ]
+    }
+  ]
+}
