@@ -3,6 +3,7 @@ import {
   Clock3,
   Link2,
   Magnet,
+  Mic,
   Plus,
   Repeat,
   Square,
@@ -63,6 +64,8 @@ import {
   type LyricsDoc,
 } from "./model";
 import { parseLyricTime } from "./parse";
+import { WhisperDialog } from "../whisper/WhisperDialog";
+import type { WhisperAppliedInfo } from "../whisper/types";
 
 type Props = {
   open: boolean;
@@ -151,6 +154,8 @@ export function LyricsPanel({ open, onOpenChange }: Props) {
   const lyrics = snapshot.lyrics;
   const [tab, setTab] = useState<Tab>("lines");
   const [importOpen, setImportOpen] = useState(false);
+  const [whisperOpen, setWhisperOpen] = useState(false);
+  const [whisperNote, setWhisperNote] = useState<string | null>(null);
   const [selectedWordId, setSelectedWordId] = useState<string | null>(null);
   const selectedWordIdRef = useRef<string | null>(null);
   selectedWordIdRef.current = selectedWordId;
@@ -171,6 +176,14 @@ export function LyricsPanel({ open, onOpenChange }: Props) {
   const tapPrevRef = useRef<TapPrev | null>(null);
 
   const [exportStatus, setExportStatus] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!whisperNote) {
+      return;
+    }
+    const timer = window.setTimeout(() => setWhisperNote(null), 7000);
+    return () => window.clearTimeout(timer);
+  }, [whisperNote]);
 
   const issues = useMemo(() => validateLyrics(lyrics), [lyrics]);
   const activeLine: LyricLine | null = useMemo(
@@ -530,6 +543,28 @@ export function LyricsPanel({ open, onOpenChange }: Props) {
     setExportStatus("Текстовые клипы синхронизированы");
   }
 
+  function handleWhisperApplied(info: WhisperAppliedInfo) {
+    resetTapSequence();
+    setWhisperOpen(false);
+    if (info.firstLineId) {
+      lyricsActions.selectLine(info.firstLineId);
+    }
+    const firstLine = info.firstLineId
+      ? info.doc.lines.find((line) => line.id === info.firstLineId)
+      : undefined;
+    const firstWord = firstLine?.words[0] ?? null;
+    selectedWordIdRef.current = firstWord?.id ?? null;
+    setSelectedWordId(firstWord?.id ?? null);
+    setTab("lines");
+    const prefix =
+      info.mode === "restore"
+        ? "Тайминги Whisper восстановлены"
+        : info.mode === "merge"
+          ? "Whisper · объединение"
+          : "Whisper · замена";
+    setWhisperNote(`${prefix}: ${info.lines} строк, ${info.words} слов`);
+  }
+
   function handleImportApply(doc: LyricsDoc, options: { createClips: boolean }) {
     resetTapSequence();
     lyricsActions.replaceLyrics(doc, { createClips: options.createClips });
@@ -813,6 +848,14 @@ export function LyricsPanel({ open, onOpenChange }: Props) {
         )}
         <div className="lyr-head-actions">
           <button
+            className="ghost lyr-btn whisper-lyr-trigger"
+            type="button"
+            onClick={() => setWhisperOpen(true)}
+            title="Локальное распознавание речи и выравнивание по тексту"
+          >
+            <Mic size={12} /> Extract timings
+          </button>
+          <button
             className="ghost lyr-btn"
             type="button"
             onClick={() => setImportOpen(true)}
@@ -855,6 +898,12 @@ export function LyricsPanel({ open, onOpenChange }: Props) {
         </div>
       </header>
 
+      {whisperNote && (
+        <div className="lyr-whisper-note" role="status">
+          {whisperNote}
+        </div>
+      )}
+
       {tab === "table" ? (
         <div className="lyr-table-body">
           <div className="lyr-table-top">
@@ -885,6 +934,13 @@ export function LyricsPanel({ open, onOpenChange }: Props) {
             </span>
           </div>
           <div className="lyr-empty-actions">
+            <button
+              className="ghost whisper-lyr-trigger"
+              type="button"
+              onClick={() => setWhisperOpen(true)}
+            >
+              <Mic size={13} /> Extract timings
+            </button>
             <button className="ghost" type="button" onClick={() => setImportOpen(true)}>
               <Upload size={13} /> Импорт таймингов
             </button>
@@ -1197,6 +1253,11 @@ export function LyricsPanel({ open, onOpenChange }: Props) {
         onOpenChange={setImportOpen}
         fps={snapshot.fps}
         onApply={handleImportApply}
+      />
+      <WhisperDialog
+        open={whisperOpen}
+        onOpenChange={setWhisperOpen}
+        onApplied={handleWhisperApplied}
       />
     </section>
   );

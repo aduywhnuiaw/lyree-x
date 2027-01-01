@@ -1,14 +1,18 @@
 use std::collections::hash_map::DefaultHasher;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs::File;
 use std::hash::{Hash, Hasher};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::{Arc, Mutex};
 
 use lyree_audio::{AnalysisParams, AudioAnalysis};
 use lyree_core::Project;
 use lyree_media::{MediaKind, MediaProbe};
+use lyree_whisper::{
+    ExtractRequest, ExtractionPhase, FileFingerprint, ProgressFn, TranscribeOptions, WhisperError,
+};
 use serde::{Deserialize, Serialize};
 use tauri::{Emitter, Manager};
 
@@ -813,10 +817,413 @@ fn spike_paths(app: tauri::AppHandle) -> Result<serde_json::Value, String> {
     }))
 }
 
+#[derive(Clone, Default)]
+struct WhisperJobs {
+    jobs: Arc<Mutex<HashMap<String, lyree_whisper::CancelToken>>>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct WhisperExtractRequest {
+    job_id: String,
+    media_path: String,
+    #[serde(default)]
+    lyrics: Option<String>,
+    #[serde(default)]
+    language: Option<String>,
+    #[serde(default)]
+    model_path: Option<String>,
+    #[serde(default)]
+    model_id: Option<String>,
+    #[serde(default)]
+    force: bool,
+    #[serde(default)]
+    translate: bool,
+    #[serde(default)]
+    threads: Option<u32>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(tag = "status", rename_all = "snake_case")]
+enum WhisperOutcome {
+    Completed {
+        result: lyree_whisper::TimingResult,
+        cached: bool,
+        elapsed_ms: u64,
+        backend: String,
+        model_id: String,
+        language: Option<String>,
+        device: String,
+    },
+    Cancelled,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct WhisperProgressEvent {
+    job_id: String,
+    phase: ExtractionPhase,
+    progress: f32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    detail: Option<String>,
+}
+
+fn whisper_error_message(error: &WhisperError) -> String {
+    match error {
+        WhisperError::ModelNotFound(detail) => format!(
+            "Модель Whisper не найдена ({detail}). Положите ggml-*.bin в папку моделей или выберите файл вручную."
+        ),
+        WhisperError::ModelLoad(detail) => {
+            format!("Не удалось загрузить модель Whisper: {detail}")
+        }
+        WhisperError::BackendUnavailable(detail) => {
+            format!("Движок распознавания недоступен: {detail}")
+        }
+        WhisperError::Backend(detail) => format!("Ошибка распознавания Whisper: {detail}"),
+        WhisperError::InvalidAudio(detail) => format!("Некорректное аудио: {detail}"),
+        WhisperError::InvalidOptions(detail) => format!("Некорректные параметры: {detail}"),
+        WhisperError::Cancelled => "Распознавание отменено.".to_string(),
+        WhisperError::Io(detail) => format!("Ошибка файловой системы: {detail}"),
+    }
+}
+
+fn same_path(left: &Path, right: &Path) -> bool {
+    let normalize = |path: &Path| {
+        std::fs::canonicalize(path)
+            .unwrap_or_else(|_| path.to_path_buf())
+            .to_string_lossy()
+            .to_ascii_lowercase()
+    };
+    normalize(left) == normalize(right)
+}
+
+/// Model directories in priority order:
+/// 1. `LYREE_MODELS_DIR` (path list, dev/QA override),
+/// 2. `%LOCALAPPDATA%\<app identifier>\models` via Tauri app local data dir
+///    (`com.lyreex.app\models` on this build),
+/// 3. legacy `%LOCALAPPDATA%\Lyree X\models` / `LyreeX\models`.
+fn whisper_model_dirs(app: &tauri::AppHandle) -> Result<Vec<PathBuf>, String> {
+    let mut dirs: Vec<PathBuf> = Vec::new();
+    if let Some(extra) = std::env::var_os("LYREE_MODELS_DIR") {
+        for path in std::env::split_paths(&extra) {
+            if !path.as_os_str().is_empty() && !dirs.iter().any(|dir| same_path(dir, &path)) {
+                dirs.push(path);
+            }
+        }
+    }
+    let app_models = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|error| format!("Не удалось определить папку моделей: {error}"))?
+        .join("models");
+    if !dirs.iter().any(|dir| same_path(dir, &app_models)) {
+        dirs.push(app_models);
+    }
+    if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+        for legacy in ["Lyree X", "LyreeX"] {
+            let candidate = PathBuf::from(&local).join(legacy).join("models");
+            if !dirs.iter().any(|dir| same_path(dir, &candidate)) {
+                dirs.push(candidate);
+            }
+        }
+    }
+    Ok(dirs)
+}
+
+fn whisper_env_model() -> Option<PathBuf> {
+    std::env::var_os("LYREE_WHISPER_MODEL")
+        .map(PathBuf::from)
+        .filter(|path| !path.as_os_str().is_empty())
+}
+
+fn whisper_cache_path(app: &tauri::AppHandle, key: &str) -> Result<PathBuf, String> {
+    let cache_dir = app
+        .path()
+        .app_cache_dir()
+        .map_err(|error| format!("Не удалось определить кэш приложения: {error}"))?
+        .join("whisper");
+    Ok(lyree_whisper::cache_entry_path(&cache_dir, key))
+}
+
+#[tauri::command]
+fn whisper_status(
+    app: tauri::AppHandle,
+    model_path: Option<String>,
+    model_id: Option<String>,
+) -> Result<lyree_whisper::WhisperStatus, String> {
+    let dirs = whisper_model_dirs(&app)?;
+    let env_model = whisper_env_model();
+    let custom = model_path
+        .as_deref()
+        .map(str::trim)
+        .filter(|path| !path.is_empty())
+        .map(PathBuf::from);
+    let requested_id = model_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|id| !id.is_empty());
+    Ok(lyree_whisper::build_status(
+        &dirs,
+        env_model.as_deref(),
+        custom.as_deref(),
+        requested_id,
+    ))
+}
+
+#[tauri::command]
+fn whisper_cancel(state: tauri::State<'_, WhisperJobs>, job_id: String) -> bool {
+    let Ok(jobs) = state.jobs.lock() else {
+        return false;
+    };
+    if job_id.trim().is_empty() {
+        let mut cancelled = false;
+        for token in jobs.values() {
+            token.cancel();
+            cancelled = true;
+        }
+        return cancelled;
+    }
+    if let Some(token) = jobs.get(&job_id) {
+        token.cancel();
+        true
+    } else {
+        false
+    }
+}
+
+#[tauri::command]
+async fn whisper_extract(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, WhisperJobs>,
+    request: WhisperExtractRequest,
+) -> Result<WhisperOutcome, String> {
+    let job_id = request.job_id.trim().to_string();
+    if job_id.is_empty() {
+        return Err("Не указан идентификатор задачи распознавания.".to_string());
+    }
+    let media_path = PathBuf::from(request.media_path.trim());
+    if !media_path.is_file() {
+        return Err(format!("Аудиофайл не найден: {}", media_path.display()));
+    }
+    let language = lyree_whisper::normalize_language(request.language.as_deref())
+        .map_err(|error| whisper_error_message(&error))?;
+    let info = lyree_whisper::backend_info();
+    if !info.available {
+        return Err("Движок Whisper не собран в этой сборке приложения.".to_string());
+    }
+
+    let dirs = whisper_model_dirs(&app)?;
+    let env_model = whisper_env_model();
+    let custom_model = request
+        .model_path
+        .as_deref()
+        .map(str::trim)
+        .filter(|path| !path.is_empty())
+        .map(PathBuf::from);
+    let requested_id = request
+        .model_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|id| !id.is_empty());
+
+    let resolved_model = if info.engine == lyree_whisper::ENGINE_MOCK {
+        None
+    } else {
+        let models =
+            lyree_whisper::discover_models(&dirs, env_model.as_deref(), custom_model.as_deref());
+        Some(
+            lyree_whisper::resolve_model(
+                &models,
+                custom_model.as_deref(),
+                requested_id,
+                env_model.as_deref(),
+            )
+            .map_err(|error| whisper_error_message(&error))?,
+        )
+    };
+
+    let started = std::time::Instant::now();
+    let media_fingerprint =
+        FileFingerprint::from_path(&media_path).map_err(|error| whisper_error_message(&error))?;
+    let model_fingerprint = resolved_model
+        .as_ref()
+        .map(|model| model.fingerprint.clone())
+        .unwrap_or(FileFingerprint {
+            path: "mock".to_string(),
+            size: 0,
+            modified_ms: 0,
+        });
+    let cache_key = lyree_whisper::cache_key(
+        &media_fingerprint,
+        &model_fingerprint,
+        language.as_deref(),
+        lyree_whisper::CACHE_FORMAT_VERSION,
+    );
+    let cache_path = whisper_cache_path(&app, &cache_key)?;
+    let model_id = resolved_model
+        .as_ref()
+        .map(|model| model.id.clone())
+        .unwrap_or_else(|| "mock".to_string());
+
+    if !request.force && info.engine != lyree_whisper::ENGINE_MOCK {
+        if let Some(raw) = lyree_whisper::read_cached_transcript(&cache_path) {
+            let result = lyree_whisper::build_result(&raw, request.lyrics.as_deref(), raw.duration);
+            return Ok(WhisperOutcome::Completed {
+                result,
+                cached: true,
+                elapsed_ms: started.elapsed().as_millis() as u64,
+                backend: info.label.to_string(),
+                model_id,
+                language: raw.language.clone(),
+                device: info.device.to_string(),
+            });
+        }
+    }
+
+    let jobs = state.inner().clone();
+    let cancel = lyree_whisper::CancelToken::new();
+    {
+        let mut map = jobs
+            .jobs
+            .lock()
+            .map_err(|_| "Состояние задач Whisper недоступно.".to_string())?;
+        if map.contains_key(&job_id) {
+            return Err(
+                "Задача распознавания с таким идентификатором уже выполняется.".to_string(),
+            );
+        }
+        map.insert(job_id.clone(), cancel.clone());
+    }
+
+    let translate = request.translate;
+    let threads = request.threads;
+    let lyrics = request.lyrics.clone();
+    let engine_label = info.label.to_string();
+    let device = info.device.to_string();
+    let use_mock = info.engine == lyree_whisper::ENGINE_MOCK;
+    let cache_path_for_task = cache_path.clone();
+    let job_id_for_task = job_id.clone();
+    let app_for_task = app.clone();
+    let cancel_for_task = cancel.clone();
+    let media_for_task = media_path.clone();
+    let language_for_task = language.clone();
+
+    let task = tauri::async_runtime::spawn_blocking(move || -> Result<WhisperOutcome, String> {
+        let emit = |phase: ExtractionPhase, progress: f32, detail: Option<String>| {
+            let _ = app_for_task.emit(
+                "whisper-progress",
+                WhisperProgressEvent {
+                    job_id: job_id_for_task.clone(),
+                    phase,
+                    progress: progress.clamp(0.0, 1.0),
+                    detail,
+                },
+            );
+        };
+
+        if cancel_for_task.is_cancelled() {
+            return Ok(WhisperOutcome::Cancelled);
+        }
+        emit(ExtractionPhase::Decode, 0.02, None);
+        let samples =
+            lyree_media::decode_mono_f32(&media_for_task, lyree_whisper::WHISPER_SAMPLE_RATE)
+                .map_err(|error| format!("Не удалось декодировать аудио: {error}"))?;
+        if samples.is_empty() {
+            return Err("В выбранном файле нет аудиодорожки.".to_string());
+        }
+        let duration = samples.len() as f64 / f64::from(lyree_whisper::WHISPER_SAMPLE_RATE);
+        if cancel_for_task.is_cancelled() {
+            return Ok(WhisperOutcome::Cancelled);
+        }
+
+        emit(
+            ExtractionPhase::Model,
+            if use_mock { 0.06 } else { 0.05 },
+            if use_mock {
+                None
+            } else {
+                Some("Загрузка модели…".to_string())
+            },
+        );
+        let mut engine =
+            lyree_whisper::create_engine(resolved_model.as_ref().map(|model| model.path.as_path()))
+                .map_err(|error| whisper_error_message(&error))?;
+        if cancel_for_task.is_cancelled() {
+            return Ok(WhisperOutcome::Cancelled);
+        }
+
+        let progress: ProgressFn = {
+            let app = app_for_task.clone();
+            let job_id = job_id_for_task.clone();
+            Arc::new(move |event| {
+                let mapped = 0.10 + 0.90 * event.progress.clamp(0.0, 1.0);
+                let _ = app.emit(
+                    "whisper-progress",
+                    WhisperProgressEvent {
+                        job_id: job_id.clone(),
+                        phase: event.phase,
+                        progress: mapped.clamp(0.0, 1.0),
+                        detail: event.detail,
+                    },
+                );
+            })
+        };
+        let options = TranscribeOptions {
+            language: language_for_task,
+            translate,
+            threads,
+            initial_prompt: None,
+        };
+        let extract_request = ExtractRequest {
+            samples: &samples,
+            options,
+            lyrics: lyrics.as_deref(),
+            duration,
+        };
+        let output = match lyree_whisper::extract(
+            &mut *engine,
+            &extract_request,
+            &cancel_for_task,
+            &progress,
+        ) {
+            Ok(output) => output,
+            Err(error) if error.is_cancelled() => return Ok(WhisperOutcome::Cancelled),
+            Err(error) => return Err(whisper_error_message(&error)),
+        };
+        if cancel_for_task.is_cancelled() {
+            return Ok(WhisperOutcome::Cancelled);
+        }
+        if !use_mock {
+            // A cache write failure must never fail the extraction itself.
+            let _ = lyree_whisper::write_cached_transcript(&cache_path_for_task, &output.raw);
+        }
+        Ok(WhisperOutcome::Completed {
+            result: output.result,
+            cached: false,
+            elapsed_ms: started.elapsed().as_millis() as u64,
+            backend: engine_label,
+            model_id,
+            language: output.raw.language,
+            device,
+        })
+    })
+    .await;
+
+    if let Ok(mut map) = jobs.jobs.lock() {
+        map.remove(&job_id);
+    }
+
+    match task {
+        Ok(result) => result,
+        Err(error) => Err(format!("Задача распознавания прервана: {error}")),
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .manage(WhisperJobs::default())
         .invoke_handler(tauri::generate_handler![
             app_info,
             demo_project,
@@ -827,6 +1234,9 @@ pub fn run() {
             relink_media,
             detect_scenes,
             analyze_audio,
+            whisper_status,
+            whisper_extract,
+            whisper_cancel,
             save_project_state,
             load_project_state,
             save_project_to,

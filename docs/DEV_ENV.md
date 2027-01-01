@@ -15,9 +15,30 @@
 ```powershell
 winget install OpenJS.NodeJS
 winget install Rustlang.Rustup
-# Visual Studio Build Tools: Desktop development with C++
+# Visual Studio Build Tools: Desktop development with C++ (includes CMake and MSVC)
 # WebView2 Runtime: usually preinstalled on Windows 11
 ```
+
+### Whisper native dependency (`whisper-rs` / whisper.cpp)
+
+`crates/lyree-whisper` builds whisper.cpp through `whisper-rs-sys` (default
+`native` feature). On Windows this needs:
+
+- **CMake** — bundled with Visual Studio Build Tools 2022
+  (`Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin`).
+- **LLVM / libclang** for bindgen (`LIBCLANG_PATH` pointing at the folder with
+  `libclang.dll`). The bindings bundled inside `whisper-rs-sys` are
+  Linux-generated and fail MSVC static assertions, so bindgen has to run.
+  A lightweight option is `python -m pip install libclang --target <dir>` and
+  setting `LIBCLANG_PATH=<dir>\clang\native`.
+- Optional `vulkan` feature: Vulkan SDK (`VULKAN_SDK`), and leave
+  `WHISPER_DONT_GENERATE_BINDINGS` unset.
+
+`scripts\cargo-env.cmd` and `scripts\tauri.cmd` auto-detect the Build Tools
+CMake and libclang in `C:\Users\Kirill\bin\libclang\clang\native` or
+`C:\Program Files\LLVM\bin`. See `docs/WHISPER.md` for model locations
+(`%LOCALAPPDATA%\com.lyreex.app\models\ggml-*.bin` or `LYREE_WHISPER_MODEL`),
+mock backend flags and the Whisper JSON contract.
 
 Rustup is configured with:
 
