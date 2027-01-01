@@ -1,0 +1,1216 @@
+{
+  "startedAt": "2027-01-01T23:00:35.779Z",
+  "checks": {
+    "exportDialog": {
+      "role": "dialog",
+      "labelledby": "Экспорт видео",
+      "tabTrapAllInside": true,
+      "uniqueStops": 11,
+      "closedByEscape": true,
+      "focusAfterClose": {
+        "tag": "BUTTON",
+        "className": "primary compact",
+        "label": "Экспорт",
+        "inDialog": false,
+        "inMenu": false
+      },
+      "focusAfterMenuClose": {
+        "tag": "BUTTON",
+        "className": "primary compact",
+        "label": "Экспорт",
+        "inDialog": false,
+        "inMenu": false
+      }
+    },
+    "tabNavigation": {
+      "initial": {
+        "tag": "BODY",
+        "className": "",
+        "label": "Lyree X — редактор лирик-видео\nФАЙЛ\nПРАВКА\nДОБАВ",
+        "inDialog": false,
+        "inMenu": false
+      },
+      "tabSequence": [
+        "BUTTON.app-menu-item ",
+        "BUTTON.project-chip ",
+        "BUTTON.primary compact",
+        "BUTTON.window-control",
+        "BUTTON.window-control",
+        "BUTTON.window-control close",
+        "BUTTON.rail-item active",
+        "BUTTON.rail-item ",
+        "BUTTON.rail-item ",
+        "BUTTON.rail-item ",
+        "BUTTON.rail-item ",
+        "BUTTON.rail-item ",
+        "BUTTON.rail-item ",
+        "INPUT.mono seed-input"
+      ],
+      "shiftTabSequence": [
+        "BUTTON.rail-item ",
+        "BUTTON.rail-item ",
+        "BUTTON.rail-item ",
+        "BUTTON.rail-item "
+      ],
+      "tabMoved": true,
+      "shiftMoved": true,
+      "uniqueTabStops": 14,
+      "fileMenu": {
+        "role": "menu",
+        "itemsRole": [
+          "menuitem",
+          "menuitem",
+          "menuitem",
+          "menuitem",
+          "menuitem",
+          "menuitem",
+          "menuitem"
+        ],
+        "triggerHaspopup": "menu",
+        "focusInMenu": true,
+        "focusedText": "Новый проект",
+        "afterArrow": "Открыть проект…",
+        "afterTab": "BUTTON.file-menu-item",
+        "afterEscapeFocus": "ФАЙЛ",
+        "closedByEscape": true
+      },
+      "importDialog": {
+        "role": "dialog",
+        "labelledby": "Импорт таймингов",
+        "tabTrapAllInside": true,
+        "uniqueStops": 6,
+        "textareaValue": "привет мир",
+        "dialogStillOpenAfterTyping": true,
+        "closedByEscape": true,
+        "focusAfterClose": {
+          "tag": "BUTTON",
+          "className": "ghost lyr-btn",
+          "label": "Импорт",
+          "inDialog": false,
+          "inMenu": false
+        }
+      },
+      "whisperDialog": {
+        "role": "dialog",
+        "labelledby": "Extract timings",
+        "tabTrapAllInside": true,
+        "uniqueStops": 8,
+        "closedByEscape": true,
+        "focusAfterClose": {
+          "tag": "BUTTON",
+          "className": "ghost lyr-btn whisper-lyr-trigger",
+          "label": "Extract timings",
+          "inDialog": false,
+          "inMenu": false
+        }
+      }
+    },
+    "focusRings": {
+      "pointerFocus": {
+        "focused": true,
+        "focusVisible": false
+      },
+      "probes": [
+        {
+          "name": "Файл (topbar)",
+          "selector": ".app-menu-item",
+          "focused": true,
+          "focusVisible": true,
+          "indicator": "outline",
+          "outlineColor": "rgb(195, 201, 209)",
+          "boxShadow": "none",
+          "borderColor": "rgb(214, 218, 224)"
+        },
+        {
+          "name": "Проект (chip)",
+          "selector": ".project-chip",
+          "focused": true,
+          "focusVisible": true,
+          "indicator": "outline",
+          "outlineColor": "rgb(195, 201, 209)",
+          "boxShadow": "none",
+          "borderColor": "rgb(49, 53, 60)"
+        },
+        {
+          "name": "Окно: свернуть",
+          "selector": ".window-control",
+          "focused": true,
+          "focusVisible": true,
+          "indicator": "outline",
+          "outlineColor": "rgb(195, 201, 209)",
+          "boxShadow": "none",
+          "borderColor": "rgb(166, 171, 179)"
+        },
+        {
+          "name": "Rail: Генерация",
+          "selector": ".rail-item",
+          "focused": true,
+          "focusVisible": true,
+          "indicator": "outline",
+          "outlineColor": "rgb(195, 201, 209)",
+          "boxShadow": "rgba(163, 184, 108, 0.14) 0px 0px 0px 1px inset",
+          "borderColor": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "name": "Snap select",
+          "selector": ".tl-snap select",
+          "focused": true,
+          "focusVisible": true,
+          "indicator": "outline",
+          "outlineColor": "rgb(163, 184, 108)",
+          "boxShadow": "none",
+          "borderColor": "rgb(236, 238, 240)"
+        },
+        {
+          "name": "BPM input",
+          "selector": ".bpm-input",
+          "focused": true,
+          "focusVisible": true,
+          "indicator": "outline",
+          "outlineColor": "rgb(163, 184, 108)",
+          "boxShadow": "none",
+          "borderColor": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "name": "Timeline tool-pill",
+          "selector": ".tool-pill.tl-toggle",
+          "focused": true,
+          "focusVisible": true,
+          "indicator": "outline",
+          "outlineColor": "rgb(195, 201, 209)",
+          "boxShadow": "rgba(255, 255, 255, 0.024) 0px 1px 0px 0px inset",
+          "borderColor": "rgba(163, 184, 108, 0.45)"
+        },
+        {
+          "name": "Timeline icon-button",
+          "selector": ".tl-zoom-group .icon-button",
+          "focused": true,
+          "focusVisible": true,
+          "indicator": "outline",
+          "outlineColor": "rgb(195, 201, 209)",
+          "boxShadow": "none",
+          "borderColor": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "name": "Timeline play",
+          "selector": ".tl-play",
+          "focused": true,
+          "focusVisible": true,
+          "indicator": "outline",
+          "outlineColor": "rgb(195, 201, 209)",
+          "boxShadow": "none",
+          "borderColor": "rgb(163, 184, 108)"
+        },
+        {
+          "name": "Inspector textarea",
+          "selector": ".inspector textarea",
+          "focused": true,
+          "focusVisible": true,
+          "indicator": "box-shadow",
+          "outlineColor": "rgb(236, 238, 240)",
+          "boxShadow": "rgb(163, 184, 108) 0px 0px 0px 1px",
+          "borderColor": "rgb(163, 184, 108)"
+        },
+        {
+          "name": "Inspector select",
+          "selector": ".inspector select",
+          "focused": true,
+          "focusVisible": true,
+          "indicator": "box-shadow",
+          "outlineColor": "rgb(236, 238, 240)",
+          "boxShadow": "rgb(163, 184, 108) 0px 0px 0px 1px",
+          "borderColor": "rgb(163, 184, 108)"
+        },
+        {
+          "name": "Latest lyrics/import button",
+          "selector": ".lyr-btn",
+          "focused": true,
+          "focusVisible": true,
+          "indicator": "outline",
+          "outlineColor": "rgb(195, 201, 209)",
+          "boxShadow": "rgba(255, 255, 255, 0.024) 0px 1px 0px 0px inset",
+          "borderColor": "rgba(163, 184, 108, 0.32)"
+        },
+        {
+          "name": "Search icon button",
+          "selector": ".seed-actions .icon-button",
+          "focused": true,
+          "focusVisible": true,
+          "indicator": "outline",
+          "outlineColor": "rgb(195, 201, 209)",
+          "boxShadow": "none",
+          "borderColor": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "bpmPillFocus": {
+        "borderColor": "rgb(163, 184, 108)",
+        "boxShadow": "rgba(255, 255, 255, 0.024) 0px 1px 0px 0px inset, rgb(163, 184, 108) 0px 0px 0px 1px"
+      },
+      "allHaveIndicator": true
+    },
+    "escapeCancel": {
+      "bpm": {
+        "afterBpmEscape": {
+          "inputValue": "127.96",
+          "stateBpm": 127.96
+        },
+        "afterBpmEnter": {
+          "inputValue": "140",
+          "stateBpm": 140
+        }
+      },
+      "offset": {
+        "afterOffsetEscape": {
+          "inputValue": "0.140",
+          "stateOffset": 0.14,
+          "menuStillOpen": true,
+          "focusAfterEscape": {
+            "tag": "BODY",
+            "className": "",
+            "label": "Lyree X — редактор лирик-видео\nФАЙЛ\nПРАВКА\nДОБАВ",
+            "inDialog": false,
+            "inMenu": false
+          }
+        },
+        "afterTempoClose": {
+          "menuOpen": false,
+          "focus": {
+            "tag": "BUTTON",
+            "className": "tool-pill tempo-pill ",
+            "label": "Темп",
+            "inDialog": false,
+            "inMenu": false
+          }
+        },
+        "tempoInitialFocus": {
+          "tag": "BUTTON",
+          "className": "tl-tempo-tap",
+          "label": "TAP",
+          "inDialog": true,
+          "inMenu": false
+        }
+      },
+      "seed": {
+        "inputValue": "4821"
+      },
+      "inspectorTextarea": {
+        "before": "Я ТАК ХОЧУ",
+        "inputValue": "Я ТАК ХОЧУ"
+      },
+      "clipInspectorNumber": {
+        "before": "0",
+        "afterEscape": "0"
+      }
+    },
+    "spaceAndTyping": {
+      "spaceOnLyricsButton": {
+        "playLabelBefore": "Играть",
+        "playLabelAfter": "Пауза",
+        "linesBefore": 1,
+        "linesAfter": 1,
+        "buttonActivated": false,
+        "activeElement": "BUTTON.primary"
+      },
+      "typingInQuickWord": {
+        "value": "с л о",
+        "clipsBefore": 4,
+        "clipsAfter": 4,
+        "markersBefore": 2,
+        "markersAfter": 2,
+        "focusStayedInInput": true
+      }
+    },
+    "railAndTabs": {
+      "navResults": [
+        {
+          "id": "generate",
+          "expectedHeading": "Генерация",
+          "activeNav": "generate",
+          "ariaCurrent": "page",
+          "visibleViewCount": 1,
+          "heading": "Генерация",
+          "eyebrow": "Pulse-движок",
+          "hasPlaceholder": false,
+          "hasControls": 22,
+          "lyricsPanelOpen": true,
+          "headingMatches": true,
+          "activeMatches": true
+        },
+        {
+          "id": "media",
+          "expectedHeading": "Медиа",
+          "activeNav": "media",
+          "ariaCurrent": "page",
+          "visibleViewCount": 1,
+          "heading": "Медиа",
+          "eyebrow": "Библиотека",
+          "hasPlaceholder": false,
+          "hasControls": 5,
+          "lyricsPanelOpen": true,
+          "headingMatches": true,
+          "activeMatches": true
+        },
+        {
+          "id": "lyrics",
+          "expectedHeading": "Тайминги",
+          "activeNav": "lyrics",
+          "ariaCurrent": "page",
+          "visibleViewCount": 1,
+          "heading": "Тайминги",
+          "eyebrow": "Lyrics",
+          "hasPlaceholder": false,
+          "hasControls": 1,
+          "lyricsPanelOpen": true,
+          "headingMatches": true,
+          "activeMatches": true
+        },
+        {
+          "id": "text",
+          "expectedHeading": "Текст",
+          "activeNav": "text",
+          "ariaCurrent": "page",
+          "visibleViewCount": 1,
+          "heading": "Текст",
+          "eyebrow": "Text",
+          "hasPlaceholder": false,
+          "hasControls": 4,
+          "lyricsPanelOpen": true,
+          "headingMatches": true,
+          "activeMatches": true
+        },
+        {
+          "id": "effects",
+          "expectedHeading": "Эффекты",
+          "activeNav": "effects",
+          "ariaCurrent": "page",
+          "visibleViewCount": 1,
+          "heading": "Эффекты",
+          "eyebrow": "Effects",
+          "hasPlaceholder": true,
+          "hasControls": 0,
+          "lyricsPanelOpen": true,
+          "headingMatches": true,
+          "activeMatches": true
+        },
+        {
+          "id": "presets",
+          "expectedHeading": "Пресеты",
+          "activeNav": "presets",
+          "ariaCurrent": "page",
+          "visibleViewCount": 1,
+          "heading": "Пресеты",
+          "eyebrow": "Presets",
+          "hasPlaceholder": false,
+          "hasControls": 14,
+          "lyricsPanelOpen": true,
+          "headingMatches": true,
+          "activeMatches": true
+        },
+        {
+          "id": "settings",
+          "expectedHeading": "Настройки",
+          "activeNav": "settings",
+          "ariaCurrent": "page",
+          "visibleViewCount": 1,
+          "heading": "Настройки",
+          "eyebrow": "Settings",
+          "hasPlaceholder": true,
+          "hasControls": 0,
+          "lyricsPanelOpen": true,
+          "headingMatches": true,
+          "activeMatches": true
+        }
+      ],
+      "inspectorTabs": [
+        {
+          "clicked": "effects",
+          "activeTab": "effects",
+          "selected": "effects",
+          "textareaPresent": false,
+          "placeholderPresent": true,
+          "panelLabelledby": "inspector-tab-effects"
+        },
+        {
+          "clicked": "settings",
+          "activeTab": "settings",
+          "selected": "settings",
+          "textareaPresent": false,
+          "placeholderPresent": true,
+          "panelLabelledby": "inspector-tab-settings"
+        },
+        {
+          "clicked": "text",
+          "activeTab": "text",
+          "selected": "text",
+          "textareaPresent": true,
+          "placeholderPresent": false,
+          "panelLabelledby": "inspector-tab-text"
+        }
+      ]
+    },
+    "layout": {
+      "1440x900": {
+        "viewport": {
+          "w": 1440,
+          "h": 900
+        },
+        "htmlOverflow": 0,
+        "toolbar": {
+          "clientW": 1418,
+          "scrollW": 1418,
+          "clientH": 39,
+          "h": 40,
+          "overflowsX": false,
+          "childrenInside": true,
+          "children": [
+            {
+              "className": "tool-group",
+              "left": 19,
+              "right": 367,
+              "top": 545.5,
+              "bottom": 575.5,
+              "inside": true
+            },
+            {
+              "className": "tool-group",
+              "left": 371,
+              "right": 466,
+              "top": 547.5,
+              "bottom": 573.5,
+              "inside": true
+            },
+            {
+              "className": "tool-group tl-edit-group",
+              "left": 470,
+              "right": 547.9,
+              "top": 547.5,
+              "bottom": 573.5,
+              "inside": true
+            },
+            {
+              "className": "tool-group tl-zoom-group",
+              "left": 551.9,
+              "right": 639.9,
+              "top": 545.5,
+              "bottom": 575.5,
+              "inside": true
+            },
+            {
+              "className": "tool-group",
+              "left": 643.9,
+              "right": 697.9,
+              "top": 547.5,
+              "bottom": 573.5,
+              "inside": true
+            },
+            {
+              "className": "tool-group tl-transport",
+              "left": 701.9,
+              "right": 907.9,
+              "top": 545.5,
+              "bottom": 575.5,
+              "inside": true
+            },
+            {
+              "className": "tool-group bpm-group",
+              "left": 911.9,
+              "right": 1105.4,
+              "top": 547.5,
+              "bottom": 573.5,
+              "inside": true
+            },
+            {
+              "className": "tool-group tempo-group",
+              "left": 1109.4,
+              "right": 1266,
+              "top": 547.5,
+              "bottom": 573.5,
+              "inside": true
+            },
+            {
+              "className": "timeline-status",
+              "left": 1283,
+              "right": 1421,
+              "top": 553,
+              "bottom": 568,
+              "inside": true
+            }
+          ]
+        },
+        "status": {
+          "visible": true,
+          "height": 15,
+          "width": 138,
+          "text": "00:00 00:30 4/4 30 fps"
+        },
+        "snapSelect": {
+          "value": "1/4",
+          "width": 60,
+          "textVisible": true
+        },
+        "preview": {
+          "stageHeight": 156,
+          "frame": {
+            "x": 612.6,
+            "y": 67,
+            "w": 248.9,
+            "h": 140,
+            "right": 861.4,
+            "bottom": 207
+          },
+          "hudVisible": 2,
+          "safeLabelVisible": false,
+          "hudOverlapSafe": false
+        },
+        "trackButton": {
+          "w": 24,
+          "h": 24
+        },
+        "markerListButton": {
+          "h": 24,
+          "ariaLabel": "Список маркеров: 2"
+        }
+      },
+      "1440x800": {
+        "viewport": {
+          "w": 1440,
+          "h": 800
+        },
+        "htmlOverflow": 0,
+        "toolbar": {
+          "clientW": 1418,
+          "scrollW": 1418,
+          "clientH": 39,
+          "h": 40,
+          "overflowsX": false,
+          "childrenInside": true,
+          "children": [
+            {
+              "className": "tool-group",
+              "left": 19,
+              "right": 367,
+              "top": 505.5,
+              "bottom": 535.5,
+              "inside": true
+            },
+            {
+              "className": "tool-group",
+              "left": 371,
+              "right": 466,
+              "top": 507.5,
+              "bottom": 533.5,
+              "inside": true
+            },
+            {
+              "className": "tool-group tl-edit-group",
+              "left": 470,
+              "right": 547.9,
+              "top": 507.5,
+              "bottom": 533.5,
+              "inside": true
+            },
+            {
+              "className": "tool-group tl-zoom-group",
+              "left": 551.9,
+              "right": 639.9,
+              "top": 505.5,
+              "bottom": 535.5,
+              "inside": true
+            },
+            {
+              "className": "tool-group",
+              "left": 643.9,
+              "right": 697.9,
+              "top": 507.5,
+              "bottom": 533.5,
+              "inside": true
+            },
+            {
+              "className": "tool-group tl-transport",
+              "left": 701.9,
+              "right": 907.9,
+              "top": 505.5,
+              "bottom": 535.5,
+              "inside": true
+            },
+            {
+              "className": "tool-group bpm-group",
+              "left": 911.9,
+              "right": 1105.4,
+              "top": 507.5,
+              "bottom": 533.5,
+              "inside": true
+            },
+            {
+              "className": "tool-group tempo-group",
+              "left": 1109.4,
+              "right": 1266,
+              "top": 507.5,
+              "bottom": 533.5,
+              "inside": true
+            },
+            {
+              "className": "timeline-status",
+              "left": 1283,
+              "right": 1421,
+              "top": 513,
+              "bottom": 528,
+              "inside": true
+            }
+          ]
+        },
+        "status": {
+          "visible": true,
+          "height": 15,
+          "width": 138,
+          "text": "00:00 00:30 4/4 30 fps"
+        },
+        "snapSelect": {
+          "value": "1/4",
+          "width": 60,
+          "textVisible": true
+        },
+        "preview": {
+          "stageHeight": 120,
+          "frame": {
+            "x": 644.6,
+            "y": 67,
+            "w": 184.9,
+            "h": 104,
+            "right": 829.4,
+            "bottom": 171
+          },
+          "hudVisible": 2,
+          "safeLabelVisible": false,
+          "hudOverlapSafe": false
+        },
+        "trackButton": {
+          "w": 24,
+          "h": 24
+        },
+        "markerListButton": {
+          "h": 24,
+          "ariaLabel": "Список маркеров: 2"
+        }
+      },
+      "1280x800": {
+        "viewport": {
+          "w": 1280,
+          "h": 800
+        },
+        "htmlOverflow": 0,
+        "toolbar": {
+          "clientW": 1258,
+          "scrollW": 1258,
+          "clientH": 60,
+          "h": 61,
+          "overflowsX": false,
+          "childrenInside": true,
+          "children": [
+            {
+              "className": "tool-group",
+              "left": 19,
+              "right": 367,
+              "top": 501,
+              "bottom": 531,
+              "inside": true
+            },
+            {
+              "className": "tool-group",
+              "left": 371,
+              "right": 466,
+              "top": 503,
+              "bottom": 529,
+              "inside": true
+            },
+            {
+              "className": "tool-group tl-edit-group",
+              "left": 470,
+              "right": 547.9,
+              "top": 503,
+              "bottom": 529,
+              "inside": true
+            },
+            {
+              "className": "tool-group tl-zoom-group",
+              "left": 551.9,
+              "right": 639.9,
+              "top": 501,
+              "bottom": 531,
+              "inside": true
+            },
+            {
+              "className": "tool-group",
+              "left": 643.9,
+              "right": 697.9,
+              "top": 503,
+              "bottom": 529,
+              "inside": true
+            },
+            {
+              "className": "tool-group tl-transport",
+              "left": 701.9,
+              "right": 907.9,
+              "top": 501,
+              "bottom": 531,
+              "inside": true
+            },
+            {
+              "className": "tool-group bpm-group",
+              "left": 911.9,
+              "right": 1105.4,
+              "top": 503,
+              "bottom": 529,
+              "inside": true
+            },
+            {
+              "className": "tool-group tempo-group",
+              "left": 19,
+              "right": 175.6,
+              "top": 535,
+              "bottom": 561,
+              "inside": true
+            },
+            {
+              "className": "timeline-status",
+              "left": 1123,
+              "right": 1261,
+              "top": 540.5,
+              "bottom": 555.5,
+              "inside": true
+            }
+          ]
+        },
+        "status": {
+          "visible": true,
+          "height": 15,
+          "width": 138,
+          "text": "00:00 00:30 4/4 30 fps"
+        },
+        "snapSelect": {
+          "value": "1/4",
+          "width": 60,
+          "textVisible": true
+        },
+        "preview": {
+          "stageHeight": 120,
+          "frame": {
+            "x": 564.6,
+            "y": 67,
+            "w": 184.9,
+            "h": 104,
+            "right": 749.4,
+            "bottom": 171
+          },
+          "hudVisible": 2,
+          "safeLabelVisible": false,
+          "hudOverlapSafe": false
+        },
+        "trackButton": {
+          "w": 24,
+          "h": 24
+        },
+        "markerListButton": {
+          "h": 24,
+          "ariaLabel": "Список маркеров: 2"
+        }
+      }
+    },
+    "stringsContrastMenus": {
+      "textInfo": {
+        "mediaSummary": "4 актива · 01:00",
+        "sceneBadge": "1 сцена",
+        "generateContext": "сцены 128 BPM · 5 секций · 21 шот 00:00–00:30",
+        "badStrings": []
+      },
+      "contrast": {
+        "previewFooter": {
+          "color": "rgba(238, 240, 242, 0.64)",
+          "alpha": 0.64,
+          "contrast": 7.27,
+          "pass": true
+        },
+        "bannedRow": {
+          "opacity": "1",
+          "thumbOpacity": "0.5",
+          "nameColor": "rgb(166, 171, 179)",
+          "nameContrast": 7.49,
+          "pass": true
+        },
+        "hiddenTrack": {
+          "found": true,
+          "labelOpacity": "1",
+          "nameColor": "rgb(166, 171, 179)",
+          "pass": true
+        }
+      },
+      "targets": {
+        "trackButtons": [
+          {
+            "w": 24,
+            "h": 24
+          },
+          {
+            "w": 24,
+            "h": 24
+          },
+          {
+            "w": 24,
+            "h": 24
+          },
+          {
+            "w": 24,
+            "h": 24
+          },
+          {
+            "w": 24,
+            "h": 24
+          },
+          {
+            "w": 24,
+            "h": 24
+          },
+          {
+            "w": 24,
+            "h": 24
+          },
+          {
+            "w": 24,
+            "h": 24
+          },
+          {
+            "w": 24,
+            "h": 24
+          },
+          {
+            "w": 24,
+            "h": 24
+          },
+          {
+            "w": 24,
+            "h": 24
+          },
+          {
+            "w": 24,
+            "h": 24
+          },
+          {
+            "w": 24,
+            "h": 24
+          },
+          {
+            "w": 24,
+            "h": 24
+          },
+          {
+            "w": 24,
+            "h": 24
+          },
+          {
+            "w": 24,
+            "h": 24
+          }
+        ],
+        "markerListButton": {
+          "w": 50,
+          "h": 24
+        },
+        "mediaFavoriteButton": {
+          "w": 24,
+          "h": 24
+        },
+        "markerButton": {
+          "w": 24,
+          "h": 33
+        }
+      },
+      "menus": {
+        "markerButtonAria": "Список маркеров: 2",
+        "markerMenuRole": "menu",
+        "markerMenuLabel": "Список маркеров",
+        "markerItemRoles": [
+          "menuitem",
+          "menuitem",
+          "menuitem",
+          "menuitem",
+          "menuitem"
+        ]
+      },
+      "contextMenuInfo": {
+        "role": "menu",
+        "label": "Меню клипа",
+        "itemRoles": [
+          "menuitem",
+          "menuitem",
+          "menuitem",
+          "menuitem",
+          "menuitem",
+          "menuitem",
+          "menuitem",
+          "menuitem",
+          "menuitem",
+          "menuitem",
+          "menuitem"
+        ],
+        "itemCount": 11
+      },
+      "mediaMenuInfo": {
+        "role": "menu",
+        "label": "Действия с активом",
+        "itemRoles": [
+          "menuitem",
+          "menuitem",
+          "menuitem",
+          "menuitem"
+        ]
+      }
+    },
+    "emptyState": {
+      "emptyInfo": {
+        "mediaSummary": "ПУЛ 0 активов · 00:00",
+        "mediaEmpty": "Медиа пока нет Импортируйте папку, перетащите файлы или перетащите активы на таймлайн. Правый клик по активу — действия.",
+        "inspectorSettingsTab": "Настройки"
+      },
+      "lyricsPanelBefore": {
+        "cxStats": "0 строк 0 слов",
+        "panelOpen": true
+      },
+      "lyricsPanelAfter": {
+        "cxStats": "1 строка 1 слово",
+        "badPlural": false
+      }
+    },
+    "interactionStates": [
+      {
+        "name": "ghost (16:9)",
+        "selector": ".top-actions .ghost",
+        "default": {
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "linear-gradient(rgba(255, 255, 255, 0.024), rgba(0, 0, 0, 0))",
+          "borderColor": "rgb(49, 53, 60)",
+          "color": "rgb(236, 238, 240)",
+          "opacity": "0.45"
+        },
+        "hoverChanges": [
+          "backgroundColor",
+          "backgroundImage",
+          "borderColor"
+        ],
+        "activeChangesVsHover": [
+          "backgroundColor",
+          "borderColor"
+        ],
+        "disabled": {
+          "opacity": "0.45",
+          "cursor": "not-allowed"
+        }
+      },
+      {
+        "name": "tool-pill (Loop)",
+        "selector": ".tl-toggle:not(.active)",
+        "default": {
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "linear-gradient(rgba(255, 255, 255, 0.024), rgba(0, 0, 0, 0))",
+          "borderColor": "rgb(49, 53, 60)",
+          "color": "rgb(166, 171, 179)",
+          "opacity": "1"
+        },
+        "hoverChanges": [
+          "backgroundColor",
+          "backgroundImage",
+          "borderColor",
+          "color"
+        ],
+        "activeChangesVsHover": [
+          "backgroundColor",
+          "borderColor"
+        ],
+        "disabled": {
+          "opacity": "0.45",
+          "cursor": "not-allowed"
+        }
+      },
+      {
+        "name": "icon-button (zoom out)",
+        "selector": ".tl-zoom-group .icon-button",
+        "default": {
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "borderColor": "rgba(0, 0, 0, 0)",
+          "color": "rgb(166, 171, 179)",
+          "opacity": "1"
+        },
+        "hoverChanges": [
+          "backgroundColor",
+          "borderColor",
+          "color"
+        ],
+        "activeChangesVsHover": [
+          "backgroundColor",
+          "borderColor"
+        ],
+        "disabled": {
+          "opacity": "0.45",
+          "cursor": "not-allowed"
+        }
+      },
+      {
+        "name": "play button (timeline)",
+        "selector": ".tl-play",
+        "default": {
+          "backgroundColor": "rgb(163, 184, 108)",
+          "backgroundImage": "none",
+          "borderColor": "rgb(163, 184, 108)",
+          "color": "rgb(11, 12, 14)",
+          "opacity": "1"
+        },
+        "hoverChanges": [
+          "backgroundColor"
+        ],
+        "activeChangesVsHover": [
+          "backgroundColor",
+          "borderColor"
+        ],
+        "disabled": {
+          "opacity": "0.45",
+          "cursor": "not-allowed"
+        }
+      },
+      {
+        "name": "rail item (Тайминги)",
+        "selector": ".rail-item[data-nav=\"lyrics\"]",
+        "default": {
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "borderColor": "rgba(0, 0, 0, 0)",
+          "color": "rgb(166, 171, 179)",
+          "opacity": "1"
+        },
+        "hoverChanges": [
+          "backgroundColor",
+          "color"
+        ],
+        "activeChangesVsHover": [
+          "backgroundColor"
+        ],
+        "disabled": {
+          "opacity": "0.45",
+          "cursor": "not-allowed"
+        }
+      },
+      {
+        "name": "app menu item (Файл)",
+        "selector": ".app-menu-item",
+        "default": {
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "borderColor": "rgb(214, 218, 224)",
+          "color": "rgb(214, 218, 224)",
+          "opacity": "1"
+        },
+        "hoverChanges": [
+          "backgroundColor",
+          "borderColor",
+          "color"
+        ],
+        "activeChangesVsHover": [
+          "backgroundColor"
+        ],
+        "disabled": {
+          "opacity": "0.45",
+          "cursor": "not-allowed"
+        }
+      },
+      {
+        "name": "file menu item",
+        "selector": ".file-menu-item",
+        "default": {
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "borderColor": "rgb(236, 238, 240)",
+          "color": "rgb(236, 238, 240)",
+          "opacity": "1"
+        },
+        "hoverChanges": [
+          "backgroundColor"
+        ],
+        "activeChangesVsHover": [
+          "backgroundColor"
+        ],
+        "disabled": {
+          "opacity": "0.45",
+          "cursor": "not-allowed"
+        }
+      }
+    ]
+  },
+  "consoleProblems": [
+    {
+      "label": "tab-navigation",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "csp": []
+    },
+    {
+      "label": "focus-rings",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "csp": []
+    },
+    {
+      "label": "escape-cancel",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "csp": []
+    },
+    {
+      "label": "space-and-typing",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "csp": []
+    },
+    {
+      "label": "rail-and-tabs",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "csp": []
+    },
+    {
+      "label": "layout-1440x900",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "csp": []
+    },
+    {
+      "label": "layout-1440x800",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "csp": []
+    },
+    {
+      "label": "layout-1280x800",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "csp": []
+    },
+    {
+      "label": "strings-contrast-menus",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "csp": []
+    },
+    {
+      "label": "empty-state",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "csp": []
+    },
+    {
+      "label": "interaction-states",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "csp": []
+    }
+  ],
+  "sourcemaps": []
+}

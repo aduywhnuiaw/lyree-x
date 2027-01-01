@@ -10,7 +10,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { formatTimecode } from "../../lib/time";
 import { timelineTextLines } from "./adapter";
 import {
@@ -228,6 +228,9 @@ export function TextInspector() {
   const [selectedClipId, setSelectedClipId] = useState("");
   const [selectedLyricId, setSelectedLyricId] = useState("");
   const [textDraft, setTextDraft] = useState("");
+  const textDraftRef = useRef("");
+  const textBaseRef = useRef("");
+  const textCancelRef = useRef(false);
   const [selectedWord, setSelectedWord] = useState("");
   const [savingPreset, setSavingPreset] = useState(false);
   const [presetName, setPresetName] = useState("");
@@ -282,9 +285,9 @@ export function TextInspector() {
       ? `clip:${selectedLine.sourceClipId}:${selectedLine.text}`
       : `demo:${demoText}`;
   useEffect(() => {
-    setTextDraft(
-      selectedLyric ? selectedLyric.text : selectedLine ? selectedLine.text : demoText,
-    );
+    const next = selectedLyric ? selectedLyric.text : selectedLine ? selectedLine.text : demoText;
+    setTextDraft(next);
+    textDraftRef.current = next;
     // Reset the draft when the edited target or its committed text changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftKey]);
@@ -329,20 +332,31 @@ export function TextInspector() {
   }, [style.fontFamily, style.fontWeight]);
 
   function commitTextDraft() {
+    if (textCancelRef.current) {
+      textCancelRef.current = false;
+      const base = textBaseRef.current;
+      setTextDraft(base);
+      textDraftRef.current = base;
+      if (!selectedLyric && !selectedLine) {
+        setDemoText(base);
+      }
+      return;
+    }
+    const value = textDraftRef.current;
     if (selectedLyric) {
-      if (textDraft !== selectedLyric.text) {
-        requestLyricLineUpdate({ lineId: selectedLyric.id, text: textDraft });
+      if (value !== selectedLyric.text) {
+        requestLyricLineUpdate({ lineId: selectedLyric.id, text: value });
       }
       return;
     }
     if (selectedLine?.sourceClipId) {
-      if (textDraft !== selectedLine.text) {
-        requestTextClipUpdate({ clipId: selectedLine.sourceClipId, text: textDraft });
+      if (value !== selectedLine.text) {
+        requestTextClipUpdate({ clipId: selectedLine.sourceClipId, text: value });
       }
       return;
     }
-    if (textDraft !== demoText) {
-      setDemoText(textDraft);
+    if (value !== demoText) {
+      setDemoText(value);
     }
   }
 
@@ -581,7 +595,7 @@ export function TextInspector() {
           <span className="eyebrow">Текст</span>
           <span className="mono muted tx-mini">
             {selectedLyric
-              ? "строки lyrics"
+              ? "строки таймингов"
               : selectedLine
                 ? "клип таймлайна"
                 : "демо без клипов"}
@@ -589,11 +603,11 @@ export function TextInspector() {
         </div>
         {hasLyrics ? (
           <label className="field">
-            <span className="field-label">Строка lyrics</span>
+            <span className="field-label">Строка таймингов</span>
             <select
               value={selectedLyricId}
               onChange={(event) => setSelectedLyricId(event.target.value)}
-              aria-label="Строка lyrics"
+              aria-label="Строка таймингов"
             >
               {lyricLines.map((line) => (
                 <option key={line.id} value={line.id}>
@@ -634,9 +648,19 @@ export function TextInspector() {
             maxLength={600}
             spellCheck={false}
             placeholder="Введите строку…"
+            onFocus={() => {
+              const base = selectedLyric
+                ? selectedLyric.text
+                : selectedLine
+                  ? selectedLine.text
+                  : demoText;
+              textBaseRef.current = base;
+              textCancelRef.current = false;
+            }}
             onChange={(event) => {
               const value = event.target.value;
               setTextDraft(value);
+              textDraftRef.current = value;
               if (!selectedLyric && !selectedLine) {
                 setDemoText(value);
               }
@@ -644,6 +668,18 @@ export function TextInspector() {
             onBlur={commitTextDraft}
             onKeyDown={(event) => {
               if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+                event.preventDefault();
+                event.currentTarget.blur();
+              } else if (event.key === "Escape") {
+                event.preventDefault();
+                event.stopPropagation();
+                textCancelRef.current = true;
+                const base = textBaseRef.current;
+                setTextDraft(base);
+                textDraftRef.current = base;
+                if (!selectedLyric && !selectedLine) {
+                  setDemoText(base);
+                }
                 event.currentTarget.blur();
               }
             }}
@@ -654,7 +690,7 @@ export function TextInspector() {
             ? "Слова строки пересчитаются по её таймингам, связанные клипы синхронизируются. Применяется при потере фокуса или Ctrl+Enter."
             : selectedLine
               ? "Текст применяется к клипу при потере фокуса или Ctrl+Enter."
-              : "Клипов и строк lyrics нет — превью показывает эту строку в демо-режиме."}
+              : "Клипов и строк таймингов нет — превью показывает эту строку в демо-режиме."}
         </p>
       </section>
 

@@ -20,6 +20,14 @@ import type { TextLineTiming, TextStyle } from "./types";
 
 const DEMO_TOTAL_SECONDS = 36;
 
+const SECTION_LABELS: Record<string, string> = {
+  intro: "Интро",
+  verse: "Куплет",
+  chorus: "Припев",
+  break: "Брейк",
+  outro: "Аутро",
+};
+
 function barLabel(doc: ReturnType<typeof getTimelineSnapshot>["doc"], time: number): string {
   const settings = doc?.settings ?? { bpm: 128, beatsPerBar: 4, offset: 0 };
   const bpm = Number.isFinite(settings.bpm) && settings.bpm > 0 ? settings.bpm : 128;
@@ -30,7 +38,10 @@ function barLabel(doc: ReturnType<typeof getTimelineSnapshot>["doc"], time: numb
   const section = doc?.analysis?.sections?.find(
     (item) => time >= item.start && time < item.end,
   );
-  return section?.label ? `Bar ${bar} · ${section.label}` : `Bar ${bar}`;
+  const sectionLabel = section?.label
+    ? (SECTION_LABELS[section.label] ?? section.label)
+    : null;
+  return sectionLabel ? `Такт ${bar} · ${sectionLabel}` : `Такт ${bar}`;
 }
 
 /**
@@ -194,7 +205,7 @@ export function TextPreview() {
           00:00.000 / 00:36.000
         </span>
         <span className="mono muted" ref={metaRef} data-testid="preview-meta">
-          Bar 1 · Демо
+          Такт 1 · Демо
         </span>
       </div>
     </>

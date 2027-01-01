@@ -1,4 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
+import { useDialogReturnFocus } from "../../lib/dialogFocus";
 import { WhisperPanel } from "./WhisperPanel";
 import type { WhisperAppliedInfo } from "./types";
 
@@ -11,11 +12,18 @@ export function WhisperDialog({
   onOpenChange: (open: boolean) => void;
   onApplied?: (info: WhisperAppliedInfo) => void;
 }) {
+  const onCloseAutoFocus = useDialogReturnFocus(
+    open,
+    ".lyr-head-actions .whisper-lyr-trigger",
+  );
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="timing-overlay" />
-        <Dialog.Content className="timing-dialog whisper-dialog">
+        <Dialog.Content
+          className="timing-dialog whisper-dialog"
+          onCloseAutoFocus={onCloseAutoFocus}
+        >
           <header className="timing-head">
             <div>
               <p className="eyebrow">Whisper · офлайн</p>

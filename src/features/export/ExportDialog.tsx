@@ -12,8 +12,10 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { RefObject } from "react";
 import { flushProjectSaves } from "../../lib/projectStore";
 import { isTauri } from "../../lib/tauri";
+import { useDialogReturnFocus } from "../../lib/dialogFocus";
 import { formatTimecode, parseTimecode } from "../../lib/time";
 import {
   buildOverlayPlan,
@@ -53,6 +55,7 @@ type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   projectName: string;
+  returnFocusRef?: RefObject<HTMLElement | null>;
 };
 
 const ENGINE_OPTIONS: { value: ExportEngine; label: string; hint: string }[] = [
@@ -317,7 +320,12 @@ function JobCard({
   );
 }
 
-export function ExportDialog({ open, onOpenChange, projectName }: Props) {
+export function ExportDialog({ open, onOpenChange, projectName, returnFocusRef }: Props) {
+  const onCloseAutoFocus = useDialogReturnFocus(
+    open,
+    ".top-actions .primary",
+    returnFocusRef,
+  );
   const queueRef = useRef<ExportQueue | null>(null);
   if (!queueRef.current) {
     queueRef.current = new ExportQueue(createExportExecutor());
@@ -703,7 +711,10 @@ export function ExportDialog({ open, onOpenChange, projectName }: Props) {
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="timing-overlay" />
-        <Dialog.Content className="timing-dialog export-dialog">
+        <Dialog.Content
+          className="timing-dialog export-dialog"
+          onCloseAutoFocus={onCloseAutoFocus}
+        >
           <header className="timing-head">
             <div>
               <p className="eyebrow">Stage 10 · Export</p>
@@ -723,6 +734,7 @@ export function ExportDialog({ open, onOpenChange, projectName }: Props) {
                 className="icon-button"
                 type="button"
                 onClick={() => setRefreshTick((value) => value + 1)}
+                aria-label="Обновить состояние проекта и окружения"
                 title="Обновить состояние проекта и окружения"
               >
                 <LoaderCircle size={14} />

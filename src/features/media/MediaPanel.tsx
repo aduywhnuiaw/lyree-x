@@ -14,6 +14,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { saveProjectPatch } from "../../lib/projectStore";
 import { formatTimecode } from "../../lib/time";
 import { isTauri } from "../../lib/tauri";
+import { pluralRu, pluralizeRu } from "../../lib/plural";
 
 type MediaKind = "video" | "audio" | "image";
 
@@ -489,15 +490,15 @@ export function MediaPanel() {
     <div className="media-panel">
       <div className="panel-heading">
         <div>
-          <p className="eyebrow">Library</p>
-          <h2>Media</h2>
+          <p className="eyebrow">Библиотека</p>
+          <h2>Медиа</h2>
         </div>
         <span className="mono muted">{items.length}</span>
       </div>
 
       <button className="primary wide" type="button" onClick={() => void importFolder()} disabled={busy}>
         {busy ? <LoaderCircle size={16} className="spin" /> : <FolderOpen size={16} />}
-        {busy ? "Importing…" : "Import folder"}
+        {busy ? "Импорт…" : "Импорт папки"}
       </button>
 
       {busy && (
@@ -532,17 +533,27 @@ export function MediaPanel() {
         </div>
       )}
 
-      {error && <div className="media-error">{error}</div>}
+      {error && (
+        <div className="media-error" role="alert">
+          {error}
+        </div>
+      )}
       {skipped.length > 0 && (
-        <div className="media-warning" title={skipped.map((item) => `${item.name}: ${item.error}`).join("\n")}>
+        <div
+          className="media-warning"
+          role="status"
+          aria-live="polite"
+          title={skipped.map((item) => `${item.name}: ${item.error}`).join("\n")}
+        >
           Пропущено файлов: {skipped.length}
         </div>
       )}
 
       <div className="media-summary">
-        <span className="field-label">Pool</span>
+        <span className="field-label">Пул</span>
         <span className="mono muted">
-          {items.length} assets · {formatTimecode(totalDuration, false)}
+          {pluralizeRu(items.length, "актив", "актива", "активов")} ·{" "}
+          {formatTimecode(totalDuration, false)}
         </span>
       </div>
 
@@ -550,8 +561,11 @@ export function MediaPanel() {
         {items.length === 0 ? (
           <div className="media-empty">
             <Film size={24} />
-            <strong>No media yet</strong>
-            <span>Import a folder, drop files, or drag assets to the timeline. Right-click an asset for actions.</span>
+            <strong>Медиа пока нет</strong>
+            <span>
+              Импортируйте папку, перетащите файлы или перетащите активы на
+              таймлайн. Правый клик по активу — действия.
+            </span>
           </div>
         ) : (
           orderedItems.map((item) => {
@@ -624,10 +638,14 @@ export function MediaPanel() {
                         VFR
                       </span>
                     )}
-                    {isMissing && <span className="media-badge missing">Missing</span>}
+                    {isMissing && <span className="media-badge missing">Нет файла</span>}
                     {item.scenes && item.scenes.length > 0 && (
-                      <span className="media-badge scene" title={`${item.scenes.length} сцен`}>
-                        {item.scenes.length} cuts
+                      <span
+                        className="media-badge scene"
+                        title={pluralizeRu(item.scenes.length, "сцена", "сцены", "сцен")}
+                      >
+                        {item.scenes.length}{" "}
+                        {pluralRu(item.scenes.length, "сцена", "сцены", "сцен")}
                       </span>
                     )}
                   </div>
@@ -659,6 +677,8 @@ export function MediaPanel() {
           />
           <div
             className="tl-context-menu"
+            role="menu"
+            aria-label="Действия с активом"
             style={{
               left: Math.min(mediaMenu.x, Math.max(8, window.innerWidth - 224)),
               top: Math.min(mediaMenu.y, Math.max(8, window.innerHeight - 260)),
@@ -668,6 +688,7 @@ export function MediaPanel() {
             <button
               className="tl-menu-item"
               type="button"
+              role="menuitem"
               disabled={missing.has(mediaMenu.item.path)}
               onClick={() => {
                 addToTimeline(mediaMenu.item);
@@ -680,6 +701,7 @@ export function MediaPanel() {
               <button
                 className="tl-menu-item"
                 type="button"
+                role="menuitem"
                 disabled={missing.has(mediaMenu.item.path) || sceneBusy === mediaMenu.item.id}
                 onClick={() => {
                   void detectItemScenes(mediaMenu.item);
@@ -689,10 +711,11 @@ export function MediaPanel() {
                 {sceneBusy === mediaMenu.item.id ? "Поиск сцен…" : "Найти сцены"}
               </button>
             )}
-            <div className="tl-menu-sep" />
+            <div className="tl-menu-sep" role="separator" />
             <button
               className="tl-menu-item"
               type="button"
+              role="menuitem"
               onClick={() => {
                 toggleFavorite(mediaMenu.item.id);
                 setMediaMenu(null);
@@ -703,6 +726,7 @@ export function MediaPanel() {
             <button
               className="tl-menu-item"
               type="button"
+              role="menuitem"
               onClick={() => {
                 toggleBanned(mediaMenu.item.id);
                 setMediaMenu(null);
@@ -712,10 +736,11 @@ export function MediaPanel() {
             </button>
             {missing.has(mediaMenu.item.path) && (
               <>
-                <div className="tl-menu-sep" />
+                <div className="tl-menu-sep" role="separator" />
                 <button
                   className="tl-menu-item danger"
                   type="button"
+                  role="menuitem"
                   onClick={() => {
                     void relinkItem(mediaMenu.item);
                     setMediaMenu(null);

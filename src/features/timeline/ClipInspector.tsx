@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   BLEND_MODES,
   TRANSITION_TYPES,
@@ -64,11 +64,19 @@ function NumField({
   onCommit: (value: number) => void;
 }) {
   const [draft, setDraft] = useState(fmt(value, digits));
+  const draftRef = useRef(draft);
+  const cancelRef = useRef(false);
+  draftRef.current = draft;
   useEffect(() => {
     setDraft(fmt(value, digits));
   }, [value, digits]);
   const commit = () => {
-    const parsed = Number(draft.replace(",", "."));
+    if (cancelRef.current) {
+      cancelRef.current = false;
+      setDraft(fmt(value, digits));
+      return;
+    }
+    const parsed = Number(draftRef.current.replace(",", "."));
     if (!Number.isFinite(parsed)) {
       setDraft(fmt(value, digits));
       return;
@@ -95,8 +103,12 @@ function NumField({
         onBlur={commit}
         onKeyDown={(event) => {
           if (event.key === "Enter") {
+            event.preventDefault();
             event.currentTarget.blur();
           } else if (event.key === "Escape") {
+            event.preventDefault();
+            event.stopPropagation();
+            cancelRef.current = true;
             setDraft(fmt(value, digits));
             event.currentTarget.blur();
           }
