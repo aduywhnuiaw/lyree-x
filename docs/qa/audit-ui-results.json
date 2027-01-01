@@ -1,0 +1,7383 @@
+{
+  "startedAt": "2027-01-01T20:56:42.728Z",
+  "baseUrl": "http://127.0.0.1:4197/",
+  "screenshots": [
+    "docs/qa/audit-1440x900-media.png",
+    "docs/qa/audit-1440x900-generate.png",
+    "docs/qa/audit-1440x900-toolbar-scrolled.png",
+    "docs/qa/audit-1280x800-media.png",
+    "docs/qa/audit-1920x1080-media.png",
+    "docs/qa/audit-1440x800-media.png",
+    "docs/qa/audit-timings-dialog.png",
+    "docs/qa/audit-timings-dialog-1280.png",
+    "docs/qa/audit-nav-settings-mismatch.png",
+    "docs/qa/audit-context-menu-clip.png",
+    "docs/qa/audit-marker-menu.png",
+    "docs/qa/audit-tempo-menu.png",
+    "docs/qa/audit-file-menu.png",
+    "docs/qa/audit-empty-media.png",
+    "docs/qa/audit-empty-file-menu.png",
+    "docs/qa/audit-empty-markers.png",
+    "docs/qa/audit-stress-200.png"
+  ],
+  "layouts": {
+    "1440x900": {
+      "generateView": {
+        "snapSelect": {
+          "value": "1/4",
+          "w": 78.6,
+          "h": 30
+        },
+        "viewport": {
+          "w": 1440,
+          "h": 900,
+          "dpr": 1
+        },
+        "htmlOverflow": {
+          "scrollW": 1440,
+          "clientW": 1440,
+          "scrollH": 900,
+          "clientH": 900
+        },
+        "shell": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900,
+          "right": 1440,
+          "bottom": 900
+        },
+        "topbar": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 48,
+          "right": 1440,
+          "bottom": 48
+        },
+        "workspace": {
+          "x": 0,
+          "y": 48,
+          "w": 1440,
+          "h": 552,
+          "right": 1440,
+          "bottom": 600
+        },
+        "timeline": {
+          "x": 10,
+          "y": 600,
+          "w": 1420,
+          "h": 290,
+          "right": 1430,
+          "bottom": 890
+        },
+        "timelineBody": {
+          "x": 11,
+          "y": 641,
+          "w": 1418,
+          "h": 248,
+          "right": 1429,
+          "bottom": 889
+        },
+        "timelineToolbar": {
+          "x": 11,
+          "y": 601,
+          "w": 1418,
+          "h": 40,
+          "right": 1429,
+          "bottom": 641,
+          "scrollW": 1418,
+          "clientW": 1418,
+          "scrollH": 39,
+          "clientH": 39,
+          "overflowX": "auto",
+          "overflowY": "hidden",
+          "horizontallyOverflowing": false,
+          "scrollLeft": 0,
+          "children": [
+            {
+              "className": "tool-group",
+              "left": 21,
+              "right": 305,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group",
+              "left": 315,
+              "right": 425.7,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group tl-zoom-group",
+              "left": 435.7,
+              "right": 523.7,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group",
+              "left": 533.7,
+              "right": 672.7,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group tl-transport",
+              "left": 682.7,
+              "right": 888.7,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group bpm-group",
+              "left": 898.7,
+              "right": 1081.8,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group tempo-group",
+              "left": 1091.8,
+              "right": 1256.2,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "timeline-status",
+              "left": 1266.2,
+              "right": 1419,
+              "visibleInToolbar": true
+            }
+          ]
+        },
+        "statusRect": {
+          "x": 1266.2,
+          "y": 605.5,
+          "w": 152.8,
+          "h": 30,
+          "right": 1419,
+          "bottom": 635.5
+        },
+        "tempoPill": {
+          "x": 1170.6,
+          "y": 607.5,
+          "w": 85.6,
+          "h": 26,
+          "right": 1256.2,
+          "bottom": 633.5
+        },
+        "analyzePill": {
+          "x": 1091.8,
+          "y": 607.5,
+          "w": 76.9,
+          "h": 26,
+          "right": 1168.6,
+          "bottom": 633.5
+        },
+        "timelineStatusVisible": true,
+        "timelineStatusHeight": 30,
+        "timelineStatusWrap": "nowrap/30",
+        "timelineStatusText": "00:00\n00:30\n4/4\n30 fps",
+        "scroll": {
+          "x": 167,
+          "y": 641,
+          "w": 1262,
+          "h": 248,
+          "right": 1429,
+          "bottom": 889,
+          "clientH": 248,
+          "scrollH": 248,
+          "clientW": 1262,
+          "scrollW": 2880,
+          "overflowY": "hidden"
+        },
+        "lanes": {
+          "x": 167,
+          "y": 675,
+          "w": 2880,
+          "h": 168,
+          "right": 3047,
+          "bottom": 843,
+          "top": 675
+        },
+        "labels": {
+          "x": 11,
+          "y": 641,
+          "w": 156,
+          "h": 248,
+          "right": 167,
+          "bottom": 889
+        },
+        "emptyBelowLanes": 46,
+        "previewStage": {
+          "x": 375,
+          "y": 59,
+          "w": 724,
+          "h": 482,
+          "right": 1099,
+          "bottom": 541
+        },
+        "previewFrame": {
+          "x": 383,
+          "y": 100.9,
+          "w": 708,
+          "h": 398.3,
+          "right": 1091,
+          "bottom": 499.1
+        },
+        "previewHudOverlap": {
+          "overlaps": false,
+          "safeLabel": {
+            "left": 999.28125,
+            "right": 1027.28125,
+            "top": 120.703125,
+            "bottom": 130.703125
+          },
+          "hudSpans": [
+            {
+              "left": 397,
+              "right": 492.8,
+              "top": 112.9,
+              "bottom": 127.1
+            },
+            {
+              "left": 1029.1,
+              "right": 1077,
+              "top": 112.9,
+              "bottom": 127.1
+            }
+          ],
+          "safeLabelTop": 120.7,
+          "safeLabelLeft": 999.3
+        },
+        "letterbox": {
+          "left": 8,
+          "right": 8,
+          "top": 41.9,
+          "bottom": 41.9,
+          "aspect": 1.8
+        },
+        "previewCard": {
+          "x": 374,
+          "y": 58,
+          "w": 726,
+          "h": 532,
+          "right": 1100,
+          "bottom": 590
+        },
+        "contextPanel": {
+          "x": 84,
+          "y": 58,
+          "w": 280,
+          "h": 532,
+          "right": 364,
+          "bottom": 590,
+          "clientH": 530,
+          "scrollH": 530
+        },
+        "inspector": {
+          "x": 1110,
+          "y": 58,
+          "w": 320,
+          "h": 532,
+          "right": 1430,
+          "bottom": 590,
+          "clientH": 530,
+          "scrollH": 530
+        },
+        "rail": {
+          "x": 10,
+          "y": 58,
+          "w": 64,
+          "h": 532,
+          "right": 74,
+          "bottom": 590
+        },
+        "transport": {
+          "x": 375,
+          "y": 541,
+          "w": 724,
+          "h": 48,
+          "right": 1099,
+          "bottom": 589
+        },
+        "topActionsOverlapChip": false,
+        "topActionsOverlapWindow": false,
+        "appMenuRight": 380.1,
+        "projectChipLeft": 390.1,
+        "clipped": [
+          {
+            "tag": "BUTTON",
+            "className": "ghost wide",
+            "label": "Apply to all lines",
+            "rect": {
+              "left": 1125,
+              "right": 1415,
+              "top": 624,
+              "bottom": 644.8
+            },
+            "clippedBy": "inspector-body"
+          }
+        ],
+        "scrollers": {
+          ".context-panel": {
+            "clientW": 278,
+            "clientH": 530,
+            "scrollW": 278,
+            "scrollH": 530,
+            "overflowX": "auto",
+            "overflowY": "auto",
+            "scrollableY": false,
+            "scrollableX": false
+          },
+          ".media-list": {
+            "clientW": 0,
+            "clientH": 0,
+            "scrollW": 0,
+            "scrollH": 0,
+            "overflowX": "auto",
+            "overflowY": "auto",
+            "scrollableY": false,
+            "scrollableX": false
+          },
+          ".inspector-body": {
+            "clientW": 318,
+            "clientH": 488,
+            "scrollW": 318,
+            "scrollH": 558,
+            "overflowX": "auto",
+            "overflowY": "auto",
+            "scrollableY": true,
+            "scrollableX": false
+          },
+          ".tl-scroll": {
+            "clientW": 1262,
+            "clientH": 248,
+            "scrollW": 2880,
+            "scrollH": 248,
+            "overflowX": "auto",
+            "overflowY": "hidden",
+            "scrollableY": false,
+            "scrollableX": true
+          },
+          ".timeline": {
+            "clientW": 1418,
+            "clientH": 288,
+            "scrollW": 1418,
+            "scrollH": 288,
+            "overflowX": "hidden",
+            "overflowY": "hidden",
+            "scrollableY": false,
+            "scrollableX": false
+          },
+          ".workspace": {
+            "clientW": 1440,
+            "clientH": 552,
+            "scrollW": 1440,
+            "scrollH": 552,
+            "overflowX": "visible",
+            "overflowY": "visible",
+            "scrollableY": false,
+            "scrollableX": false
+          }
+        },
+        "smallText": [
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:00",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:02",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:03",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:05",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:07",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:09",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:11",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:13",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:15",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:17",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:18",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:20",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:22",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:24",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:26",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:28",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:30",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:32",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:33",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:35",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:37",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:39",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:41",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:43",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:45",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:47",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:48",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:50",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:52",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:54",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:56",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:58",
+            "count": 1
+          },
+          {
+            "size": "7.5px",
+            "selector": "mono",
+            "sample": "2",
+            "count": 2
+          },
+          {
+            "size": "7.5px",
+            "selector": "mono",
+            "sample": "1",
+            "count": 1
+          },
+          {
+            "size": "7.5px",
+            "selector": "tl-marker-label",
+            "sample": "M1",
+            "count": 1
+          },
+          {
+            "size": "7.5px",
+            "selector": "tl-marker-label",
+            "sample": "M2",
+            "count": 1
+          },
+          {
+            "size": "8px",
+            "selector": "track-btn",
+            "sample": "M",
+            "count": 3
+          },
+          {
+            "size": "8px",
+            "selector": "track-btn",
+            "sample": "S",
+            "count": 3
+          },
+          {
+            "size": "8px",
+            "selector": "track-btn",
+            "sample": "L",
+            "count": 3
+          },
+          {
+            "size": "8.5px",
+            "selector": "tl-ruler-bar",
+            "sample": "1",
+            "count": 1
+          }
+        ],
+        "smallTextGroups": 89,
+        "smallTextElements": 96,
+        "visibleClips": 5,
+        "markerCount": 2,
+        "sectionBands": 5
+      },
+      "mediaView": {
+        "snapSelect": {
+          "value": "1/4",
+          "w": 78.6,
+          "h": 30
+        },
+        "viewport": {
+          "w": 1440,
+          "h": 900,
+          "dpr": 1
+        },
+        "htmlOverflow": {
+          "scrollW": 1440,
+          "clientW": 1440,
+          "scrollH": 900,
+          "clientH": 900
+        },
+        "shell": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900,
+          "right": 1440,
+          "bottom": 900
+        },
+        "topbar": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 48,
+          "right": 1440,
+          "bottom": 48
+        },
+        "workspace": {
+          "x": 0,
+          "y": 48,
+          "w": 1440,
+          "h": 552,
+          "right": 1440,
+          "bottom": 600
+        },
+        "timeline": {
+          "x": 10,
+          "y": 600,
+          "w": 1420,
+          "h": 290,
+          "right": 1430,
+          "bottom": 890
+        },
+        "timelineBody": {
+          "x": 11,
+          "y": 641,
+          "w": 1418,
+          "h": 248,
+          "right": 1429,
+          "bottom": 889
+        },
+        "timelineToolbar": {
+          "x": 11,
+          "y": 601,
+          "w": 1418,
+          "h": 40,
+          "right": 1429,
+          "bottom": 641,
+          "scrollW": 1418,
+          "clientW": 1418,
+          "scrollH": 39,
+          "clientH": 39,
+          "overflowX": "auto",
+          "overflowY": "hidden",
+          "horizontallyOverflowing": false,
+          "scrollLeft": 0,
+          "children": [
+            {
+              "className": "tool-group",
+              "left": 21,
+              "right": 305,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group",
+              "left": 315,
+              "right": 425.7,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group tl-zoom-group",
+              "left": 435.7,
+              "right": 523.7,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group",
+              "left": 533.7,
+              "right": 672.7,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group tl-transport",
+              "left": 682.7,
+              "right": 888.7,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group bpm-group",
+              "left": 898.7,
+              "right": 1081.8,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group tempo-group",
+              "left": 1091.8,
+              "right": 1256.2,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "timeline-status",
+              "left": 1266.2,
+              "right": 1419,
+              "visibleInToolbar": true
+            }
+          ]
+        },
+        "statusRect": {
+          "x": 1266.2,
+          "y": 605.5,
+          "w": 152.8,
+          "h": 30,
+          "right": 1419,
+          "bottom": 635.5
+        },
+        "tempoPill": {
+          "x": 1170.6,
+          "y": 607.5,
+          "w": 85.6,
+          "h": 26,
+          "right": 1256.2,
+          "bottom": 633.5
+        },
+        "analyzePill": {
+          "x": 1091.8,
+          "y": 607.5,
+          "w": 76.9,
+          "h": 26,
+          "right": 1168.6,
+          "bottom": 633.5
+        },
+        "timelineStatusVisible": true,
+        "timelineStatusHeight": 30,
+        "timelineStatusWrap": "nowrap/30",
+        "timelineStatusText": "00:00\n00:30\n4/4\n30 fps",
+        "scroll": {
+          "x": 167,
+          "y": 641,
+          "w": 1262,
+          "h": 248,
+          "right": 1429,
+          "bottom": 889,
+          "clientH": 248,
+          "scrollH": 248,
+          "clientW": 1262,
+          "scrollW": 2880,
+          "overflowY": "hidden"
+        },
+        "lanes": {
+          "x": 167,
+          "y": 675,
+          "w": 2880,
+          "h": 168,
+          "right": 3047,
+          "bottom": 843,
+          "top": 675
+        },
+        "labels": {
+          "x": 11,
+          "y": 641,
+          "w": 156,
+          "h": 248,
+          "right": 167,
+          "bottom": 889
+        },
+        "emptyBelowLanes": 46,
+        "previewStage": {
+          "x": 375,
+          "y": 59,
+          "w": 724,
+          "h": 482,
+          "right": 1099,
+          "bottom": 541
+        },
+        "previewFrame": {
+          "x": 383,
+          "y": 100.9,
+          "w": 708,
+          "h": 398.3,
+          "right": 1091,
+          "bottom": 499.1
+        },
+        "previewHudOverlap": {
+          "overlaps": false,
+          "safeLabel": {
+            "left": 999.28125,
+            "right": 1027.28125,
+            "top": 120.703125,
+            "bottom": 130.703125
+          },
+          "hudSpans": [
+            {
+              "left": 397,
+              "right": 492.8,
+              "top": 112.9,
+              "bottom": 127.1
+            },
+            {
+              "left": 1029.1,
+              "right": 1077,
+              "top": 112.9,
+              "bottom": 127.1
+            }
+          ],
+          "safeLabelTop": 120.7,
+          "safeLabelLeft": 999.3
+        },
+        "letterbox": {
+          "left": 8,
+          "right": 8,
+          "top": 41.9,
+          "bottom": 41.9,
+          "aspect": 1.8
+        },
+        "previewCard": {
+          "x": 374,
+          "y": 58,
+          "w": 726,
+          "h": 532,
+          "right": 1100,
+          "bottom": 590
+        },
+        "contextPanel": {
+          "x": 84,
+          "y": 58,
+          "w": 280,
+          "h": 532,
+          "right": 364,
+          "bottom": 590,
+          "clientH": 530,
+          "scrollH": 530
+        },
+        "inspector": {
+          "x": 1110,
+          "y": 58,
+          "w": 320,
+          "h": 532,
+          "right": 1430,
+          "bottom": 590,
+          "clientH": 530,
+          "scrollH": 530
+        },
+        "rail": {
+          "x": 10,
+          "y": 58,
+          "w": 64,
+          "h": 532,
+          "right": 74,
+          "bottom": 590
+        },
+        "transport": {
+          "x": 375,
+          "y": 541,
+          "w": 724,
+          "h": 48,
+          "right": 1099,
+          "bottom": 589
+        },
+        "topActionsOverlapChip": false,
+        "topActionsOverlapWindow": false,
+        "appMenuRight": 380.1,
+        "projectChipLeft": 390.1,
+        "clipped": [
+          {
+            "tag": "BUTTON",
+            "className": "ghost wide",
+            "label": "Apply to all lines",
+            "rect": {
+              "left": 1125,
+              "right": 1415,
+              "top": 624,
+              "bottom": 644.8
+            },
+            "clippedBy": "inspector-body"
+          }
+        ],
+        "scrollers": {
+          ".context-panel": {
+            "clientW": 278,
+            "clientH": 530,
+            "scrollW": 278,
+            "scrollH": 530,
+            "overflowX": "auto",
+            "overflowY": "auto",
+            "scrollableY": false,
+            "scrollableX": false
+          },
+          ".media-list": {
+            "clientW": 250,
+            "clientH": 382,
+            "scrollW": 250,
+            "scrollH": 405,
+            "overflowX": "auto",
+            "overflowY": "auto",
+            "scrollableY": true,
+            "scrollableX": false
+          },
+          ".inspector-body": {
+            "clientW": 318,
+            "clientH": 488,
+            "scrollW": 318,
+            "scrollH": 558,
+            "overflowX": "auto",
+            "overflowY": "auto",
+            "scrollableY": true,
+            "scrollableX": false
+          },
+          ".tl-scroll": {
+            "clientW": 1262,
+            "clientH": 248,
+            "scrollW": 2880,
+            "scrollH": 248,
+            "overflowX": "auto",
+            "overflowY": "hidden",
+            "scrollableY": false,
+            "scrollableX": true
+          },
+          ".timeline": {
+            "clientW": 1418,
+            "clientH": 288,
+            "scrollW": 1418,
+            "scrollH": 288,
+            "overflowX": "hidden",
+            "overflowY": "hidden",
+            "scrollableY": false,
+            "scrollableX": false
+          },
+          ".workspace": {
+            "clientW": 1440,
+            "clientH": 552,
+            "scrollW": 1440,
+            "scrollH": 552,
+            "overflowX": "visible",
+            "overflowY": "visible",
+            "scrollableY": false,
+            "scrollableX": false
+          }
+        },
+        "smallText": [
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:00",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:02",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:03",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:05",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:07",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:09",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:11",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:13",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:15",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:17",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:18",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:20",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:22",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:24",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:26",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:28",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:30",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:32",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:33",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:35",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:37",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:39",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:41",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:43",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:45",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:47",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:48",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:50",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:52",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:54",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:56",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:58",
+            "count": 1
+          },
+          {
+            "size": "7.5px",
+            "selector": "mono",
+            "sample": "2",
+            "count": 2
+          },
+          {
+            "size": "7.5px",
+            "selector": "mono",
+            "sample": "1",
+            "count": 1
+          },
+          {
+            "size": "7.5px",
+            "selector": "tl-marker-label",
+            "sample": "M1",
+            "count": 1
+          },
+          {
+            "size": "7.5px",
+            "selector": "tl-marker-label",
+            "sample": "M2",
+            "count": 1
+          },
+          {
+            "size": "8px",
+            "selector": "media-badge",
+            "sample": "1",
+            "count": 1
+          },
+          {
+            "size": "8px",
+            "selector": "media-badge",
+            "sample": "cuts",
+            "count": 3
+          },
+          {
+            "size": "8px",
+            "selector": "media-badge",
+            "sample": "VFR",
+            "count": 2
+          },
+          {
+            "size": "8px",
+            "selector": "media-badge",
+            "sample": "3",
+            "count": 1
+          }
+        ],
+        "smallTextGroups": 105,
+        "smallTextElements": 116,
+        "visibleClips": 5,
+        "markerCount": 2,
+        "sectionBands": 5
+      },
+      "toolbarScroll": {
+        "scrollLeft": 0,
+        "max": 0
+      }
+    },
+    "1280x800": {
+      "generateView": {
+        "snapSelect": {
+          "value": "1/4",
+          "w": 24.1,
+          "h": 30
+        },
+        "viewport": {
+          "w": 1280,
+          "h": 800,
+          "dpr": 1
+        },
+        "htmlOverflow": {
+          "scrollW": 1280,
+          "clientW": 1280,
+          "scrollH": 800,
+          "clientH": 800
+        },
+        "shell": {
+          "x": 0,
+          "y": 0,
+          "w": 1280,
+          "h": 800,
+          "right": 1280,
+          "bottom": 800
+        },
+        "topbar": {
+          "x": 0,
+          "y": 0,
+          "w": 1280,
+          "h": 48,
+          "right": 1280,
+          "bottom": 48
+        },
+        "workspace": {
+          "x": 0,
+          "y": 48,
+          "w": 1280,
+          "h": 452,
+          "right": 1280,
+          "bottom": 500
+        },
+        "timeline": {
+          "x": 10,
+          "y": 500,
+          "w": 1260,
+          "h": 290,
+          "right": 1270,
+          "bottom": 790
+        },
+        "timelineBody": {
+          "x": 11,
+          "y": 541,
+          "w": 1258,
+          "h": 248,
+          "right": 1269,
+          "bottom": 789
+        },
+        "timelineToolbar": {
+          "x": 11,
+          "y": 501,
+          "w": 1258,
+          "h": 40,
+          "right": 1269,
+          "bottom": 541,
+          "scrollW": 1344,
+          "clientW": 1258,
+          "scrollH": 39,
+          "clientH": 39,
+          "overflowX": "auto",
+          "overflowY": "hidden",
+          "horizontallyOverflowing": true,
+          "scrollLeft": 0,
+          "children": [
+            {
+              "className": "tool-group",
+              "left": 21,
+              "right": 305,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group",
+              "left": 315,
+              "right": 366,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group tl-zoom-group",
+              "left": 376,
+              "right": 464,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group",
+              "left": 474,
+              "right": 613,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group tl-transport",
+              "left": 623,
+              "right": 829,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group bpm-group",
+              "left": 839,
+              "right": 1022.1,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group tempo-group",
+              "left": 1032.1,
+              "right": 1196.5,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "timeline-status",
+              "left": 1206.5,
+              "right": 1344.5,
+              "visibleInToolbar": false
+            }
+          ]
+        },
+        "statusRect": {
+          "x": 1206.5,
+          "y": 505.5,
+          "w": 138,
+          "h": 30,
+          "right": 1344.5,
+          "bottom": 535.5
+        },
+        "tempoPill": {
+          "x": 1110.9,
+          "y": 507.5,
+          "w": 85.6,
+          "h": 26,
+          "right": 1196.5,
+          "bottom": 533.5
+        },
+        "analyzePill": {
+          "x": 1032.1,
+          "y": 507.5,
+          "w": 76.9,
+          "h": 26,
+          "right": 1108.9,
+          "bottom": 533.5
+        },
+        "timelineStatusVisible": false,
+        "timelineStatusHeight": 30,
+        "timelineStatusWrap": "nowrap/30",
+        "timelineStatusText": "00:00\n00:30\n4/4\n30 fps",
+        "scroll": {
+          "x": 167,
+          "y": 541,
+          "w": 1102,
+          "h": 248,
+          "right": 1269,
+          "bottom": 789,
+          "clientH": 248,
+          "scrollH": 248,
+          "clientW": 1102,
+          "scrollW": 2880,
+          "overflowY": "hidden"
+        },
+        "lanes": {
+          "x": 167,
+          "y": 575,
+          "w": 2880,
+          "h": 168,
+          "right": 3047,
+          "bottom": 743,
+          "top": 575
+        },
+        "labels": {
+          "x": 11,
+          "y": 541,
+          "w": 156,
+          "h": 248,
+          "right": 167,
+          "bottom": 789
+        },
+        "emptyBelowLanes": 46,
+        "previewStage": {
+          "x": 375,
+          "y": 59,
+          "w": 564,
+          "h": 382,
+          "right": 939,
+          "bottom": 441
+        },
+        "previewFrame": {
+          "x": 383,
+          "y": 95.9,
+          "w": 548,
+          "h": 308.3,
+          "right": 931,
+          "bottom": 404.1
+        },
+        "previewHudOverlap": {
+          "overlaps": true,
+          "safeLabel": {
+            "left": 853.6875,
+            "right": 881.6875,
+            "top": 107.609375,
+            "bottom": 117.609375
+          },
+          "hudSpans": [
+            {
+              "left": 397,
+              "right": 492.8,
+              "top": 107.9,
+              "bottom": 122.1
+            },
+            {
+              "left": 869.1,
+              "right": 917,
+              "top": 107.9,
+              "bottom": 122.1
+            }
+          ],
+          "safeLabelTop": 107.6,
+          "safeLabelLeft": 853.7
+        },
+        "letterbox": {
+          "left": 8,
+          "right": 8,
+          "top": 36.9,
+          "bottom": 36.9,
+          "aspect": 1.8
+        },
+        "previewCard": {
+          "x": 374,
+          "y": 58,
+          "w": 566,
+          "h": 432,
+          "right": 940,
+          "bottom": 490
+        },
+        "contextPanel": {
+          "x": 84,
+          "y": 58,
+          "w": 280,
+          "h": 432,
+          "right": 364,
+          "bottom": 490,
+          "clientH": 430,
+          "scrollH": 466
+        },
+        "inspector": {
+          "x": 950,
+          "y": 58,
+          "w": 320,
+          "h": 432,
+          "right": 1270,
+          "bottom": 490,
+          "clientH": 430,
+          "scrollH": 430
+        },
+        "rail": {
+          "x": 10,
+          "y": 58,
+          "w": 64,
+          "h": 432,
+          "right": 74,
+          "bottom": 490
+        },
+        "transport": {
+          "x": 375,
+          "y": 441,
+          "w": 564,
+          "h": 48,
+          "right": 939,
+          "bottom": 489
+        },
+        "topActionsOverlapChip": false,
+        "topActionsOverlapWindow": false,
+        "appMenuRight": 380.1,
+        "projectChipLeft": 390.1,
+        "clipped": [
+          {
+            "tag": "BUTTON",
+            "className": "ghost wide",
+            "label": "Apply to all lines",
+            "rect": {
+              "left": 965,
+              "right": 1255,
+              "top": 624,
+              "bottom": 644.8
+            },
+            "clippedBy": "inspector-body"
+          },
+          {
+            "tag": "DIV",
+            "className": "timeline-status",
+            "label": "00:00\n00:30\n4/4\n30 fps",
+            "rect": {
+              "left": 1206.5,
+              "right": 1344.5,
+              "top": 505.5,
+              "bottom": 535.5
+            },
+            "clippedBy": "timeline-toolbar tl-toolbar"
+          }
+        ],
+        "scrollers": {
+          ".context-panel": {
+            "clientW": 278,
+            "clientH": 430,
+            "scrollW": 278,
+            "scrollH": 466,
+            "overflowX": "auto",
+            "overflowY": "auto",
+            "scrollableY": true,
+            "scrollableX": false
+          },
+          ".media-list": {
+            "clientW": 0,
+            "clientH": 0,
+            "scrollW": 0,
+            "scrollH": 0,
+            "overflowX": "auto",
+            "overflowY": "auto",
+            "scrollableY": false,
+            "scrollableX": false
+          },
+          ".inspector-body": {
+            "clientW": 318,
+            "clientH": 388,
+            "scrollW": 318,
+            "scrollH": 558,
+            "overflowX": "auto",
+            "overflowY": "auto",
+            "scrollableY": true,
+            "scrollableX": false
+          },
+          ".tl-scroll": {
+            "clientW": 1102,
+            "clientH": 248,
+            "scrollW": 2880,
+            "scrollH": 248,
+            "overflowX": "auto",
+            "overflowY": "hidden",
+            "scrollableY": false,
+            "scrollableX": true
+          },
+          ".timeline": {
+            "clientW": 1258,
+            "clientH": 288,
+            "scrollW": 1258,
+            "scrollH": 288,
+            "overflowX": "hidden",
+            "overflowY": "hidden",
+            "scrollableY": false,
+            "scrollableX": false
+          },
+          ".workspace": {
+            "clientW": 1280,
+            "clientH": 452,
+            "scrollW": 1280,
+            "scrollH": 452,
+            "overflowX": "visible",
+            "overflowY": "visible",
+            "scrollableY": false,
+            "scrollableX": false
+          }
+        },
+        "smallText": [
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:00",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:02",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:03",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:05",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:07",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:09",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:11",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:13",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:15",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:17",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:18",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:20",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:22",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:24",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:26",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:28",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:30",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:32",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:33",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:35",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:37",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:39",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:41",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:43",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:45",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:47",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:48",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:50",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:52",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:54",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:56",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:58",
+            "count": 1
+          },
+          {
+            "size": "7.5px",
+            "selector": "mono",
+            "sample": "2",
+            "count": 2
+          },
+          {
+            "size": "7.5px",
+            "selector": "mono",
+            "sample": "1",
+            "count": 1
+          },
+          {
+            "size": "7.5px",
+            "selector": "tl-marker-label",
+            "sample": "M1",
+            "count": 1
+          },
+          {
+            "size": "7.5px",
+            "selector": "tl-marker-label",
+            "sample": "M2",
+            "count": 1
+          },
+          {
+            "size": "8px",
+            "selector": "track-btn",
+            "sample": "M",
+            "count": 3
+          },
+          {
+            "size": "8px",
+            "selector": "track-btn",
+            "sample": "S",
+            "count": 3
+          },
+          {
+            "size": "8px",
+            "selector": "track-btn",
+            "sample": "L",
+            "count": 3
+          },
+          {
+            "size": "8.5px",
+            "selector": "tl-ruler-bar",
+            "sample": "1",
+            "count": 1
+          }
+        ],
+        "smallTextGroups": 89,
+        "smallTextElements": 96,
+        "visibleClips": 5,
+        "markerCount": 2,
+        "sectionBands": 5
+      },
+      "mediaView": {
+        "snapSelect": {
+          "value": "1/4",
+          "w": 24.1,
+          "h": 30
+        },
+        "viewport": {
+          "w": 1280,
+          "h": 800,
+          "dpr": 1
+        },
+        "htmlOverflow": {
+          "scrollW": 1280,
+          "clientW": 1280,
+          "scrollH": 800,
+          "clientH": 800
+        },
+        "shell": {
+          "x": 0,
+          "y": 0,
+          "w": 1280,
+          "h": 800,
+          "right": 1280,
+          "bottom": 800
+        },
+        "topbar": {
+          "x": 0,
+          "y": 0,
+          "w": 1280,
+          "h": 48,
+          "right": 1280,
+          "bottom": 48
+        },
+        "workspace": {
+          "x": 0,
+          "y": 48,
+          "w": 1280,
+          "h": 452,
+          "right": 1280,
+          "bottom": 500
+        },
+        "timeline": {
+          "x": 10,
+          "y": 500,
+          "w": 1260,
+          "h": 290,
+          "right": 1270,
+          "bottom": 790
+        },
+        "timelineBody": {
+          "x": 11,
+          "y": 541,
+          "w": 1258,
+          "h": 248,
+          "right": 1269,
+          "bottom": 789
+        },
+        "timelineToolbar": {
+          "x": 11,
+          "y": 501,
+          "w": 1258,
+          "h": 40,
+          "right": 1269,
+          "bottom": 541,
+          "scrollW": 1344,
+          "clientW": 1258,
+          "scrollH": 39,
+          "clientH": 39,
+          "overflowX": "auto",
+          "overflowY": "hidden",
+          "horizontallyOverflowing": true,
+          "scrollLeft": 0,
+          "children": [
+            {
+              "className": "tool-group",
+              "left": 21,
+              "right": 305,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group",
+              "left": 315,
+              "right": 366,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group tl-zoom-group",
+              "left": 376,
+              "right": 464,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group",
+              "left": 474,
+              "right": 613,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group tl-transport",
+              "left": 623,
+              "right": 829,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group bpm-group",
+              "left": 839,
+              "right": 1022.1,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group tempo-group",
+              "left": 1032.1,
+              "right": 1196.5,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "timeline-status",
+              "left": 1206.5,
+              "right": 1344.5,
+              "visibleInToolbar": false
+            }
+          ]
+        },
+        "statusRect": {
+          "x": 1206.5,
+          "y": 505.5,
+          "w": 138,
+          "h": 30,
+          "right": 1344.5,
+          "bottom": 535.5
+        },
+        "tempoPill": {
+          "x": 1110.9,
+          "y": 507.5,
+          "w": 85.6,
+          "h": 26,
+          "right": 1196.5,
+          "bottom": 533.5
+        },
+        "analyzePill": {
+          "x": 1032.1,
+          "y": 507.5,
+          "w": 76.9,
+          "h": 26,
+          "right": 1108.9,
+          "bottom": 533.5
+        },
+        "timelineStatusVisible": false,
+        "timelineStatusHeight": 30,
+        "timelineStatusWrap": "nowrap/30",
+        "timelineStatusText": "00:00\n00:30\n4/4\n30 fps",
+        "scroll": {
+          "x": 167,
+          "y": 541,
+          "w": 1102,
+          "h": 248,
+          "right": 1269,
+          "bottom": 789,
+          "clientH": 248,
+          "scrollH": 248,
+          "clientW": 1102,
+          "scrollW": 2880,
+          "overflowY": "hidden"
+        },
+        "lanes": {
+          "x": 167,
+          "y": 575,
+          "w": 2880,
+          "h": 168,
+          "right": 3047,
+          "bottom": 743,
+          "top": 575
+        },
+        "labels": {
+          "x": 11,
+          "y": 541,
+          "w": 156,
+          "h": 248,
+          "right": 167,
+          "bottom": 789
+        },
+        "emptyBelowLanes": 46,
+        "previewStage": {
+          "x": 375,
+          "y": 59,
+          "w": 564,
+          "h": 382,
+          "right": 939,
+          "bottom": 441
+        },
+        "previewFrame": {
+          "x": 383,
+          "y": 95.9,
+          "w": 548,
+          "h": 308.3,
+          "right": 931,
+          "bottom": 404.1
+        },
+        "previewHudOverlap": {
+          "overlaps": true,
+          "safeLabel": {
+            "left": 853.6875,
+            "right": 881.6875,
+            "top": 107.609375,
+            "bottom": 117.609375
+          },
+          "hudSpans": [
+            {
+              "left": 397,
+              "right": 492.8,
+              "top": 107.9,
+              "bottom": 122.1
+            },
+            {
+              "left": 869.1,
+              "right": 917,
+              "top": 107.9,
+              "bottom": 122.1
+            }
+          ],
+          "safeLabelTop": 107.6,
+          "safeLabelLeft": 853.7
+        },
+        "letterbox": {
+          "left": 8,
+          "right": 8,
+          "top": 36.9,
+          "bottom": 36.9,
+          "aspect": 1.8
+        },
+        "previewCard": {
+          "x": 374,
+          "y": 58,
+          "w": 566,
+          "h": 432,
+          "right": 940,
+          "bottom": 490
+        },
+        "contextPanel": {
+          "x": 84,
+          "y": 58,
+          "w": 280,
+          "h": 432,
+          "right": 364,
+          "bottom": 490,
+          "clientH": 430,
+          "scrollH": 430
+        },
+        "inspector": {
+          "x": 950,
+          "y": 58,
+          "w": 320,
+          "h": 432,
+          "right": 1270,
+          "bottom": 490,
+          "clientH": 430,
+          "scrollH": 430
+        },
+        "rail": {
+          "x": 10,
+          "y": 58,
+          "w": 64,
+          "h": 432,
+          "right": 74,
+          "bottom": 490
+        },
+        "transport": {
+          "x": 375,
+          "y": 441,
+          "w": 564,
+          "h": 48,
+          "right": 939,
+          "bottom": 489
+        },
+        "topActionsOverlapChip": false,
+        "topActionsOverlapWindow": false,
+        "appMenuRight": 380.1,
+        "projectChipLeft": 390.1,
+        "clipped": [
+          {
+            "tag": "BUTTON",
+            "className": "ghost wide",
+            "label": "Apply to all lines",
+            "rect": {
+              "left": 965,
+              "right": 1255,
+              "top": 624,
+              "bottom": 644.8
+            },
+            "clippedBy": "inspector-body"
+          },
+          {
+            "tag": "DIV",
+            "className": "timeline-status",
+            "label": "00:00\n00:30\n4/4\n30 fps",
+            "rect": {
+              "left": 1206.5,
+              "right": 1344.5,
+              "top": 505.5,
+              "bottom": 535.5
+            },
+            "clippedBy": "timeline-toolbar tl-toolbar"
+          }
+        ],
+        "scrollers": {
+          ".context-panel": {
+            "clientW": 278,
+            "clientH": 430,
+            "scrollW": 278,
+            "scrollH": 430,
+            "overflowX": "auto",
+            "overflowY": "auto",
+            "scrollableY": false,
+            "scrollableX": false
+          },
+          ".media-list": {
+            "clientW": 250,
+            "clientH": 282,
+            "scrollW": 250,
+            "scrollH": 405,
+            "overflowX": "auto",
+            "overflowY": "auto",
+            "scrollableY": true,
+            "scrollableX": false
+          },
+          ".inspector-body": {
+            "clientW": 318,
+            "clientH": 388,
+            "scrollW": 318,
+            "scrollH": 558,
+            "overflowX": "auto",
+            "overflowY": "auto",
+            "scrollableY": true,
+            "scrollableX": false
+          },
+          ".tl-scroll": {
+            "clientW": 1102,
+            "clientH": 248,
+            "scrollW": 2880,
+            "scrollH": 248,
+            "overflowX": "auto",
+            "overflowY": "hidden",
+            "scrollableY": false,
+            "scrollableX": true
+          },
+          ".timeline": {
+            "clientW": 1258,
+            "clientH": 288,
+            "scrollW": 1258,
+            "scrollH": 288,
+            "overflowX": "hidden",
+            "overflowY": "hidden",
+            "scrollableY": false,
+            "scrollableX": false
+          },
+          ".workspace": {
+            "clientW": 1280,
+            "clientH": 452,
+            "scrollW": 1280,
+            "scrollH": 452,
+            "overflowX": "visible",
+            "overflowY": "visible",
+            "scrollableY": false,
+            "scrollableX": false
+          }
+        },
+        "smallText": [
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:00",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:02",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:03",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:05",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:07",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:09",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:11",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:13",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:15",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:17",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:18",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:20",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:22",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:24",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:26",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:28",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:30",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:32",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:33",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:35",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:37",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:39",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:41",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:43",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:45",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:47",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:48",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:50",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:52",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:54",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:56",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:58",
+            "count": 1
+          },
+          {
+            "size": "7.5px",
+            "selector": "mono",
+            "sample": "2",
+            "count": 2
+          },
+          {
+            "size": "7.5px",
+            "selector": "mono",
+            "sample": "1",
+            "count": 1
+          },
+          {
+            "size": "7.5px",
+            "selector": "tl-marker-label",
+            "sample": "M1",
+            "count": 1
+          },
+          {
+            "size": "7.5px",
+            "selector": "tl-marker-label",
+            "sample": "M2",
+            "count": 1
+          },
+          {
+            "size": "8px",
+            "selector": "media-badge",
+            "sample": "1",
+            "count": 1
+          },
+          {
+            "size": "8px",
+            "selector": "media-badge",
+            "sample": "cuts",
+            "count": 3
+          },
+          {
+            "size": "8px",
+            "selector": "media-badge",
+            "sample": "VFR",
+            "count": 2
+          },
+          {
+            "size": "8px",
+            "selector": "media-badge",
+            "sample": "3",
+            "count": 1
+          }
+        ],
+        "smallTextGroups": 105,
+        "smallTextElements": 116,
+        "visibleClips": 5,
+        "markerCount": 2,
+        "sectionBands": 5
+      }
+    },
+    "1920x1080": {
+      "generateView": {
+        "snapSelect": {
+          "value": "1/4",
+          "w": 80.8,
+          "h": 30
+        },
+        "viewport": {
+          "w": 1920,
+          "h": 1080,
+          "dpr": 1
+        },
+        "htmlOverflow": {
+          "scrollW": 1920,
+          "clientW": 1920,
+          "scrollH": 1080,
+          "clientH": 1080
+        },
+        "shell": {
+          "x": 0,
+          "y": 0,
+          "w": 1920,
+          "h": 1080,
+          "right": 1920,
+          "bottom": 1080
+        },
+        "topbar": {
+          "x": 0,
+          "y": 0,
+          "w": 1920,
+          "h": 48,
+          "right": 1920,
+          "bottom": 48
+        },
+        "workspace": {
+          "x": 0,
+          "y": 48,
+          "w": 1920,
+          "h": 732,
+          "right": 1920,
+          "bottom": 780
+        },
+        "timeline": {
+          "x": 10,
+          "y": 780,
+          "w": 1900,
+          "h": 290,
+          "right": 1910,
+          "bottom": 1070
+        },
+        "timelineBody": {
+          "x": 11,
+          "y": 821,
+          "w": 1898,
+          "h": 248,
+          "right": 1909,
+          "bottom": 1069
+        },
+        "timelineToolbar": {
+          "x": 11,
+          "y": 781,
+          "w": 1898,
+          "h": 40,
+          "right": 1909,
+          "bottom": 821,
+          "scrollW": 1898,
+          "clientW": 1898,
+          "scrollH": 39,
+          "clientH": 39,
+          "overflowX": "auto",
+          "overflowY": "hidden",
+          "horizontallyOverflowing": false,
+          "scrollLeft": 0,
+          "children": [
+            {
+              "className": "tool-group",
+              "left": 21,
+              "right": 305,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group",
+              "left": 315,
+              "right": 428,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group tl-zoom-group",
+              "left": 438,
+              "right": 526,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group",
+              "left": 536,
+              "right": 675,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group tl-transport",
+              "left": 685,
+              "right": 891,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group bpm-group",
+              "left": 901,
+              "right": 1084.1,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group tempo-group",
+              "left": 1094.1,
+              "right": 1258.5,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "timeline-status",
+              "left": 1743,
+              "right": 1899,
+              "visibleInToolbar": true
+            }
+          ]
+        },
+        "statusRect": {
+          "x": 1743,
+          "y": 793,
+          "w": 156,
+          "h": 15,
+          "right": 1899,
+          "bottom": 808
+        },
+        "tempoPill": {
+          "x": 1172.9,
+          "y": 787.5,
+          "w": 85.6,
+          "h": 26,
+          "right": 1258.5,
+          "bottom": 813.5
+        },
+        "analyzePill": {
+          "x": 1094.1,
+          "y": 787.5,
+          "w": 76.9,
+          "h": 26,
+          "right": 1170.9,
+          "bottom": 813.5
+        },
+        "timelineStatusVisible": true,
+        "timelineStatusHeight": 15,
+        "timelineStatusWrap": "nowrap/15",
+        "timelineStatusText": "00:00\n00:30\n4/4\n30 fps",
+        "scroll": {
+          "x": 167,
+          "y": 821,
+          "w": 1742,
+          "h": 248,
+          "right": 1909,
+          "bottom": 1069,
+          "clientH": 248,
+          "scrollH": 248,
+          "clientW": 1742,
+          "scrollW": 2880,
+          "overflowY": "hidden"
+        },
+        "lanes": {
+          "x": 167,
+          "y": 855,
+          "w": 2880,
+          "h": 168,
+          "right": 3047,
+          "bottom": 1023,
+          "top": 855
+        },
+        "labels": {
+          "x": 11,
+          "y": 821,
+          "w": 156,
+          "h": 248,
+          "right": 167,
+          "bottom": 1069
+        },
+        "emptyBelowLanes": 46,
+        "previewStage": {
+          "x": 375,
+          "y": 59,
+          "w": 1204,
+          "h": 662,
+          "right": 1579,
+          "bottom": 721
+        },
+        "previewFrame": {
+          "x": 402.8,
+          "y": 67,
+          "w": 1148.4,
+          "h": 646,
+          "right": 1551.2,
+          "bottom": 713
+        },
+        "previewHudOverlap": {
+          "overlaps": false,
+          "safeLabel": {
+            "left": 1419.859375,
+            "right": 1447.859375,
+            "top": 109.125,
+            "bottom": 119.125
+          },
+          "hudSpans": [
+            {
+              "left": 416.8,
+              "right": 512.5,
+              "top": 79,
+              "bottom": 93.3
+            },
+            {
+              "left": 1489.3,
+              "right": 1537.2,
+              "top": 79,
+              "bottom": 93.3
+            }
+          ],
+          "safeLabelTop": 109.1,
+          "safeLabelLeft": 1419.9
+        },
+        "letterbox": {
+          "left": 27.8,
+          "right": 27.8,
+          "top": 8,
+          "bottom": 8,
+          "aspect": 1.8
+        },
+        "previewCard": {
+          "x": 374,
+          "y": 58,
+          "w": 1206,
+          "h": 712,
+          "right": 1580,
+          "bottom": 770
+        },
+        "contextPanel": {
+          "x": 84,
+          "y": 58,
+          "w": 280,
+          "h": 712,
+          "right": 364,
+          "bottom": 770,
+          "clientH": 710,
+          "scrollH": 710
+        },
+        "inspector": {
+          "x": 1590,
+          "y": 58,
+          "w": 320,
+          "h": 712,
+          "right": 1910,
+          "bottom": 770,
+          "clientH": 710,
+          "scrollH": 710
+        },
+        "rail": {
+          "x": 10,
+          "y": 58,
+          "w": 64,
+          "h": 712,
+          "right": 74,
+          "bottom": 770
+        },
+        "transport": {
+          "x": 375,
+          "y": 721,
+          "w": 1204,
+          "h": 48,
+          "right": 1579,
+          "bottom": 769
+        },
+        "topActionsOverlapChip": false,
+        "topActionsOverlapWindow": false,
+        "appMenuRight": 380.1,
+        "projectChipLeft": 390.1,
+        "clipped": [],
+        "scrollers": {
+          ".context-panel": {
+            "clientW": 278,
+            "clientH": 710,
+            "scrollW": 278,
+            "scrollH": 710,
+            "overflowX": "auto",
+            "overflowY": "auto",
+            "scrollableY": false,
+            "scrollableX": false
+          },
+          ".media-list": {
+            "clientW": 0,
+            "clientH": 0,
+            "scrollW": 0,
+            "scrollH": 0,
+            "overflowX": "auto",
+            "overflowY": "auto",
+            "scrollableY": false,
+            "scrollableX": false
+          },
+          ".inspector-body": {
+            "clientW": 318,
+            "clientH": 568,
+            "scrollW": 318,
+            "scrollH": 568,
+            "overflowX": "auto",
+            "overflowY": "auto",
+            "scrollableY": false,
+            "scrollableX": false
+          },
+          ".tl-scroll": {
+            "clientW": 1742,
+            "clientH": 248,
+            "scrollW": 2880,
+            "scrollH": 248,
+            "overflowX": "auto",
+            "overflowY": "hidden",
+            "scrollableY": false,
+            "scrollableX": true
+          },
+          ".timeline": {
+            "clientW": 1898,
+            "clientH": 288,
+            "scrollW": 1898,
+            "scrollH": 288,
+            "overflowX": "hidden",
+            "overflowY": "hidden",
+            "scrollableY": false,
+            "scrollableX": false
+          },
+          ".workspace": {
+            "clientW": 1920,
+            "clientH": 732,
+            "scrollW": 1920,
+            "scrollH": 732,
+            "overflowX": "visible",
+            "overflowY": "visible",
+            "scrollableY": false,
+            "scrollableX": false
+          }
+        },
+        "smallText": [
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:00",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:02",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:03",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:05",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:07",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:09",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:11",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:13",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:15",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:17",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:18",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:20",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:22",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:24",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:26",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:28",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:30",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:32",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:33",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:35",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:37",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:39",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:41",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:43",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:45",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:47",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:48",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:50",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:52",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:54",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:56",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:58",
+            "count": 1
+          },
+          {
+            "size": "7.5px",
+            "selector": "mono",
+            "sample": "2",
+            "count": 2
+          },
+          {
+            "size": "7.5px",
+            "selector": "mono",
+            "sample": "1",
+            "count": 1
+          },
+          {
+            "size": "7.5px",
+            "selector": "tl-marker-label",
+            "sample": "M1",
+            "count": 1
+          },
+          {
+            "size": "7.5px",
+            "selector": "tl-marker-label",
+            "sample": "M2",
+            "count": 1
+          },
+          {
+            "size": "8px",
+            "selector": "track-btn",
+            "sample": "M",
+            "count": 3
+          },
+          {
+            "size": "8px",
+            "selector": "track-btn",
+            "sample": "S",
+            "count": 3
+          },
+          {
+            "size": "8px",
+            "selector": "track-btn",
+            "sample": "L",
+            "count": 3
+          },
+          {
+            "size": "8.5px",
+            "selector": "tl-ruler-bar",
+            "sample": "1",
+            "count": 1
+          }
+        ],
+        "smallTextGroups": 89,
+        "smallTextElements": 96,
+        "visibleClips": 5,
+        "markerCount": 2,
+        "sectionBands": 5
+      },
+      "mediaView": {
+        "snapSelect": {
+          "value": "1/4",
+          "w": 80.8,
+          "h": 30
+        },
+        "viewport": {
+          "w": 1920,
+          "h": 1080,
+          "dpr": 1
+        },
+        "htmlOverflow": {
+          "scrollW": 1920,
+          "clientW": 1920,
+          "scrollH": 1080,
+          "clientH": 1080
+        },
+        "shell": {
+          "x": 0,
+          "y": 0,
+          "w": 1920,
+          "h": 1080,
+          "right": 1920,
+          "bottom": 1080
+        },
+        "topbar": {
+          "x": 0,
+          "y": 0,
+          "w": 1920,
+          "h": 48,
+          "right": 1920,
+          "bottom": 48
+        },
+        "workspace": {
+          "x": 0,
+          "y": 48,
+          "w": 1920,
+          "h": 732,
+          "right": 1920,
+          "bottom": 780
+        },
+        "timeline": {
+          "x": 10,
+          "y": 780,
+          "w": 1900,
+          "h": 290,
+          "right": 1910,
+          "bottom": 1070
+        },
+        "timelineBody": {
+          "x": 11,
+          "y": 821,
+          "w": 1898,
+          "h": 248,
+          "right": 1909,
+          "bottom": 1069
+        },
+        "timelineToolbar": {
+          "x": 11,
+          "y": 781,
+          "w": 1898,
+          "h": 40,
+          "right": 1909,
+          "bottom": 821,
+          "scrollW": 1898,
+          "clientW": 1898,
+          "scrollH": 39,
+          "clientH": 39,
+          "overflowX": "auto",
+          "overflowY": "hidden",
+          "horizontallyOverflowing": false,
+          "scrollLeft": 0,
+          "children": [
+            {
+              "className": "tool-group",
+              "left": 21,
+              "right": 305,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group",
+              "left": 315,
+              "right": 428,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group tl-zoom-group",
+              "left": 438,
+              "right": 526,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group",
+              "left": 536,
+              "right": 675,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group tl-transport",
+              "left": 685,
+              "right": 891,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group bpm-group",
+              "left": 901,
+              "right": 1084.1,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group tempo-group",
+              "left": 1094.1,
+              "right": 1258.5,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "timeline-status",
+              "left": 1743,
+              "right": 1899,
+              "visibleInToolbar": true
+            }
+          ]
+        },
+        "statusRect": {
+          "x": 1743,
+          "y": 793,
+          "w": 156,
+          "h": 15,
+          "right": 1899,
+          "bottom": 808
+        },
+        "tempoPill": {
+          "x": 1172.9,
+          "y": 787.5,
+          "w": 85.6,
+          "h": 26,
+          "right": 1258.5,
+          "bottom": 813.5
+        },
+        "analyzePill": {
+          "x": 1094.1,
+          "y": 787.5,
+          "w": 76.9,
+          "h": 26,
+          "right": 1170.9,
+          "bottom": 813.5
+        },
+        "timelineStatusVisible": true,
+        "timelineStatusHeight": 15,
+        "timelineStatusWrap": "nowrap/15",
+        "timelineStatusText": "00:00\n00:30\n4/4\n30 fps",
+        "scroll": {
+          "x": 167,
+          "y": 821,
+          "w": 1742,
+          "h": 248,
+          "right": 1909,
+          "bottom": 1069,
+          "clientH": 248,
+          "scrollH": 248,
+          "clientW": 1742,
+          "scrollW": 2880,
+          "overflowY": "hidden"
+        },
+        "lanes": {
+          "x": 167,
+          "y": 855,
+          "w": 2880,
+          "h": 168,
+          "right": 3047,
+          "bottom": 1023,
+          "top": 855
+        },
+        "labels": {
+          "x": 11,
+          "y": 821,
+          "w": 156,
+          "h": 248,
+          "right": 167,
+          "bottom": 1069
+        },
+        "emptyBelowLanes": 46,
+        "previewStage": {
+          "x": 375,
+          "y": 59,
+          "w": 1204,
+          "h": 662,
+          "right": 1579,
+          "bottom": 721
+        },
+        "previewFrame": {
+          "x": 402.8,
+          "y": 67,
+          "w": 1148.4,
+          "h": 646,
+          "right": 1551.2,
+          "bottom": 713
+        },
+        "previewHudOverlap": {
+          "overlaps": false,
+          "safeLabel": {
+            "left": 1419.859375,
+            "right": 1447.859375,
+            "top": 109.125,
+            "bottom": 119.125
+          },
+          "hudSpans": [
+            {
+              "left": 416.8,
+              "right": 512.5,
+              "top": 79,
+              "bottom": 93.3
+            },
+            {
+              "left": 1489.3,
+              "right": 1537.2,
+              "top": 79,
+              "bottom": 93.3
+            }
+          ],
+          "safeLabelTop": 109.1,
+          "safeLabelLeft": 1419.9
+        },
+        "letterbox": {
+          "left": 27.8,
+          "right": 27.8,
+          "top": 8,
+          "bottom": 8,
+          "aspect": 1.8
+        },
+        "previewCard": {
+          "x": 374,
+          "y": 58,
+          "w": 1206,
+          "h": 712,
+          "right": 1580,
+          "bottom": 770
+        },
+        "contextPanel": {
+          "x": 84,
+          "y": 58,
+          "w": 280,
+          "h": 712,
+          "right": 364,
+          "bottom": 770,
+          "clientH": 710,
+          "scrollH": 710
+        },
+        "inspector": {
+          "x": 1590,
+          "y": 58,
+          "w": 320,
+          "h": 712,
+          "right": 1910,
+          "bottom": 770,
+          "clientH": 710,
+          "scrollH": 710
+        },
+        "rail": {
+          "x": 10,
+          "y": 58,
+          "w": 64,
+          "h": 712,
+          "right": 74,
+          "bottom": 770
+        },
+        "transport": {
+          "x": 375,
+          "y": 721,
+          "w": 1204,
+          "h": 48,
+          "right": 1579,
+          "bottom": 769
+        },
+        "topActionsOverlapChip": false,
+        "topActionsOverlapWindow": false,
+        "appMenuRight": 380.1,
+        "projectChipLeft": 390.1,
+        "clipped": [],
+        "scrollers": {
+          ".context-panel": {
+            "clientW": 278,
+            "clientH": 710,
+            "scrollW": 278,
+            "scrollH": 710,
+            "overflowX": "auto",
+            "overflowY": "auto",
+            "scrollableY": false,
+            "scrollableX": false
+          },
+          ".media-list": {
+            "clientW": 250,
+            "clientH": 562,
+            "scrollW": 250,
+            "scrollH": 562,
+            "overflowX": "auto",
+            "overflowY": "auto",
+            "scrollableY": false,
+            "scrollableX": false
+          },
+          ".inspector-body": {
+            "clientW": 318,
+            "clientH": 568,
+            "scrollW": 318,
+            "scrollH": 568,
+            "overflowX": "auto",
+            "overflowY": "auto",
+            "scrollableY": false,
+            "scrollableX": false
+          },
+          ".tl-scroll": {
+            "clientW": 1742,
+            "clientH": 248,
+            "scrollW": 2880,
+            "scrollH": 248,
+            "overflowX": "auto",
+            "overflowY": "hidden",
+            "scrollableY": false,
+            "scrollableX": true
+          },
+          ".timeline": {
+            "clientW": 1898,
+            "clientH": 288,
+            "scrollW": 1898,
+            "scrollH": 288,
+            "overflowX": "hidden",
+            "overflowY": "hidden",
+            "scrollableY": false,
+            "scrollableX": false
+          },
+          ".workspace": {
+            "clientW": 1920,
+            "clientH": 732,
+            "scrollW": 1920,
+            "scrollH": 732,
+            "overflowX": "visible",
+            "overflowY": "visible",
+            "scrollableY": false,
+            "scrollableX": false
+          }
+        },
+        "smallText": [
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:00",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:02",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:03",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:05",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:07",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:09",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:11",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:13",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:15",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:17",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:18",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:20",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:22",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:24",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:26",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:28",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:30",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:32",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:33",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:35",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:37",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:39",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:41",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:43",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:45",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:47",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:48",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:50",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:52",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:54",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:56",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:58",
+            "count": 1
+          },
+          {
+            "size": "7.5px",
+            "selector": "mono",
+            "sample": "2",
+            "count": 2
+          },
+          {
+            "size": "7.5px",
+            "selector": "mono",
+            "sample": "1",
+            "count": 1
+          },
+          {
+            "size": "7.5px",
+            "selector": "tl-marker-label",
+            "sample": "M1",
+            "count": 1
+          },
+          {
+            "size": "7.5px",
+            "selector": "tl-marker-label",
+            "sample": "M2",
+            "count": 1
+          },
+          {
+            "size": "8px",
+            "selector": "media-badge",
+            "sample": "1",
+            "count": 1
+          },
+          {
+            "size": "8px",
+            "selector": "media-badge",
+            "sample": "cuts",
+            "count": 3
+          },
+          {
+            "size": "8px",
+            "selector": "media-badge",
+            "sample": "VFR",
+            "count": 2
+          },
+          {
+            "size": "8px",
+            "selector": "media-badge",
+            "sample": "3",
+            "count": 1
+          }
+        ],
+        "smallTextGroups": 105,
+        "smallTextElements": 116,
+        "visibleClips": 5,
+        "markerCount": 2,
+        "sectionBands": 5
+      }
+    },
+    "1440x800": {
+      "generateView": {
+        "snapSelect": {
+          "value": "1/4",
+          "w": 78.6,
+          "h": 30
+        },
+        "viewport": {
+          "w": 1440,
+          "h": 800,
+          "dpr": 1
+        },
+        "htmlOverflow": {
+          "scrollW": 1440,
+          "clientW": 1440,
+          "scrollH": 800,
+          "clientH": 800
+        },
+        "shell": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 800,
+          "right": 1440,
+          "bottom": 800
+        },
+        "topbar": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 48,
+          "right": 1440,
+          "bottom": 48
+        },
+        "workspace": {
+          "x": 0,
+          "y": 48,
+          "w": 1440,
+          "h": 452,
+          "right": 1440,
+          "bottom": 500
+        },
+        "timeline": {
+          "x": 10,
+          "y": 500,
+          "w": 1420,
+          "h": 290,
+          "right": 1430,
+          "bottom": 790
+        },
+        "timelineBody": {
+          "x": 11,
+          "y": 541,
+          "w": 1418,
+          "h": 248,
+          "right": 1429,
+          "bottom": 789
+        },
+        "timelineToolbar": {
+          "x": 11,
+          "y": 501,
+          "w": 1418,
+          "h": 40,
+          "right": 1429,
+          "bottom": 541,
+          "scrollW": 1418,
+          "clientW": 1418,
+          "scrollH": 39,
+          "clientH": 39,
+          "overflowX": "auto",
+          "overflowY": "hidden",
+          "horizontallyOverflowing": false,
+          "scrollLeft": 0,
+          "children": [
+            {
+              "className": "tool-group",
+              "left": 21,
+              "right": 305,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group",
+              "left": 315,
+              "right": 425.7,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group tl-zoom-group",
+              "left": 435.7,
+              "right": 523.7,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group",
+              "left": 533.7,
+              "right": 672.7,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group tl-transport",
+              "left": 682.7,
+              "right": 888.7,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group bpm-group",
+              "left": 898.7,
+              "right": 1081.8,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group tempo-group",
+              "left": 1091.8,
+              "right": 1256.2,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "timeline-status",
+              "left": 1266.2,
+              "right": 1419,
+              "visibleInToolbar": true
+            }
+          ]
+        },
+        "statusRect": {
+          "x": 1266.2,
+          "y": 505.5,
+          "w": 152.8,
+          "h": 30,
+          "right": 1419,
+          "bottom": 535.5
+        },
+        "tempoPill": {
+          "x": 1170.6,
+          "y": 507.5,
+          "w": 85.6,
+          "h": 26,
+          "right": 1256.2,
+          "bottom": 533.5
+        },
+        "analyzePill": {
+          "x": 1091.8,
+          "y": 507.5,
+          "w": 76.9,
+          "h": 26,
+          "right": 1168.6,
+          "bottom": 533.5
+        },
+        "timelineStatusVisible": true,
+        "timelineStatusHeight": 30,
+        "timelineStatusWrap": "nowrap/30",
+        "timelineStatusText": "00:00\n00:30\n4/4\n30 fps",
+        "scroll": {
+          "x": 167,
+          "y": 541,
+          "w": 1262,
+          "h": 248,
+          "right": 1429,
+          "bottom": 789,
+          "clientH": 248,
+          "scrollH": 248,
+          "clientW": 1262,
+          "scrollW": 2880,
+          "overflowY": "hidden"
+        },
+        "lanes": {
+          "x": 167,
+          "y": 575,
+          "w": 2880,
+          "h": 168,
+          "right": 3047,
+          "bottom": 743,
+          "top": 575
+        },
+        "labels": {
+          "x": 11,
+          "y": 541,
+          "w": 156,
+          "h": 248,
+          "right": 167,
+          "bottom": 789
+        },
+        "emptyBelowLanes": 46,
+        "previewStage": {
+          "x": 375,
+          "y": 59,
+          "w": 724,
+          "h": 382,
+          "right": 1099,
+          "bottom": 441
+        },
+        "previewFrame": {
+          "x": 411.7,
+          "y": 67,
+          "w": 650.7,
+          "h": 366,
+          "right": 1062.3,
+          "bottom": 433
+        },
+        "previewHudOverlap": {
+          "overlaps": true,
+          "safeLabel": {
+            "left": 975.78125,
+            "right": 1003.78125,
+            "top": 83.9375,
+            "bottom": 93.9375
+          },
+          "hudSpans": [
+            {
+              "left": 425.7,
+              "right": 521.4,
+              "top": 79,
+              "bottom": 93.3
+            },
+            {
+              "left": 1000.4,
+              "right": 1048.3,
+              "top": 79,
+              "bottom": 93.3
+            }
+          ],
+          "safeLabelTop": 83.9,
+          "safeLabelLeft": 975.8
+        },
+        "letterbox": {
+          "left": 36.7,
+          "right": 36.7,
+          "top": 8,
+          "bottom": 8,
+          "aspect": 1.8
+        },
+        "previewCard": {
+          "x": 374,
+          "y": 58,
+          "w": 726,
+          "h": 432,
+          "right": 1100,
+          "bottom": 490
+        },
+        "contextPanel": {
+          "x": 84,
+          "y": 58,
+          "w": 280,
+          "h": 432,
+          "right": 364,
+          "bottom": 490,
+          "clientH": 430,
+          "scrollH": 466
+        },
+        "inspector": {
+          "x": 1110,
+          "y": 58,
+          "w": 320,
+          "h": 432,
+          "right": 1430,
+          "bottom": 490,
+          "clientH": 430,
+          "scrollH": 430
+        },
+        "rail": {
+          "x": 10,
+          "y": 58,
+          "w": 64,
+          "h": 432,
+          "right": 74,
+          "bottom": 490
+        },
+        "transport": {
+          "x": 375,
+          "y": 441,
+          "w": 724,
+          "h": 48,
+          "right": 1099,
+          "bottom": 489
+        },
+        "topActionsOverlapChip": false,
+        "topActionsOverlapWindow": false,
+        "appMenuRight": 380.1,
+        "projectChipLeft": 390.1,
+        "clipped": [
+          {
+            "tag": "BUTTON",
+            "className": "ghost wide",
+            "label": "Apply to all lines",
+            "rect": {
+              "left": 1125,
+              "right": 1415,
+              "top": 624,
+              "bottom": 644.8
+            },
+            "clippedBy": "inspector-body"
+          }
+        ],
+        "scrollers": {
+          ".context-panel": {
+            "clientW": 278,
+            "clientH": 430,
+            "scrollW": 278,
+            "scrollH": 466,
+            "overflowX": "auto",
+            "overflowY": "auto",
+            "scrollableY": true,
+            "scrollableX": false
+          },
+          ".media-list": {
+            "clientW": 0,
+            "clientH": 0,
+            "scrollW": 0,
+            "scrollH": 0,
+            "overflowX": "auto",
+            "overflowY": "auto",
+            "scrollableY": false,
+            "scrollableX": false
+          },
+          ".inspector-body": {
+            "clientW": 318,
+            "clientH": 388,
+            "scrollW": 318,
+            "scrollH": 558,
+            "overflowX": "auto",
+            "overflowY": "auto",
+            "scrollableY": true,
+            "scrollableX": false
+          },
+          ".tl-scroll": {
+            "clientW": 1262,
+            "clientH": 248,
+            "scrollW": 2880,
+            "scrollH": 248,
+            "overflowX": "auto",
+            "overflowY": "hidden",
+            "scrollableY": false,
+            "scrollableX": true
+          },
+          ".timeline": {
+            "clientW": 1418,
+            "clientH": 288,
+            "scrollW": 1418,
+            "scrollH": 288,
+            "overflowX": "hidden",
+            "overflowY": "hidden",
+            "scrollableY": false,
+            "scrollableX": false
+          },
+          ".workspace": {
+            "clientW": 1440,
+            "clientH": 452,
+            "scrollW": 1440,
+            "scrollH": 452,
+            "overflowX": "visible",
+            "overflowY": "visible",
+            "scrollableY": false,
+            "scrollableX": false
+          }
+        },
+        "smallText": [
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:00",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:02",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:03",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:05",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:07",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:09",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:11",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:13",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:15",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:17",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:18",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:20",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:22",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:24",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:26",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:28",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:30",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:32",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:33",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:35",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:37",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:39",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:41",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:43",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:45",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:47",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:48",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:50",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:52",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:54",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:56",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:58",
+            "count": 1
+          },
+          {
+            "size": "7.5px",
+            "selector": "mono",
+            "sample": "2",
+            "count": 2
+          },
+          {
+            "size": "7.5px",
+            "selector": "mono",
+            "sample": "1",
+            "count": 1
+          },
+          {
+            "size": "7.5px",
+            "selector": "tl-marker-label",
+            "sample": "M1",
+            "count": 1
+          },
+          {
+            "size": "7.5px",
+            "selector": "tl-marker-label",
+            "sample": "M2",
+            "count": 1
+          },
+          {
+            "size": "8px",
+            "selector": "track-btn",
+            "sample": "M",
+            "count": 3
+          },
+          {
+            "size": "8px",
+            "selector": "track-btn",
+            "sample": "S",
+            "count": 3
+          },
+          {
+            "size": "8px",
+            "selector": "track-btn",
+            "sample": "L",
+            "count": 3
+          },
+          {
+            "size": "8.5px",
+            "selector": "tl-ruler-bar",
+            "sample": "1",
+            "count": 1
+          }
+        ],
+        "smallTextGroups": 89,
+        "smallTextElements": 96,
+        "visibleClips": 5,
+        "markerCount": 2,
+        "sectionBands": 5
+      },
+      "mediaView": {
+        "snapSelect": {
+          "value": "1/4",
+          "w": 78.6,
+          "h": 30
+        },
+        "viewport": {
+          "w": 1440,
+          "h": 800,
+          "dpr": 1
+        },
+        "htmlOverflow": {
+          "scrollW": 1440,
+          "clientW": 1440,
+          "scrollH": 800,
+          "clientH": 800
+        },
+        "shell": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 800,
+          "right": 1440,
+          "bottom": 800
+        },
+        "topbar": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 48,
+          "right": 1440,
+          "bottom": 48
+        },
+        "workspace": {
+          "x": 0,
+          "y": 48,
+          "w": 1440,
+          "h": 452,
+          "right": 1440,
+          "bottom": 500
+        },
+        "timeline": {
+          "x": 10,
+          "y": 500,
+          "w": 1420,
+          "h": 290,
+          "right": 1430,
+          "bottom": 790
+        },
+        "timelineBody": {
+          "x": 11,
+          "y": 541,
+          "w": 1418,
+          "h": 248,
+          "right": 1429,
+          "bottom": 789
+        },
+        "timelineToolbar": {
+          "x": 11,
+          "y": 501,
+          "w": 1418,
+          "h": 40,
+          "right": 1429,
+          "bottom": 541,
+          "scrollW": 1418,
+          "clientW": 1418,
+          "scrollH": 39,
+          "clientH": 39,
+          "overflowX": "auto",
+          "overflowY": "hidden",
+          "horizontallyOverflowing": false,
+          "scrollLeft": 0,
+          "children": [
+            {
+              "className": "tool-group",
+              "left": 21,
+              "right": 305,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group",
+              "left": 315,
+              "right": 425.7,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group tl-zoom-group",
+              "left": 435.7,
+              "right": 523.7,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group",
+              "left": 533.7,
+              "right": 672.7,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group tl-transport",
+              "left": 682.7,
+              "right": 888.7,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group bpm-group",
+              "left": 898.7,
+              "right": 1081.8,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "tool-group tempo-group",
+              "left": 1091.8,
+              "right": 1256.2,
+              "visibleInToolbar": true
+            },
+            {
+              "className": "timeline-status",
+              "left": 1266.2,
+              "right": 1419,
+              "visibleInToolbar": true
+            }
+          ]
+        },
+        "statusRect": {
+          "x": 1266.2,
+          "y": 505.5,
+          "w": 152.8,
+          "h": 30,
+          "right": 1419,
+          "bottom": 535.5
+        },
+        "tempoPill": {
+          "x": 1170.6,
+          "y": 507.5,
+          "w": 85.6,
+          "h": 26,
+          "right": 1256.2,
+          "bottom": 533.5
+        },
+        "analyzePill": {
+          "x": 1091.8,
+          "y": 507.5,
+          "w": 76.9,
+          "h": 26,
+          "right": 1168.6,
+          "bottom": 533.5
+        },
+        "timelineStatusVisible": true,
+        "timelineStatusHeight": 30,
+        "timelineStatusWrap": "nowrap/30",
+        "timelineStatusText": "00:00\n00:30\n4/4\n30 fps",
+        "scroll": {
+          "x": 167,
+          "y": 541,
+          "w": 1262,
+          "h": 248,
+          "right": 1429,
+          "bottom": 789,
+          "clientH": 248,
+          "scrollH": 248,
+          "clientW": 1262,
+          "scrollW": 2880,
+          "overflowY": "hidden"
+        },
+        "lanes": {
+          "x": 167,
+          "y": 575,
+          "w": 2880,
+          "h": 168,
+          "right": 3047,
+          "bottom": 743,
+          "top": 575
+        },
+        "labels": {
+          "x": 11,
+          "y": 541,
+          "w": 156,
+          "h": 248,
+          "right": 167,
+          "bottom": 789
+        },
+        "emptyBelowLanes": 46,
+        "previewStage": {
+          "x": 375,
+          "y": 59,
+          "w": 724,
+          "h": 382,
+          "right": 1099,
+          "bottom": 441
+        },
+        "previewFrame": {
+          "x": 411.7,
+          "y": 67,
+          "w": 650.7,
+          "h": 366,
+          "right": 1062.3,
+          "bottom": 433
+        },
+        "previewHudOverlap": {
+          "overlaps": true,
+          "safeLabel": {
+            "left": 975.78125,
+            "right": 1003.78125,
+            "top": 83.9375,
+            "bottom": 93.9375
+          },
+          "hudSpans": [
+            {
+              "left": 425.7,
+              "right": 521.4,
+              "top": 79,
+              "bottom": 93.3
+            },
+            {
+              "left": 1000.4,
+              "right": 1048.3,
+              "top": 79,
+              "bottom": 93.3
+            }
+          ],
+          "safeLabelTop": 83.9,
+          "safeLabelLeft": 975.8
+        },
+        "letterbox": {
+          "left": 36.7,
+          "right": 36.7,
+          "top": 8,
+          "bottom": 8,
+          "aspect": 1.8
+        },
+        "previewCard": {
+          "x": 374,
+          "y": 58,
+          "w": 726,
+          "h": 432,
+          "right": 1100,
+          "bottom": 490
+        },
+        "contextPanel": {
+          "x": 84,
+          "y": 58,
+          "w": 280,
+          "h": 432,
+          "right": 364,
+          "bottom": 490,
+          "clientH": 430,
+          "scrollH": 430
+        },
+        "inspector": {
+          "x": 1110,
+          "y": 58,
+          "w": 320,
+          "h": 432,
+          "right": 1430,
+          "bottom": 490,
+          "clientH": 430,
+          "scrollH": 430
+        },
+        "rail": {
+          "x": 10,
+          "y": 58,
+          "w": 64,
+          "h": 432,
+          "right": 74,
+          "bottom": 490
+        },
+        "transport": {
+          "x": 375,
+          "y": 441,
+          "w": 724,
+          "h": 48,
+          "right": 1099,
+          "bottom": 489
+        },
+        "topActionsOverlapChip": false,
+        "topActionsOverlapWindow": false,
+        "appMenuRight": 380.1,
+        "projectChipLeft": 390.1,
+        "clipped": [
+          {
+            "tag": "BUTTON",
+            "className": "ghost wide",
+            "label": "Apply to all lines",
+            "rect": {
+              "left": 1125,
+              "right": 1415,
+              "top": 624,
+              "bottom": 644.8
+            },
+            "clippedBy": "inspector-body"
+          }
+        ],
+        "scrollers": {
+          ".context-panel": {
+            "clientW": 278,
+            "clientH": 430,
+            "scrollW": 278,
+            "scrollH": 430,
+            "overflowX": "auto",
+            "overflowY": "auto",
+            "scrollableY": false,
+            "scrollableX": false
+          },
+          ".media-list": {
+            "clientW": 250,
+            "clientH": 282,
+            "scrollW": 250,
+            "scrollH": 405,
+            "overflowX": "auto",
+            "overflowY": "auto",
+            "scrollableY": true,
+            "scrollableX": false
+          },
+          ".inspector-body": {
+            "clientW": 318,
+            "clientH": 388,
+            "scrollW": 318,
+            "scrollH": 558,
+            "overflowX": "auto",
+            "overflowY": "auto",
+            "scrollableY": true,
+            "scrollableX": false
+          },
+          ".tl-scroll": {
+            "clientW": 1262,
+            "clientH": 248,
+            "scrollW": 2880,
+            "scrollH": 248,
+            "overflowX": "auto",
+            "overflowY": "hidden",
+            "scrollableY": false,
+            "scrollableX": true
+          },
+          ".timeline": {
+            "clientW": 1418,
+            "clientH": 288,
+            "scrollW": 1418,
+            "scrollH": 288,
+            "overflowX": "hidden",
+            "overflowY": "hidden",
+            "scrollableY": false,
+            "scrollableX": false
+          },
+          ".workspace": {
+            "clientW": 1440,
+            "clientH": 452,
+            "scrollW": 1440,
+            "scrollH": 452,
+            "overflowX": "visible",
+            "overflowY": "visible",
+            "scrollableY": false,
+            "scrollableX": false
+          }
+        },
+        "smallText": [
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:00",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:02",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:03",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:05",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:07",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:09",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:11",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:13",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:15",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:17",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:18",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:20",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:22",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:24",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:26",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:28",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:30",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:32",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:33",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:35",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:37",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:39",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:41",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:43",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:45",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:47",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:48",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:50",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:52",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:54",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:56",
+            "count": 1
+          },
+          {
+            "size": "7px",
+            "selector": "tl-ruler-time",
+            "sample": "00:58",
+            "count": 1
+          },
+          {
+            "size": "7.5px",
+            "selector": "mono",
+            "sample": "2",
+            "count": 2
+          },
+          {
+            "size": "7.5px",
+            "selector": "mono",
+            "sample": "1",
+            "count": 1
+          },
+          {
+            "size": "7.5px",
+            "selector": "tl-marker-label",
+            "sample": "M1",
+            "count": 1
+          },
+          {
+            "size": "7.5px",
+            "selector": "tl-marker-label",
+            "sample": "M2",
+            "count": 1
+          },
+          {
+            "size": "8px",
+            "selector": "media-badge",
+            "sample": "1",
+            "count": 1
+          },
+          {
+            "size": "8px",
+            "selector": "media-badge",
+            "sample": "cuts",
+            "count": 3
+          },
+          {
+            "size": "8px",
+            "selector": "media-badge",
+            "sample": "VFR",
+            "count": 2
+          },
+          {
+            "size": "8px",
+            "selector": "media-badge",
+            "sample": "3",
+            "count": 1
+          }
+        ],
+        "smallTextGroups": 105,
+        "smallTextElements": 116,
+        "visibleClips": 5,
+        "markerCount": 2,
+        "sectionBands": 5
+      }
+    }
+  },
+  "a11y": {
+    "tabSequence": [
+      {
+        "tag": "BODY",
+        "className": "",
+        "label": "FILE\nEDIT\nADD\nPATTERNS\nVIEW\nOPTIONS\nTOOL",
+        "inDialog": false
+      },
+      {
+        "tag": "BODY",
+        "className": "",
+        "label": "FILE\nEDIT\nADD\nPATTERNS\nVIEW\nOPTIONS\nTOOL",
+        "inDialog": false
+      },
+      {
+        "tag": "BODY",
+        "className": "",
+        "label": "FILE\nEDIT\nADD\nPATTERNS\nVIEW\nOPTIONS\nTOOL",
+        "inDialog": false
+      },
+      {
+        "tag": "BODY",
+        "className": "",
+        "label": "FILE\nEDIT\nADD\nPATTERNS\nVIEW\nOPTIONS\nTOOL",
+        "inDialog": false
+      },
+      {
+        "tag": "BODY",
+        "className": "",
+        "label": "FILE\nEDIT\nADD\nPATTERNS\nVIEW\nOPTIONS\nTOOL",
+        "inDialog": false
+      },
+      {
+        "tag": "BODY",
+        "className": "",
+        "label": "FILE\nEDIT\nADD\nPATTERNS\nVIEW\nOPTIONS\nTOOL",
+        "inDialog": false
+      },
+      {
+        "tag": "BODY",
+        "className": "",
+        "label": "FILE\nEDIT\nADD\nPATTERNS\nVIEW\nOPTIONS\nTOOL",
+        "inDialog": false
+      },
+      {
+        "tag": "BODY",
+        "className": "",
+        "label": "FILE\nEDIT\nADD\nPATTERNS\nVIEW\nOPTIONS\nTOOL",
+        "inDialog": false
+      },
+      {
+        "tag": "BODY",
+        "className": "",
+        "label": "FILE\nEDIT\nADD\nPATTERNS\nVIEW\nOPTIONS\nTOOL",
+        "inDialog": false
+      },
+      {
+        "tag": "BODY",
+        "className": "",
+        "label": "FILE\nEDIT\nADD\nPATTERNS\nVIEW\nOPTIONS\nTOOL",
+        "inDialog": false
+      }
+    ],
+    "tabMoved": false,
+    "shiftTabSequence": [
+      {
+        "tag": "BODY",
+        "className": "",
+        "label": "FILE\nEDIT\nADD\nPATTERNS\nVIEW\nOPTIONS\nTOOL",
+        "inDialog": false
+      },
+      {
+        "tag": "BODY",
+        "className": "",
+        "label": "FILE\nEDIT\nADD\nPATTERNS\nVIEW\nOPTIONS\nTOOL",
+        "inDialog": false
+      },
+      {
+        "tag": "BODY",
+        "className": "",
+        "label": "FILE\nEDIT\nADD\nPATTERNS\nVIEW\nOPTIONS\nTOOL",
+        "inDialog": false
+      }
+    ],
+    "focusProbes": [
+      {
+        "name": "FILE menu button",
+        "selector": ".app-menu-item",
+        "focused": true,
+        "focusVisible": true,
+        "indicator": "none",
+        "changed": [],
+        "after": {
+          "outlineStyle": "none",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(214, 218, 224)",
+          "boxShadow": "none",
+          "borderColor": "rgb(214, 218, 224)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "color": "rgb(214, 218, 224)"
+        }
+      },
+      {
+        "name": "project chip",
+        "selector": ".project-chip",
+        "focused": true,
+        "focusVisible": true,
+        "indicator": "none",
+        "changed": [],
+        "after": {
+          "outlineStyle": "none",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(166, 171, 179)",
+          "boxShadow": "none",
+          "borderColor": "rgb(49, 53, 60)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "color": "rgb(166, 171, 179)"
+        }
+      },
+      {
+        "name": "window control (minimize)",
+        "selector": ".window-control",
+        "focused": true,
+        "focusVisible": true,
+        "indicator": "none",
+        "changed": [],
+        "after": {
+          "outlineStyle": "none",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(166, 171, 179)",
+          "boxShadow": "none",
+          "borderColor": "rgb(166, 171, 179)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "color": "rgb(166, 171, 179)"
+        }
+      },
+      {
+        "name": "rail item (Generate)",
+        "selector": ".rail-item",
+        "focused": true,
+        "focusVisible": true,
+        "indicator": "outline",
+        "changed": [
+          "outlineStyle",
+          "outlineWidth",
+          "outlineColor"
+        ],
+        "after": {
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(195, 201, 209)",
+          "boxShadow": "rgba(163, 184, 108, 0.14) 0px 0px 0px 1px inset",
+          "borderColor": "rgba(0, 0, 0, 0)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "color": "rgb(163, 184, 108)"
+        }
+      },
+      {
+        "name": "primary Export",
+        "selector": ".top-actions .primary",
+        "focused": true,
+        "focusVisible": true,
+        "indicator": "outline",
+        "changed": [
+          "outlineStyle",
+          "outlineWidth",
+          "outlineColor"
+        ],
+        "after": {
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(195, 201, 209)",
+          "boxShadow": "rgba(255, 255, 255, 0.26) 0px 1px 0px 0px inset",
+          "borderColor": "rgb(163, 184, 108)",
+          "backgroundColor": "rgb(163, 184, 108)",
+          "color": "rgb(11, 12, 14)"
+        }
+      },
+      {
+        "name": "ghost 16:9",
+        "selector": ".top-actions .ghost",
+        "focused": true,
+        "focusVisible": true,
+        "indicator": "outline",
+        "changed": [
+          "outlineStyle",
+          "outlineWidth",
+          "outlineColor"
+        ],
+        "after": {
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(195, 201, 209)",
+          "boxShadow": "rgba(255, 255, 255, 0.024) 0px 1px 0px 0px inset",
+          "borderColor": "rgb(49, 53, 60)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "color": "rgb(236, 238, 240)"
+        }
+      },
+      {
+        "name": "timeline icon-button (zoom out)",
+        "selector": ".tl-zoom-group .icon-button",
+        "focused": true,
+        "focusVisible": true,
+        "indicator": "outline",
+        "changed": [
+          "outlineStyle",
+          "outlineWidth",
+          "outlineColor"
+        ],
+        "after": {
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(195, 201, 209)",
+          "boxShadow": "none",
+          "borderColor": "rgba(0, 0, 0, 0)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "color": "rgb(166, 171, 179)"
+        }
+      },
+      {
+        "name": "timeline tool-pill (Loop)",
+        "selector": ".tl-toggle:not(.active)",
+        "focused": true,
+        "focusVisible": true,
+        "indicator": "outline",
+        "changed": [
+          "outlineStyle",
+          "outlineWidth",
+          "outlineColor"
+        ],
+        "after": {
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(195, 201, 209)",
+          "boxShadow": "rgba(255, 255, 255, 0.024) 0px 1px 0px 0px inset",
+          "borderColor": "rgb(49, 53, 60)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "color": "rgb(166, 171, 179)"
+        }
+      },
+      {
+        "name": "timeline play",
+        "selector": ".tl-play",
+        "focused": true,
+        "focusVisible": true,
+        "indicator": "outline",
+        "changed": [
+          "outlineStyle",
+          "outlineWidth",
+          "outlineColor"
+        ],
+        "after": {
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(195, 201, 209)",
+          "boxShadow": "none",
+          "borderColor": "rgb(163, 184, 108)",
+          "backgroundColor": "rgb(163, 184, 108)",
+          "color": "rgb(11, 12, 14)"
+        }
+      },
+      {
+        "name": "snap select",
+        "selector": ".tl-snap select",
+        "focused": true,
+        "focusVisible": true,
+        "indicator": "none",
+        "changed": [],
+        "after": {
+          "outlineStyle": "none",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(236, 238, 240)",
+          "boxShadow": "none",
+          "borderColor": "rgb(236, 238, 240)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "color": "rgb(236, 238, 240)"
+        }
+      },
+      {
+        "name": "BPM input",
+        "selector": ".bpm-input",
+        "focused": true,
+        "focusVisible": true,
+        "indicator": "border-color",
+        "changed": [
+          "borderColor"
+        ],
+        "after": {
+          "outlineStyle": "none",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(236, 238, 240)",
+          "boxShadow": "none",
+          "borderColor": "rgba(163, 184, 108, 0.5)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "color": "rgb(236, 238, 240)"
+        }
+      },
+      {
+        "name": "timeline Timings button",
+        "selector": ".timings-trigger",
+        "focused": true,
+        "focusVisible": true,
+        "indicator": "outline",
+        "changed": [
+          "outlineStyle",
+          "outlineWidth"
+        ],
+        "after": {
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(195, 201, 209)",
+          "boxShadow": "rgba(255, 255, 255, 0.024) 0px 1px 0px 0px inset",
+          "borderColor": "rgb(49, 53, 60)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "color": "rgb(195, 201, 209)"
+        }
+      },
+      {
+        "name": "transport play",
+        "selector": ".transport .play-button",
+        "focused": true,
+        "focusVisible": true,
+        "indicator": "outline",
+        "changed": [
+          "outlineStyle",
+          "outlineWidth",
+          "outlineColor"
+        ],
+        "after": {
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(195, 201, 209)",
+          "boxShadow": "none",
+          "borderColor": "rgb(163, 184, 108)",
+          "backgroundColor": "rgb(163, 184, 108)",
+          "color": "rgb(11, 12, 14)"
+        }
+      },
+      {
+        "name": "transport icon",
+        "selector": ".transport .icon-button",
+        "focused": true,
+        "focusVisible": true,
+        "indicator": "outline",
+        "changed": [
+          "outlineStyle",
+          "outlineWidth",
+          "outlineColor"
+        ],
+        "after": {
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(195, 201, 209)",
+          "boxShadow": "none",
+          "borderColor": "rgba(0, 0, 0, 0)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "color": "rgb(166, 171, 179)"
+        }
+      },
+      {
+        "name": "inspector textarea",
+        "selector": ".inspector textarea",
+        "focused": true,
+        "focusVisible": true,
+        "indicator": "border-color",
+        "changed": [
+          "borderColor"
+        ],
+        "after": {
+          "outlineStyle": "none",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(236, 238, 240)",
+          "boxShadow": "none",
+          "borderColor": "rgba(163, 184, 108, 0.5)",
+          "backgroundColor": "rgb(12, 14, 16)",
+          "color": "rgb(236, 238, 240)"
+        }
+      },
+      {
+        "name": "inspector select",
+        "selector": ".inspector select",
+        "focused": true,
+        "focusVisible": true,
+        "indicator": "border-color",
+        "changed": [
+          "borderColor"
+        ],
+        "after": {
+          "outlineStyle": "none",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(236, 238, 240)",
+          "boxShadow": "none",
+          "borderColor": "rgba(163, 184, 108, 0.5)",
+          "backgroundColor": "rgb(12, 14, 16)",
+          "color": "rgb(236, 238, 240)"
+        }
+      },
+      {
+        "name": "inspector range",
+        "selector": ".inspector input[type=range]",
+        "focused": true,
+        "focusVisible": true,
+        "indicator": "outline",
+        "changed": [
+          "outlineStyle",
+          "outlineWidth",
+          "outlineColor"
+        ],
+        "after": {
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(195, 201, 209)",
+          "boxShadow": "none",
+          "borderColor": "rgb(236, 238, 240)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "color": "rgb(236, 238, 240)"
+        }
+      }
+    ],
+    "dom": {
+      "unnamed": [],
+      "unnamedCount": 0,
+      "numericOnly": [
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "className": "tl-marker-list-button",
+          "id": null,
+          "name": "2"
+        }
+      ],
+      "titleOnly": [],
+      "tinyGroups": [
+        {
+          "tag": "BUTTON",
+          "className": "track-btn ",
+          "name": "Mute Text",
+          "w": 17,
+          "h": 17,
+          "count": 12
+        },
+        {
+          "tag": "BUTTON",
+          "className": "tl-marker",
+          "name": "M1",
+          "w": 17,
+          "h": 33,
+          "count": 2
+        },
+        {
+          "tag": "BUTTON",
+          "className": "ghost wide",
+          "name": "Apply to all lines",
+          "w": 290,
+          "h": 20.8,
+          "count": 1
+        },
+        {
+          "tag": "BUTTON",
+          "className": "tl-marker-list-button",
+          "name": "2",
+          "w": 50.4,
+          "h": 22,
+          "count": 1
+        }
+      ],
+      "tinyCount": 16,
+      "iconOnly": [],
+      "headings": [
+        {
+          "level": 2,
+          "text": "Media"
+        },
+        {
+          "level": 2,
+          "text": "Generate"
+        }
+      ],
+      "ariaMeta": [
+        {
+          "tag": "BUTTON",
+          "className": "app-menu-item ",
+          "haspopup": "dialog",
+          "expanded": "false",
+          "name": "FILE"
+        },
+        {
+          "tag": "BUTTON",
+          "className": "project-chip ",
+          "haspopup": "dialog",
+          "expanded": "false",
+          "name": "Untitled project DRAFT"
+        },
+        {
+          "tag": "BUTTON",
+          "className": "tool-pill tempo-pill ",
+          "haspopup": null,
+          "expanded": "false",
+          "name": "Tempo"
+        },
+        {
+          "tag": "BUTTON",
+          "className": "tl-marker-list-button",
+          "haspopup": null,
+          "expanded": "false",
+          "name": "2"
+        }
+      ],
+      "imgsNoAlt": 0,
+      "liveRegions": [],
+      "smallFonts": {
+        "badge@9.5px": 1,
+        "mono@9.5px": 6,
+        "mono@9px": 3,
+        "mono@7.5px": 3,
+        "track-btn@8px": 9,
+        "tl-ruler-bar@8.5px": 32,
+        "tl-ruler-time@7px": 32,
+        "tl-marker-label@7.5px": 2,
+        "tl-clip-label@9px": 3,
+        "tl-section-chip@8.5px": 5
+      },
+      "counts": {
+        "buttons": 73,
+        "focusable": 89
+      }
+    },
+    "english": {
+      "texts": [
+        {
+          "key": "app-menu-label :: FILE",
+          "count": 1
+        },
+        {
+          "key": "app-menu-label :: EDIT",
+          "count": 1
+        },
+        {
+          "key": "app-menu-label :: ADD",
+          "count": 1
+        },
+        {
+          "key": "app-menu-label :: PATTERNS",
+          "count": 1
+        },
+        {
+          "key": "app-menu-label :: VIEW",
+          "count": 1
+        },
+        {
+          "key": "app-menu-label :: OPTIONS",
+          "count": 1
+        },
+        {
+          "key": "app-menu-label :: TOOLS",
+          "count": 1
+        },
+        {
+          "key": "app-menu-label :: HELP",
+          "count": 1
+        },
+        {
+          "key": "project-name :: Untitled project",
+          "count": 1
+        },
+        {
+          "key": "primary :: Export",
+          "count": 1
+        },
+        {
+          "key": "SPAN :: Generate",
+          "count": 1
+        },
+        {
+          "key": "SPAN :: Media",
+          "count": 1
+        },
+        {
+          "key": "SPAN :: Lyrics",
+          "count": 1
+        },
+        {
+          "key": "SPAN :: Text",
+          "count": 1
+        },
+        {
+          "key": "SPAN :: Effects",
+          "count": 1
+        },
+        {
+          "key": "SPAN :: Presets",
+          "count": 1
+        },
+        {
+          "key": "SPAN :: Settings",
+          "count": 1
+        },
+        {
+          "key": "eyebrow :: Pulse engine",
+          "count": 1
+        },
+        {
+          "key": "H2 :: Generate",
+          "count": 1
+        },
+        {
+          "key": "field-label :: Seed",
+          "count": 1
+        },
+        {
+          "key": "field-label :: Intensity",
+          "count": 1
+        },
+        {
+          "key": "mono :: Balanced",
+          "count": 1
+        },
+        {
+          "key": "STRONG :: Calm",
+          "count": 1
+        },
+        {
+          "key": "STRONG :: Balanced",
+          "count": 1
+        },
+        {
+          "key": "STRONG :: Hype",
+          "count": 1
+        },
+        {
+          "key": "primary :: Generate draft",
+          "count": 1
+        },
+        {
+          "key": "SPAN :: Locked clips",
+          "count": 1
+        },
+        {
+          "key": "mono :: Bar 7 · Chorus",
+          "count": 1
+        },
+        {
+          "key": "active :: Text",
+          "count": 1
+        },
+        {
+          "key": "BUTTON :: Effects",
+          "count": 1
+        },
+        {
+          "key": "BUTTON :: Settings",
+          "count": 1
+        },
+        {
+          "key": "field-label :: Text",
+          "count": 1
+        },
+        {
+          "key": "field-label :: Font",
+          "count": 1
+        },
+        {
+          "key": "field-label :: Weight",
+          "count": 1
+        },
+        {
+          "key": "field-label :: Color",
+          "count": 1
+        },
+        {
+          "key": "field-label :: Size",
+          "count": 1
+        },
+        {
+          "key": "field-label :: Position X",
+          "count": 1
+        },
+        {
+          "key": "field-label :: Position Y",
+          "count": 1
+        },
+        {
+          "key": "field-label :: Animation",
+          "count": 1
+        },
+        {
+          "key": "field-label :: Word override",
+          "count": 1
+        },
+        {
+          "key": "ghost :: Apply to all lines",
+          "count": 1
+        },
+        {
+          "key": "tool-pill :: Follow",
+          "count": 1
+        },
+        {
+          "key": "tool-pill :: Loop",
+          "count": 1
+        },
+        {
+          "key": "tool-pill :: Timings",
+          "count": 1
+        },
+        {
+          "key": "tool-pill :: Tempo",
+          "count": 1
+        },
+        {
+          "key": "tl-track-name :: Text",
+          "count": 1
+        },
+        {
+          "key": "tl-track-name :: Video",
+          "count": 1
+        },
+        {
+          "key": "tl-track-name :: Audio",
+          "count": 1
+        },
+        {
+          "key": "tl-clip-label :: intro_city_street_4k_25fps_v2.mp4",
+          "count": 1
+        },
+        {
+          "key": "tl-clip-label :: chorus_wide_shot.mp4",
+          "count": 1
+        },
+        {
+          "key": "tl-clip-label :: electronic-128.wav",
+          "count": 1
+        }
+      ],
+      "attrs": [
+        "title=\"EDIT — placeholder\" <app-menu-item>",
+        "title=\"ADD — placeholder\" <app-menu-item>",
+        "title=\"PATTERNS — placeholder\" <app-menu-item>",
+        "title=\"VIEW — placeholder\" <app-menu-item>",
+        "title=\"OPTIONS — placeholder\" <app-menu-item>",
+        "title=\"TOOLS — placeholder\" <app-menu-item>",
+        "title=\"HELP — placeholder\" <app-menu-item>",
+        "title=\"Untitled project\" <project-name>",
+        "title=\"Generate\" <rail-item>",
+        "title=\"Media\" <rail-item>",
+        "title=\"Lyrics\" <rail-item>",
+        "title=\"Text\" <rail-item>",
+        "title=\"Effects\" <rail-item>",
+        "title=\"Presets\" <rail-item>",
+        "title=\"Settings\" <rail-item>",
+        "title=\"BPM\" <tool-pill>",
+        "aria-label=\"BPM\" <bpm-input>",
+        "aria-label=\"Mute Text\" <track-btn>",
+        "aria-label=\"Solo Text\" <track-btn>",
+        "aria-label=\"Lock Text\" <track-btn>",
+        "aria-label=\"Hide Text\" <track-btn>",
+        "aria-label=\"Mute Video\" <track-btn>",
+        "aria-label=\"Solo Video\" <track-btn>",
+        "aria-label=\"Lock Video\" <track-btn>",
+        "aria-label=\"Hide Video\" <track-btn>",
+        "aria-label=\"Mute Audio\" <track-btn>",
+        "aria-label=\"Solo Audio\" <track-btn>",
+        "aria-label=\"Lock Audio\" <track-btn>",
+        "aria-label=\"Hide Audio\" <track-btn>"
+      ]
+    },
+    "dialog": {
+      "dialogInfo": {
+        "role": "dialog",
+        "ariaModal": null,
+        "labelledby": "Lyrics & Timings",
+        "describedby": "Lines, word timings and tap sync in one place. Import a file",
+        "initialFocus": {
+          "tag": "BUTTON",
+          "className": "icon-button",
+          "label": "Закрыть",
+          "text": "×"
+        },
+        "rect": {
+          "x": 140,
+          "y": 160.25,
+          "w": 1160,
+          "h": 579.5,
+          "right": 1300,
+          "bottom": 739.75
+        }
+      },
+      "openAfterSpace": false,
+      "spaceClosesDialog": true,
+      "tabTrapAllInside": true,
+      "tabTrapUnique": 14,
+      "tabTrap": [
+        {
+          "tag": "BUTTON",
+          "className": "icon-button",
+          "label": "Закрыть",
+          "inDialog": true
+        },
+        {
+          "tag": "BUTTON",
+          "className": "icon-button",
+          "label": "Добавить строку",
+          "inDialog": true
+        },
+        {
+          "tag": "BUTTON",
+          "className": "timing-import",
+          "label": "Import JSON / CSV",
+          "inDialog": true
+        },
+        {
+          "tag": "BUTTON",
+          "className": "timing-line selected",
+          "label": "01\nЯ так хочу\n3",
+          "inDialog": true
+        },
+        {
+          "tag": "BUTTON",
+          "className": "timing-line ",
+          "label": "02\nБегать по краю\n3",
+          "inDialog": true
+        },
+        {
+          "tag": "BUTTON",
+          "className": "timing-line ",
+          "label": "03\nИ снова в ночь\n3",
+          "inDialog": true
+        },
+        {
+          "tag": "BUTTON",
+          "className": "timing-line ",
+          "label": "04\nЯ так хочу\n3",
+          "inDialog": true
+        },
+        {
+          "tag": "INPUT",
+          "className": "",
+          "label": "Слово Я",
+          "inDialog": true
+        },
+        {
+          "tag": "INPUT",
+          "className": "mono",
+          "label": "Начало Я",
+          "inDialog": true
+        },
+        {
+          "tag": "INPUT",
+          "className": "mono",
+          "label": "Конец Я",
+          "inDialog": true
+        },
+        {
+          "tag": "BUTTON",
+          "className": "",
+          "label": "Раньше на 50 мс",
+          "inDialog": true
+        },
+        {
+          "tag": "BUTTON",
+          "className": "",
+          "label": "Позже на 50 мс",
+          "inDialog": true
+        },
+        {
+          "tag": "BUTTON",
+          "className": "icon-button danger-hover",
+          "label": "Удалить Я",
+          "inDialog": true
+        },
+        {
+          "tag": "INPUT",
+          "className": "",
+          "label": "Слово так",
+          "inDialog": true
+        }
+      ],
+      "pluralization": {
+        "editorHead": "1 words · 0.40 s",
+        "foot": "Line 05 / 05 · 1 words",
+        "lineCount": 5,
+        "wordRows": 1
+      },
+      "enterAddsWord": false,
+      "rowsBefore": 1,
+      "rowsAfter": 1,
+      "dialogAt1280": {
+        "rect": {
+          "x": 60,
+          "y": 110.25,
+          "w": 1160,
+          "h": 579.5,
+          "right": 1220,
+          "bottom": 689.75
+        },
+        "viewport": {
+          "w": 1280,
+          "h": 800
+        },
+        "fitsViewport": true,
+        "bodyScrollH": 426,
+        "bodyClientH": 426,
+        "editorScroll": {
+          "scrollW": 686,
+          "clientW": 686
+        }
+      },
+      "dialogAfterEscape": {
+        "open": false,
+        "focus": {
+          "tag": "BODY",
+          "className": "",
+          "label": "FILE\nEDIT\nADD\nPATTERNS\nVIEW\nOPTIONS\nTOOL",
+          "inDialog": false
+        }
+      }
+    },
+    "nav": {
+      "navResults": [
+        {
+          "clicked": "Lyrics",
+          "activeRail": "Lyrics",
+          "shownHeading": "Generate",
+          "shownEyebrow": "Pulse engine"
+        },
+        {
+          "clicked": "Text",
+          "activeRail": "Text",
+          "shownHeading": "Generate",
+          "shownEyebrow": "Pulse engine"
+        },
+        {
+          "clicked": "Effects",
+          "activeRail": "Effects",
+          "shownHeading": "Generate",
+          "shownEyebrow": "Pulse engine"
+        },
+        {
+          "clicked": "Presets",
+          "activeRail": "Presets",
+          "shownHeading": "Generate",
+          "shownEyebrow": "Pulse engine"
+        },
+        {
+          "clicked": "Settings",
+          "activeRail": "Settings",
+          "shownHeading": "Generate",
+          "shownEyebrow": "Pulse engine"
+        },
+        {
+          "clicked": "Media",
+          "activeRail": "Media",
+          "shownHeading": "Media",
+          "shownEyebrow": "Library"
+        },
+        {
+          "clicked": "Generate",
+          "activeRail": "Generate",
+          "shownHeading": "Generate",
+          "shownEyebrow": "Pulse engine"
+        }
+      ],
+      "inspectorTabs": [
+        {
+          "clicked": "Effects",
+          "activeTab": "Text",
+          "activeCount": 1,
+          "textareaPresent": true
+        },
+        {
+          "clicked": "Settings",
+          "activeTab": "Text",
+          "activeCount": 1,
+          "textareaPresent": true
+        },
+        {
+          "clicked": "Text",
+          "activeTab": "Text",
+          "activeCount": 1,
+          "textareaPresent": true
+        }
+      ],
+      "inert": [
+        {
+          "name": "Export (topbar)",
+          "selector": ".top-actions .primary",
+          "changed": false,
+          "before": {
+            "notice": null,
+            "menus": 0,
+            "dialogs": 0,
+            "heading": "Generate",
+            "bodyLen": 77879,
+            "selected": 1
+          },
+          "after": {
+            "notice": null,
+            "menus": 0,
+            "dialogs": 0,
+            "heading": "Generate",
+            "bodyLen": 77879,
+            "selected": 1
+          }
+        },
+        {
+          "name": "16:9 aspect (topbar)",
+          "selector": ".top-actions .ghost",
+          "changed": false,
+          "before": {
+            "notice": null,
+            "menus": 0,
+            "dialogs": 0,
+            "heading": "Generate",
+            "bodyLen": 77879,
+            "selected": 1
+          },
+          "after": {
+            "notice": null,
+            "menus": 0,
+            "dialogs": 0,
+            "heading": "Generate",
+            "bodyLen": 77879,
+            "selected": 1
+          }
+        },
+        {
+          "name": "EDIT placeholder menu",
+          "selector": ".app-menu-item:nth-of-type(2)",
+          "changed": false,
+          "before": {
+            "notice": null,
+            "menus": 0,
+            "dialogs": 0,
+            "heading": "Generate",
+            "bodyLen": 77879,
+            "selected": 1
+          },
+          "after": {
+            "notice": null,
+            "menus": 0,
+            "dialogs": 0,
+            "heading": "Generate",
+            "bodyLen": 77879,
+            "selected": 1
+          }
+        },
+        {
+          "name": "New seed button",
+          "selector": "button[aria-label=\"Новый seed\"]",
+          "changed": false,
+          "before": {
+            "notice": null,
+            "menus": 0,
+            "dialogs": 0,
+            "heading": "Generate",
+            "bodyLen": 77879,
+            "selected": 1
+          },
+          "after": {
+            "notice": null,
+            "menus": 0,
+            "dialogs": 0,
+            "heading": "Generate",
+            "bodyLen": 77879,
+            "selected": 1
+          }
+        },
+        {
+          "name": "Generate draft",
+          "selector": ".context-view:not(.is-hidden) .primary.wide",
+          "changed": false,
+          "before": {
+            "notice": null,
+            "menus": 0,
+            "dialogs": 0,
+            "heading": "Generate",
+            "bodyLen": 77879,
+            "selected": 1
+          },
+          "after": {
+            "notice": null,
+            "menus": 0,
+            "dialogs": 0,
+            "heading": "Generate",
+            "bodyLen": 77879,
+            "selected": 1
+          }
+        },
+        {
+          "name": "Inspector Apply to all lines",
+          "selector": ".inspector .ghost.wide",
+          "changed": false,
+          "before": {
+            "notice": null,
+            "menus": 0,
+            "dialogs": 0,
+            "heading": "Generate",
+            "bodyLen": 77879,
+            "selected": 1
+          },
+          "after": {
+            "notice": null,
+            "menus": 0,
+            "dialogs": 0,
+            "heading": "Generate",
+            "bodyLen": 77879,
+            "selected": 1
+          }
+        },
+        {
+          "name": "Rail Lyrics",
+          "selector": ".rail-item:nth-child(3)",
+          "changed": false,
+          "before": {
+            "notice": null,
+            "menus": 0,
+            "dialogs": 0,
+            "heading": "Generate",
+            "bodyLen": 77879,
+            "selected": 1
+          },
+          "after": {
+            "notice": null,
+            "menus": 0,
+            "dialogs": 0,
+            "heading": "Generate",
+            "bodyLen": 77879,
+            "selected": 1
+          }
+        }
+      ],
+      "placeholderTitles": [
+        null,
+        "EDIT — placeholder",
+        "ADD — placeholder",
+        "PATTERNS — placeholder",
+        "VIEW — placeholder",
+        "OPTIONS — placeholder",
+        "TOOLS — placeholder",
+        "HELP — placeholder"
+      ]
+    },
+    "menus": {
+      "clipMenuInfo": {
+        "items": [
+          {
+            "text": "Copy",
+            "disabled": false
+          },
+          {
+            "text": "Cut",
+            "disabled": false
+          },
+          {
+            "text": "Duplicate",
+            "disabled": false
+          },
+          {
+            "text": "Split at playhead",
+            "disabled": true
+          },
+          {
+            "text": "Delete",
+            "disabled": false
+          },
+          {
+            "text": "Lock track",
+            "disabled": false
+          }
+        ],
+        "role": null,
+        "ariaLabel": null,
+        "itemRoles": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "rect": {
+          "x": 359,
+          "y": 660,
+          "w": 216,
+          "h": 196
+        },
+        "focused": "BODY."
+      },
+      "clipMenuClosedByEscape": true,
+      "laneMenuItems": [
+        "Copy",
+        "Cut",
+        "Duplicate",
+        "Split at playhead",
+        "Delete",
+        "Lock track"
+      ],
+      "markerMenuInfo": {
+        "header": "MARKERS",
+        "rows": [
+          "M1 00:08.000",
+          "M2 00:16.000"
+        ],
+        "role": null,
+        "buttonAria": null,
+        "buttonText": "2",
+        "buttonExpanded": "true"
+      },
+      "tempoMenuInfo": {
+        "role": "dialog",
+        "ariaLabel": "Темп и сетка",
+        "rect": {
+          "x": 1170,
+          "y": 642,
+          "w": 262,
+          "h": 220
+        },
+        "inViewport": true,
+        "hitCenter": "SELECT.tl-tempo-select",
+        "text": "ТЕМП И СЕТКА 94% TAP ÷2 ×2 Смещение с Размер 2/4 3/4 4/4 6/4 8/4 Метроном выкл Сбросить офсет 5 секций"
+      },
+      "fileMenuInfo": {
+        "role": null,
+        "ariaLabel": null,
+        "items": [
+          "New project",
+          "Open project…",
+          "Save",
+          "Save as…",
+          "Night Drive (final cut).lyrx31.12.2026",
+          "Recovered project.lyrx30.12.2026"
+        ],
+        "captions": [
+          "Projects"
+        ],
+        "fileButtonHaspopup": "dialog",
+        "fileButtonExpanded": "true",
+        "chipHaspopup": "dialog"
+      },
+      "projectMenuInfo": {
+        "role": null,
+        "items": [
+          "Night Drive (final cut).lyrx",
+          "Recovered project.lyrx"
+        ],
+        "animation": "project-menu-in 0.15s"
+      }
+    },
+    "empty": {
+      "emptyInfo": {
+        "mediaEmpty": "No media yet Import a folder, drop files, or drag assets to the timeline. Right-click an asset for actions.",
+        "timelineHint": "Перетащи медиа из пула на таймлайн",
+        "clips": 0,
+        "poolSummary": "POOL 0 assets · 00:00"
+      },
+      "emptyFileMenu": {
+        "text": "New project Open project… Save Save as… PROJECTS No projects yet"
+      },
+      "emptyMarkerMenu": {
+        "text": "MARKERS No markers yet"
+      }
+    }
+  },
+  "contrast": {
+    "tokens": {
+      "bg": "#111316",
+      "panel": "#181b1f",
+      "panelRaised": "#1f2328",
+      "panelSoft": "#0c0e10",
+      "border": "#31353c",
+      "text": "#eceef0",
+      "muted": "#a6abb3",
+      "accent": "#a3b86c",
+      "accentStrong": "#b7cb80",
+      "accentActive": "#a8be74",
+      "steel": "#c3c9d1",
+      "danger": "#d96a6a",
+      "warning": "#c9a45e",
+      "content": "#8e74ae",
+      "lane": "#141619",
+      "menu": "#1a1c20",
+      "preview": "#0d0f12",
+      "previewDeep": "#090a0c"
+    },
+    "table": [
+      {
+        "name": "text on bg",
+        "fg": "#eceef0",
+        "bg": "#111316",
+        "ratio": 16,
+        "threshold": 4.5,
+        "pass": true,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "text on panel",
+        "fg": "#eceef0",
+        "bg": "#181b1f",
+        "ratio": 14.85,
+        "threshold": 4.5,
+        "pass": true,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "text on panel-raised",
+        "fg": "#eceef0",
+        "bg": "#1f2328",
+        "ratio": 13.58,
+        "threshold": 4.5,
+        "pass": true,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "text on panel-soft",
+        "fg": "#eceef0",
+        "bg": "#0c0e10",
+        "ratio": 16.63,
+        "threshold": 4.5,
+        "pass": true,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "muted on bg",
+        "fg": "#a6abb3",
+        "bg": "#111316",
+        "ratio": 8.06,
+        "threshold": 4.5,
+        "pass": true,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "muted on panel",
+        "fg": "#a6abb3",
+        "bg": "#181b1f",
+        "ratio": 7.49,
+        "threshold": 4.5,
+        "pass": true,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "muted on panel-raised",
+        "fg": "#a6abb3",
+        "bg": "#1f2328",
+        "ratio": 6.84,
+        "threshold": 4.5,
+        "pass": true,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "muted on panel-soft",
+        "fg": "#a6abb3",
+        "bg": "#0c0e10",
+        "ratio": 8.38,
+        "threshold": 4.5,
+        "pass": true,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "muted on lane (#141619)",
+        "fg": "#a6abb3",
+        "bg": "#141619",
+        "ratio": 7.85,
+        "threshold": 4.5,
+        "pass": true,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "muted on menu (#1a1c20)",
+        "fg": "#a6abb3",
+        "bg": "#1a1c20",
+        "ratio": 7.39,
+        "threshold": 4.5,
+        "pass": true,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "accent on panel",
+        "fg": "#a3b86c",
+        "bg": "#181b1f",
+        "ratio": 7.92,
+        "threshold": 4.5,
+        "pass": true,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "accent on bg",
+        "fg": "#a3b86c",
+        "bg": "#111316",
+        "ratio": 8.53,
+        "threshold": 4.5,
+        "pass": true,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "accent on accent-soft over panel",
+        "fg": "#a3b86c",
+        "bg": "rgb(38,43,39)",
+        "ratio": 6.63,
+        "threshold": 4.5,
+        "pass": true,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "accent-strong on panel",
+        "fg": "#b7cb80",
+        "bg": "#181b1f",
+        "ratio": 9.76,
+        "threshold": 4.5,
+        "pass": true,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "steel on panel",
+        "fg": "#c3c9d1",
+        "bg": "#181b1f",
+        "ratio": 10.36,
+        "threshold": 4.5,
+        "pass": true,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "steel on bg",
+        "fg": "#c3c9d1",
+        "bg": "#111316",
+        "ratio": 11.16,
+        "threshold": 4.5,
+        "pass": true,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "warning on bg",
+        "fg": "#c9a45e",
+        "bg": "#111316",
+        "ratio": 7.94,
+        "threshold": 4.5,
+        "pass": true,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "warning on panel",
+        "fg": "#c9a45e",
+        "bg": "#181b1f",
+        "ratio": 7.37,
+        "threshold": 4.5,
+        "pass": true,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "warning on warning-tint over panel",
+        "fg": "#c9a45e",
+        "bg": "rgb(38,38,36)",
+        "ratio": 6.46,
+        "threshold": 4.5,
+        "pass": true,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "danger on bg",
+        "fg": "#d96a6a",
+        "bg": "#111316",
+        "ratio": 5.51,
+        "threshold": 4.5,
+        "pass": true,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "danger on panel",
+        "fg": "#d96a6a",
+        "bg": "#181b1f",
+        "ratio": 5.12,
+        "threshold": 4.5,
+        "pass": true,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "danger on danger-tint over panel",
+        "fg": "#d96a6a",
+        "bg": "rgb(39,33,37)",
+        "ratio": 4.66,
+        "threshold": 4.5,
+        "pass": true,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "content on bg",
+        "fg": "#8e74ae",
+        "bg": "#111316",
+        "ratio": 4.66,
+        "threshold": 4.5,
+        "pass": true,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "content on panel",
+        "fg": "#8e74ae",
+        "bg": "#181b1f",
+        "ratio": 4.33,
+        "threshold": 4.5,
+        "pass": false,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "content on preview (#0d0f12) — lyric is large text (>=34px, needs 3:1)",
+        "fg": "#8e74ae",
+        "bg": "#0d0f12",
+        "ratio": 4.81,
+        "threshold": 3,
+        "pass": true,
+        "large": true,
+        "ui": false
+      },
+      {
+        "name": "content on preview deep (#090a0c) — large text",
+        "fg": "#8e74ae",
+        "bg": "#090a0c",
+        "ratio": 4.96,
+        "threshold": 3,
+        "pass": true,
+        "large": true,
+        "ui": false
+      },
+      {
+        "name": "primary label #0b0c0e on accent",
+        "fg": "#0b0c0e",
+        "bg": "#a3b86c",
+        "ratio": 8.97,
+        "threshold": 4.5,
+        "pass": true,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "primary label on accent-strong (hover)",
+        "fg": "#0b0c0e",
+        "bg": "#b7cb80",
+        "ratio": 11.06,
+        "threshold": 4.5,
+        "pass": true,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "primary label on #a8be74 (active)",
+        "fg": "#0b0c0e",
+        "bg": "#a8be74",
+        "ratio": 9.58,
+        "threshold": 4.5,
+        "pass": true,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "topbar menu #d6dae0 on #1c1f24",
+        "fg": "#d6dae0",
+        "bg": "#1c1f24",
+        "ratio": 11.77,
+        "threshold": 4.5,
+        "pass": true,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "topbar menu #d6dae0 on #141619",
+        "fg": "#d6dae0",
+        "bg": "#141619",
+        "ratio": 12.92,
+        "threshold": 4.5,
+        "pass": true,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "track-btn #7b7f88 on #121417",
+        "fg": "#7b7f88",
+        "bg": "#121417",
+        "ratio": 4.6,
+        "threshold": 4.5,
+        "pass": true,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "tool-pill.muted #5e6068 on #15171a",
+        "fg": "#5e6068",
+        "bg": "#15171a",
+        "ratio": 2.86,
+        "threshold": 4.5,
+        "pass": false,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "ruler bar #cbd0d7 on #17191d",
+        "fg": "#cbd0d7",
+        "bg": "#17191d",
+        "ratio": 11.35,
+        "threshold": 4.5,
+        "pass": true,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "ruler time muted @75% over #17191d",
+        "fg": "rgb(130,135,142)",
+        "bg": "#17191d",
+        "ratio": 4.84,
+        "threshold": 4.5,
+        "pass": true,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "preview HUD rgba(238,240,242,.52) over #0d0f12",
+        "fg": "rgb(130,132,134)",
+        "bg": "#0d0f12",
+        "ratio": 5.11,
+        "threshold": 4.5,
+        "pass": true,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "preview footer rgba(238,240,242,.46) over #0b0d0f",
+        "fg": "rgb(115,117,119)",
+        "bg": "#0b0d0f",
+        "ratio": 4.23,
+        "threshold": 4.5,
+        "pass": false,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "SAFE label rgba(255,255,255,.22) over #0d0f12",
+        "fg": "rgb(66,68,70)",
+        "bg": "#0d0f12",
+        "ratio": 1.96,
+        "threshold": 4.5,
+        "pass": false,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "banned media row: text at 42% opacity over panel",
+        "fg": "rgb(113,116,119)",
+        "bg": "#181b1f",
+        "ratio": 3.66,
+        "threshold": 4.5,
+        "pass": false,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "banned media row: muted at 42% opacity over panel",
+        "fg": "rgb(84,87,93)",
+        "bg": "#181b1f",
+        "ratio": 2.4,
+        "threshold": 4.5,
+        "pass": false,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "hidden track label: controls at 50% over #1a1d21",
+        "fg": "rgb(96,100,106)",
+        "bg": "#1a1d21",
+        "ratio": 2.84,
+        "threshold": 4.5,
+        "pass": false,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "media-badge VFR #d8b76a on badge tint",
+        "fg": "#d8b76a",
+        "bg": "rgb(36,36,36)",
+        "ratio": 8.05,
+        "threshold": 4.5,
+        "pass": true,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "app-notice #e6d7b0 on #232018",
+        "fg": "#e6d7b0",
+        "bg": "#232018",
+        "ratio": 11.39,
+        "threshold": 4.5,
+        "pass": true,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "input focus border rgba(163,184,108,.5) over #0c0e10 vs border #31353c",
+        "fg": "rgb(88,99,62)",
+        "bg": "#31353c",
+        "ratio": 1.91,
+        "threshold": 3,
+        "pass": false,
+        "large": false,
+        "ui": true
+      }
+    ],
+    "failures": [
+      {
+        "name": "content on panel",
+        "fg": "#8e74ae",
+        "bg": "#181b1f",
+        "ratio": 4.33,
+        "threshold": 4.5,
+        "pass": false,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "tool-pill.muted #5e6068 on #15171a",
+        "fg": "#5e6068",
+        "bg": "#15171a",
+        "ratio": 2.86,
+        "threshold": 4.5,
+        "pass": false,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "preview footer rgba(238,240,242,.46) over #0b0d0f",
+        "fg": "rgb(115,117,119)",
+        "bg": "#0b0d0f",
+        "ratio": 4.23,
+        "threshold": 4.5,
+        "pass": false,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "SAFE label rgba(255,255,255,.22) over #0d0f12",
+        "fg": "rgb(66,68,70)",
+        "bg": "#0d0f12",
+        "ratio": 1.96,
+        "threshold": 4.5,
+        "pass": false,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "banned media row: text at 42% opacity over panel",
+        "fg": "rgb(113,116,119)",
+        "bg": "#181b1f",
+        "ratio": 3.66,
+        "threshold": 4.5,
+        "pass": false,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "banned media row: muted at 42% opacity over panel",
+        "fg": "rgb(84,87,93)",
+        "bg": "#181b1f",
+        "ratio": 2.4,
+        "threshold": 4.5,
+        "pass": false,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "hidden track label: controls at 50% over #1a1d21",
+        "fg": "rgb(96,100,106)",
+        "bg": "#1a1d21",
+        "ratio": 2.84,
+        "threshold": 4.5,
+        "pass": false,
+        "large": false,
+        "ui": false
+      },
+      {
+        "name": "input focus border rgba(163,184,108,.5) over #0c0e10 vs border #31353c",
+        "fg": "rgb(88,99,62)",
+        "bg": "#31353c",
+        "ratio": 1.91,
+        "threshold": 3,
+        "pass": false,
+        "large": false,
+        "ui": true
+      }
+    ]
+  },
+  "motion": {
+    "reduced": {
+      "clip": {
+        "animationName": "tl-clip-in",
+        "animationDuration": "1e-05s",
+        "transitionDuration": "1e-05s"
+      },
+      "clipAnimations": 0,
+      "runningAnimations": [],
+      "projectMenuRule": false
+    },
+    "contextMenuAnim": {
+      "animationName": "tl-menu-in",
+      "animationDuration": "1e-05s"
+    },
+    "projectMenuAnim": {
+      "animationName": "none",
+      "animationDuration": "1e-05s"
+    },
+    "tempoMenuAnim": {
+      "animationName": "tl-menu-in",
+      "animationDuration": "1e-05s"
+    },
+    "normalClip": {
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "backgroundImage": "linear-gradient(rgb(40, 34, 49), rgb(27, 24, 32))",
+      "borderColor": "rgba(167, 136, 204, 0.38)",
+      "color": "rgb(236, 238, 240)",
+      "opacity": "1"
+    }
+  },
+  "performance": {
+    "baseline": {
+      "before": {
+        "domNodes": 823,
+        "clips": 5,
+        "clipNodes": 4,
+        "rulerMarks": 32,
+        "heapUsedMB": 5.8,
+        "heapTotalMB": 8,
+        "nav": {
+          "domContentLoadedMs": 65,
+          "loadMs": 65
+        }
+      },
+      "scroll": {
+        "frames": 290,
+        "avgMs": 5.52,
+        "p50Ms": 5.6,
+        "p95Ms": 5.7,
+        "maxMs": 5.7,
+        "framesOver25ms": 0,
+        "framesOver33ms": 0,
+        "framesOver50ms": 0,
+        "longTasks": [],
+        "longTaskCount": 0,
+        "longTaskMaxMs": 0,
+        "approxFps": 181,
+        "finalZoom": "48",
+        "scrollLeft": 1617,
+        "scrollWidth": 2880
+      },
+      "zoom": {
+        "frames": 289,
+        "avgMs": 5.55,
+        "p50Ms": 5.6,
+        "p95Ms": 5.7,
+        "maxMs": 5.7,
+        "framesOver25ms": 0,
+        "framesOver33ms": 0,
+        "framesOver50ms": 0,
+        "longTasks": [],
+        "longTaskCount": 0,
+        "longTaskMaxMs": 0,
+        "approxFps": 180.2,
+        "finalZoom": "194",
+        "scrollLeft": 0,
+        "scrollWidth": 11651
+      },
+      "playback": {
+        "frames": 361,
+        "avgMs": 5.55,
+        "p50Ms": 5.6,
+        "p95Ms": 5.7,
+        "maxMs": 5.8,
+        "framesOver25ms": 0,
+        "framesOver33ms": 0,
+        "framesOver50ms": 0,
+        "longTasks": [],
+        "longTaskCount": 0,
+        "longTaskMaxMs": 0,
+        "approxFps": 180.2,
+        "finalZoom": "194",
+        "scrollLeft": 0,
+        "scrollWidth": 11651
+      },
+      "after": {
+        "domNodes": 823,
+        "clips": 5,
+        "clipNodes": 4,
+        "rulerMarks": 32,
+        "heapUsedMB": 8,
+        "heapTotalMB": 15,
+        "nav": {
+          "domContentLoadedMs": 65,
+          "loadMs": 65
+        }
+      }
+    },
+    "stress200": {
+      "before": {
+        "domNodes": 1527,
+        "clips": 200,
+        "clipNodes": 4,
+        "rulerMarks": 32,
+        "heapUsedMB": 6.5,
+        "heapTotalMB": 10,
+        "nav": {
+          "domContentLoadedMs": 66,
+          "loadMs": 66
+        }
+      },
+      "scroll": {
+        "frames": 222,
+        "avgMs": 8.13,
+        "p50Ms": 5.6,
+        "p95Ms": 11.2,
+        "maxMs": 11.2,
+        "framesOver25ms": 0,
+        "framesOver33ms": 0,
+        "framesOver50ms": 0,
+        "longTasks": [],
+        "longTaskCount": 0,
+        "longTaskMaxMs": 0,
+        "approxFps": 122.8,
+        "finalZoom": "24",
+        "scrollLeft": 1542,
+        "scrollWidth": 2808
+      },
+      "zoom": {
+        "frames": 244,
+        "avgMs": 7.38,
+        "p50Ms": 5.6,
+        "p95Ms": 16.7,
+        "maxMs": 22.3,
+        "framesOver25ms": 0,
+        "framesOver33ms": 0,
+        "framesOver50ms": 0,
+        "longTasks": [],
+        "longTaskCount": 0,
+        "longTaskMaxMs": 0,
+        "approxFps": 135.5,
+        "finalZoom": "97",
+        "scrollLeft": 0,
+        "scrollWidth": 11360
+      },
+      "playback": {
+        "frames": 361,
+        "avgMs": 5.55,
+        "p50Ms": 5.6,
+        "p95Ms": 5.7,
+        "maxMs": 5.7,
+        "framesOver25ms": 0,
+        "framesOver33ms": 0,
+        "framesOver50ms": 0,
+        "longTasks": [],
+        "longTaskCount": 0,
+        "longTaskMaxMs": 0,
+        "approxFps": 180.2,
+        "finalZoom": "97",
+        "scrollLeft": 0,
+        "scrollWidth": 11360
+      },
+      "after": {
+        "domNodes": 1620,
+        "clips": 200,
+        "clipNodes": 4,
+        "rulerMarks": 63,
+        "heapUsedMB": 10.1,
+        "heapTotalMB": 15.5,
+        "nav": {
+          "domContentLoadedMs": 66,
+          "loadMs": 66
+        }
+      },
+      "stressLayout": {
+        "toolbarOverflow": false,
+        "clips": 200,
+        "domNodes": 1527
+      },
+      "consoleErrors": []
+    }
+  },
+  "csp": {
+    "policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data: blob:; media-src 'self' asset: http://asset.localhost data: blob:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'none'",
+    "indexHtml": {
+      "inlineScripts": 0,
+      "inlineStyleTags": 0,
+      "bytes": 692
+    },
+    "sourcemapsShipped": [
+      "index-C9__j807.js.map"
+    ],
+    "distIndexExists": true,
+    "page": {
+      "violations": [],
+      "fontsStatus": "loaded",
+      "fontFaces": 16,
+      "fontsLoaded": 11,
+      "fontChecks": {
+        "plexSans": true,
+        "plexMono": true,
+        "unbounded": true
+      },
+      "styleAttrElements": 143,
+      "imgDataUris": 20,
+      "brokenImgs": 0,
+      "scripts": [
+        {
+          "src": "/assets/index-C9__j807.js",
+          "inline": false
+        }
+      ],
+      "resources": [
+        {
+          "name": "index-C9__j807.js",
+          "type": "script",
+          "size": 399099
+        },
+        {
+          "name": "index-cUbPgEX_.css",
+          "type": "link",
+          "size": 55605
+        },
+        {
+          "name": "ibm-plex-sans-latin-400-normal-CDDApCn2.woff2",
+          "type": "css",
+          "size": 22888
+        },
+        {
+          "name": "ibm-plex-mono-latin-400-normal-B6RhGwqP.woff2",
+          "type": "css",
+          "size": 14948
+        },
+        {
+          "name": "ibm-plex-sans-latin-500-normal-6ng42L7E.woff2",
+          "type": "css",
+          "size": 24484
+        },
+        {
+          "name": "ibm-plex-sans-latin-600-normal-CuJfVYMP.woff2",
+          "type": "css",
+          "size": 24552
+        },
+        {
+          "name": "unbounded-latin-700-normal-CaoNriVp.woff2",
+          "type": "css",
+          "size": 21392
+        },
+        {
+          "name": "ibm-plex-mono-latin-500-normal-DCk7SIos.woff2",
+          "type": "css",
+          "size": 15204
+        },
+        {
+          "name": "ibm-plex-sans-cyrillic-500-normal-CocWQlwt.woff2",
+          "type": "css",
+          "size": 15300
+        },
+        {
+          "name": "ibm-plex-sans-cyrillic-400-normal-DZqxrq2p.woff2",
+          "type": "css",
+          "size": 15100
+        },
+        {
+          "name": "unbounded-cyrillic-700-normal-BnWDpkfm.woff2",
+          "type": "css",
+          "size": 13112
+        },
+        {
+          "name": "ibm-plex-sans-cyrillic-600-normal-71GNu3SW.woff2",
+          "type": "css",
+          "size": 15340
+        },
+        {
+          "name": "ibm-plex-mono-cyrillic-400-normal-DLZYduzh.woff2",
+          "type": "css",
+          "size": 8624
+        }
+      ]
+    }
+  },
+  "console": [
+    {
+      "label": "layout-1440x900",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "cspViolations": []
+    },
+    {
+      "label": "layout-1280x800",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "cspViolations": []
+    },
+    {
+      "label": "layout-1920x1080",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "cspViolations": []
+    },
+    {
+      "label": "layout-1440x800",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "cspViolations": []
+    },
+    {
+      "label": "a11y",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "cspViolations": []
+    },
+    {
+      "label": "timings-dialog",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "cspViolations": []
+    },
+    {
+      "label": "input-escape",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "cspViolations": []
+    },
+    {
+      "label": "nav-inert",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "cspViolations": []
+    },
+    {
+      "label": "menus",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "cspViolations": []
+    },
+    {
+      "label": "empty",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "cspViolations": []
+    },
+    {
+      "label": "reduced-motion",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "cspViolations": []
+    },
+    {
+      "label": "states",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "cspViolations": []
+    },
+    {
+      "label": "csp",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "cspViolations": []
+    },
+    {
+      "label": "perf-baseline",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "cspViolations": []
+    },
+    {
+      "label": "perf-stress-200",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "cspViolations": []
+    }
+  ],
+  "bugs": {
+    "escapeInBpmInputCommitsValue": true,
+    "afterBpmEscape": {
+      "inputValue": "200",
+      "stateBpm": 200
+    },
+    "escapeInOffsetInput": {
+      "tempoMenuStillOpen": false,
+      "stateOffset": 0.5
+    },
+    "enterCommit": {
+      "inputValue": "140",
+      "stateBpm": 140
+    }
+  },
+  "states": [
+    {
+      "name": "primary (Export)",
+      "selector": ".top-actions .primary",
+      "default": {
+        "opacity": "1",
+        "borderColor": "rgb(163, 184, 108)",
+        "backgroundColor": "rgb(163, 184, 108)"
+      },
+      "hoverChanges": [
+        "backgroundColor",
+        "borderColor"
+      ],
+      "activeChangesVsHover": [
+        "backgroundColor"
+      ],
+      "activeChangesVsDefault": [
+        "backgroundColor",
+        "borderColor"
+      ],
+      "disabled": {
+        "opacity": "0.45",
+        "cursor": "not-allowed",
+        "backgroundColor": "rgb(163, 184, 108)"
+      }
+    },
+    {
+      "name": "ghost (16:9)",
+      "selector": ".top-actions .ghost",
+      "default": {
+        "opacity": "1",
+        "borderColor": "rgb(49, 53, 60)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "hoverChanges": [
+        "backgroundColor",
+        "backgroundImage",
+        "borderColor"
+      ],
+      "activeChangesVsHover": [],
+      "activeChangesVsDefault": [
+        "backgroundColor",
+        "backgroundImage",
+        "borderColor"
+      ],
+      "disabled": {
+        "opacity": "0.45",
+        "cursor": "not-allowed",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      }
+    },
+    {
+      "name": "tool-pill (Loop)",
+      "selector": ".tl-toggle:not(.active)",
+      "default": {
+        "opacity": "1",
+        "borderColor": "rgb(49, 53, 60)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "hoverChanges": [],
+      "activeChangesVsHover": [],
+      "activeChangesVsDefault": [],
+      "disabled": {
+        "opacity": "0.45",
+        "cursor": "not-allowed",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      }
+    },
+    {
+      "name": "icon-button (zoom out)",
+      "selector": ".tl-zoom-group .icon-button",
+      "default": {
+        "opacity": "1",
+        "borderColor": "rgba(0, 0, 0, 0)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "hoverChanges": [
+        "backgroundColor",
+        "borderColor",
+        "color"
+      ],
+      "activeChangesVsHover": [],
+      "activeChangesVsDefault": [
+        "backgroundColor",
+        "borderColor",
+        "color"
+      ],
+      "disabled": {
+        "opacity": "0.45",
+        "cursor": "not-allowed",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      }
+    },
+    {
+      "name": "play button (timeline)",
+      "selector": ".tl-play",
+      "default": {
+        "opacity": "1",
+        "borderColor": "rgb(163, 184, 108)",
+        "backgroundColor": "rgb(163, 184, 108)"
+      },
+      "hoverChanges": [
+        "backgroundColor"
+      ],
+      "activeChangesVsHover": [],
+      "activeChangesVsDefault": [
+        "backgroundColor"
+      ],
+      "disabled": {
+        "opacity": "0.45",
+        "cursor": "not-allowed",
+        "backgroundColor": "rgb(163, 184, 108)"
+      }
+    },
+    {
+      "name": "rail item (Lyrics)",
+      "selector": ".rail-item:nth-child(3)",
+      "default": {
+        "opacity": "1",
+        "borderColor": "rgba(0, 0, 0, 0)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "hoverChanges": [
+        "backgroundColor",
+        "color"
+      ],
+      "activeChangesVsHover": [],
+      "activeChangesVsDefault": [
+        "backgroundColor",
+        "color"
+      ],
+      "disabled": {
+        "opacity": "0.45",
+        "cursor": "not-allowed",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      }
+    },
+    {
+      "name": "app menu item (FILE)",
+      "selector": ".app-menu-item",
+      "default": {
+        "opacity": "1",
+        "borderColor": "rgb(214, 218, 224)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "hoverChanges": [
+        "backgroundColor",
+        "borderColor",
+        "color"
+      ],
+      "activeChangesVsHover": [
+        "backgroundColor"
+      ],
+      "activeChangesVsDefault": [
+        "backgroundColor",
+        "borderColor",
+        "color"
+      ],
+      "disabled": {
+        "opacity": "0.45",
+        "cursor": "not-allowed",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      }
+    },
+    {
+      "name": "file menu item",
+      "selector": ".file-menu-item",
+      "default": {
+        "opacity": "1",
+        "borderColor": "rgb(236, 238, 240)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "hoverChanges": [
+        "backgroundColor"
+      ],
+      "activeChangesVsHover": [],
+      "activeChangesVsDefault": [
+        "backgroundColor"
+      ],
+      "disabled": {
+        "opacity": "0.45",
+        "cursor": "not-allowed",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      }
+    }
+  ],
+  "static": {
+    "cssBytes": 65891,
+    "cssLines": 3775,
+    "unusedClassCount": 26,
+    "unusedClasses": [
+      "brand",
+      "brand-mark",
+      "brand-name",
+      "top-stat",
+      "lyrics-head",
+      "lyrics-drawer",
+      "lyrics-meta",
+      "quick-entry",
+      "add-button",
+      "quick-hint",
+      "track-labels",
+      "track-color-text",
+      "track-color-video",
+      "track-color-audio",
+      "ruler-spacer",
+      "track-area",
+      "text-lane",
+      "video-lane",
+      "audio-lane",
+      "text-clip",
+      "clip-one",
+      "clip-two",
+      "video-clip",
+      "audio-label",
+      "beat-lines",
+      "media-head-actions"
+    ],
+    "rawHexDistinct": 59,
+    "rawHexTop": [
+      [
+        "#141619",
+        8
+      ],
+      [
+        "#17191d",
+        8
+      ],
+      [
+        "#1b1e22",
+        7
+      ],
+      [
+        "#000",
+        6
+      ],
+      [
+        "#1a1d21",
+        6
+      ],
+      [
+        "#1a1c20",
+        5
+      ],
+      [
+        "#141518",
+        4
+      ],
+      [
+        "#15171a",
+        4
+      ],
+      [
+        "#8a90a4",
+        4
+      ],
+      [
+        "#d8b76a",
+        4
+      ],
+      [
+        "#1c1f24",
+        3
+      ],
+      [
+        "#0b0c0e",
+        3
+      ],
+      [
+        "#08090b",
+        3
+      ],
+      [
+        "#0d0f12",
+        3
+      ],
+      [
+        "#34383e",
+        2
+      ],
+      [
+        "#0a0b0d",
+        2
+      ],
+      [
+        "#f4f4f4",
+        2
+      ],
+      [
+        "#121417",
+        2
+      ],
+      [
+        "#181b1f",
+        2
+      ],
+      [
+        "#2c2d34",
+        1
+      ]
+    ],
+    "radii": {
+      "0": 3,
+      "999px": 5,
+      "2px": 30,
+      "4px": 6,
+      "0 0 4px 4px": 1,
+      "5px": 2,
+      "var(--radius-panel)": 14,
+      "50%": 5,
+      "3px": 9,
+      "inherit": 1,
+      "1px": 5,
+      "var(--radius-clip)": 1,
+      "6px": 1
+    },
+    "todoHits": [],
+    "warnings": {
+      "warningToken": "#c9a45e",
+      "warningVfr": "#d8b76a",
+      "bladeBlue": "#5b9dff"
+    }
+  }
+}
