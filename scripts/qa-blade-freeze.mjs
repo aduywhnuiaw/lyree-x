@@ -1,4 +1,6 @@
 import { chromium } from "playwright-core";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const browser = await chromium.connectOverCDP("http://127.0.0.1:9222");
 const pages = browser.contexts().flatMap((context) => context.pages());
@@ -48,7 +50,7 @@ await page.evaluate(
 await page.waitForTimeout(200);
 const line = await page.locator(".tl-blade-line").boundingBox();
 await page.screenshot({
-  path: "C:/Users/Kirill/AppData/Local/Temp/opencode/blade-frozen.png",
+  path: join(tmpdir(), "lyree-blade-frozen.png"),
   clip: { x: line.x - 70, y: lane.y - 10, width: 140, height: lane.height + 20 },
 });
 console.log(JSON.stringify({ zoom, line }, null, 2));

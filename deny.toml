@@ -1,0 +1,100 @@
+# cargo-deny configuration for Lyree X.
+# Run locally: cargo deny check
+# CI: .github/workflows/ci.yml (job "Dependencies policy")
+# Docs: https://embarkstudios.github.io/cargo-deny/
+#
+# Policy (AGENTS.md section H): cargo deny, cargo audit, npm audit, Dependabot,
+# CodeQL; no GPL x264/x265; no dependency without a license check.
+#
+# FFmpeg/ffprobe is bundled as a separate LGPL binary sidecar, NOT a Rust crate
+# dependency, so it is not covered by this file. See THIRD_PARTY_NOTICES.md and
+# docs/LICENSING.md. LGPL/GPL crates are intentionally not on the allow list:
+# adding one requires an explicit exception + user decision.
+
+[graph]
+targets = []
+all-features = false
+no-default-features = false
+
+[output]
+feature-depth = 1
+
+# ---------------------------------------------------------------------------
+# Security advisories (RustSec advisory-db)
+# ---------------------------------------------------------------------------
+[advisories]
+db-urls = ["https://github.com/rustsec/advisory-db"]
+ignore = []
+# Uncomment + justify only with a documented mitigation and expiry:
+# ignore = [
+#   { id = "RUSTSEC-0000-0000", reason = "why it does not apply / fixed in <version>" },
+# ]
+
+# ---------------------------------------------------------------------------
+# License allow list
+# ---------------------------------------------------------------------------
+[licenses]
+# Permissive + weak copyleft + project license (AGPL-3.0-or-later).
+# AGPL is allowed for Lyree X's own workspace crates; third-party AGPL crates
+# are acceptable for a copyleft desktop app but should be reviewed in PR.
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "0BSD",
+    "Zlib",
+    "BSL-1.0",
+    "MPL-2.0",
+    "Unicode-3.0",
+    "Unlicense",
+    "CC0-1.0",
+    "CDLA-Permissive-2.0",
+    "AGPL-3.0-or-later",
+    "AGPL-3.0-only",
+]
+confidence-threshold = 0.8
+# Several allowed licenses are kept for future dependencies and are not used
+# by the current lockfile; do not warn about unmatched allow-list entries.
+unused-allowed-license = "allow"
+exceptions = []
+
+[licenses.private]
+ignore = false
+registries = []
+
+# ---------------------------------------------------------------------------
+# Bans: duplicate versions, wildcard requirements, banned crates
+# ---------------------------------------------------------------------------
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# Internal workspace path dependencies (lyree-core/media/audio) are unpublished
+# and intentionally versionless in Cargo.toml.
+allow-wildcard-paths = true
+highlight = "all"
+workspace-default-features = "allow"
+external-default-features = "allow"
+allow = []
+deny = [
+    # No GPL-only codec crates; FFmpeg sidecar is LGPL and built separately.
+    # (Kept empty until a concrete crate requires a ban.)
+]
+skip = []
+skip-tree = []
+
+# ---------------------------------------------------------------------------
+# Sources: crates.io only, no unknown registries or git dependencies
+# ---------------------------------------------------------------------------
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []
+
+[sources.allow-org]
+github = []
+gitlab = []
+bitbucket = []

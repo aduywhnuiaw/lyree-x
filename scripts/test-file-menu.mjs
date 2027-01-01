@@ -1,5 +1,7 @@
 import { chromium } from "playwright-core";
 import { rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const browser = await chromium.connectOverCDP("http://127.0.0.1:9222");
 const pages = browser.contexts().flatMap((context) => context.pages());
@@ -104,7 +106,7 @@ const restored = {
   }),
 };
 
-await page.screenshot({ path: "C:/Users/Kirill/AppData/Local/Temp/opencode/lyree-project-menu.png" });
+await page.screenshot({ path: join(tmpdir(), "lyree-project-menu.png") });
 await rm(project.path, { force: true });
 await page.reload();
 await page.waitForTimeout(800);
