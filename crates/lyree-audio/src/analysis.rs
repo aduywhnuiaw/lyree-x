@@ -44,6 +44,9 @@ pub fn analyze(samples: &[f32], params: &AnalysisParams) -> AudioAnalysis {
 
     let duration = samples.len() as f64 / params.sample_rate as f64;
     let hop_seconds = params.hop as f64 / params.sample_rate as f64;
+    // Spectral flux peaks on a window *containing* a transient, so a frame's
+    // timestamp is the centre of its analysis window, not the window start.
+    let window_center_seconds = params.frame_size as f64 * 0.5 / params.sample_rate as f64;
 
     let mut planner = FftPlanner::<f32>::new();
     let fft = planner.plan_fft_forward(params.frame_size);
@@ -137,17 +140,15 @@ pub fn analyze(samples: &[f32], params: &AnalysisParams) -> AudioAnalysis {
     let mut beat_duration = 60.0 / bpm.max(1.0);
 
     let phase = estimate_phase(&beat_envelope, tempo.period_frames);
-    let mut offset = (phase * hop_seconds).rem_euclid(beat_duration);
-    let onsets = detect_onsets(&onset_envelope, hop_seconds);
-    let beat_onsets = detect_onsets(&beat_envelope, hop_seconds);
+    let mut offset = (phase * hop_seconds + window_center_seconds).rem_euclid(beat_duration);
+    let onsets = detect_onsets(&onset_envelope, hop_seconds, window_center_seconds);
+    let beat_peaks = detect_onset_peaks(&beat_envelope, hop_seconds, window_center_seconds);
 
-    // Pull the grid onto the nearest transients when they agree.
-    if let Some(adjust) = refine_offset(&beat_onsets, offset, beat_duration) {
-        offset = (offset + adjust).rem_euclid(beat_duration);
-    }
-    // Least-squares fit of beat index → onset time removes the residual BPM
-    // error and phase drift accumulated over a long track.
-    if let Some((fitted_offset, fitted_period)) = refine_grid(&beat_onsets, offset, beat_duration) {
+    // Least-squares fit of beat index -> transient time removes the residual
+    // BPM error and phase drift accumulated over a long track. Sub-frame peak
+    // interpolation and window-centre timestamps keep the grid on the
+    // audible transients rather than on the analysis window start.
+    if let Some((fitted_offset, fitted_period)) = refine_grid(&beat_peaks, offset, beat_duration) {
         offset = fitted_offset;
         beat_duration = fitted_period;
         bpm = 60.0 / beat_duration;
@@ -157,11 +158,17 @@ pub fn analyze(samples: &[f32], params: &AnalysisParams) -> AudioAnalysis {
     }
 
     let beats = beat_times(offset, beat_duration, duration);
-    let downbeats = downbeats(&beats, &low, hop_seconds, params.beats_per_bar);
+    let downbeats = downbeats(
+        &beats,
+        &low,
+        hop_seconds,
+        window_center_seconds,
+        params.beats_per_bar,
+    );
 
     let alignment = beat_alignment(
         &beat_envelope,
-        offset / hop_seconds,
+        (offset - window_center_seconds) / hop_seconds,
         beat_duration / hop_seconds,
     );
     let confidence = (0.6 * tempo.confidence + 0.4 * alignment).clamp(0.0, 1.0);
@@ -173,7 +180,9 @@ pub fn analyze(samples: &[f32], params: &AnalysisParams) -> AudioAnalysis {
         &high,
         &flux,
         hop_seconds,
+        window_center_seconds,
         duration,
+        offset,
         beat_duration,
         params.beats_per_bar,
     );
@@ -346,112 +355,209 @@ fn beat_alignment(env: &[f32], offset: f64, period_frames: f64) -> f64 {
     if env.is_empty() || period_frames < 1.0 {
         return 0.0;
     }
-    let start = offset;
-    let mut sum = 0.0;
-    let mut count = 0usize;
-    let mut position = start;
+    let mut position = offset;
+    if position < 0.0 {
+        position += (-position / period_frames).ceil() * period_frames;
+    }
+    let mut at_beats = Vec::new();
     while position < env.len() as f64 {
-        sum += sample_linear(env, position) as f64;
-        count += 1;
+        at_beats.push(sample_linear(env, position) as f64);
         position += period_frames;
     }
-    let overall = env.iter().map(|value| *value as f64).sum::<f64>() / env.len() as f64;
-    if overall <= 0.0 || count == 0 {
+    let count = at_beats.len();
+    if count < 4 {
         return 0.0;
     }
-    let at_beats = sum / count as f64;
-    (at_beats / (overall * 2.5)).clamp(0.0, 1.0)
+    let overall = env.iter().map(|value| *value as f64).sum::<f64>() / env.len() as f64;
+    if overall <= 0.0 {
+        return 0.0;
+    }
+    // Median resists a single huge edge transient (DC step, click at t=0),
+    // while the active fraction makes sure most beats actually have a pulse.
+    let median_at_beats = median_f64(&at_beats);
+    let active = at_beats.iter().filter(|value| **value > overall).count() as f64 / count as f64;
+    let peak_ratio = median_at_beats / (overall * 2.5);
+    (peak_ratio * active).clamp(0.0, 1.0)
 }
 
-/// Fits `onset ≈ offset + k * period` over tightly matching kick onsets.
-/// Returns `(offset, period)` when the fit is stable and stays close to the
-/// coarse estimate.
-fn refine_grid(onsets: &[f64], offset: f64, beat_duration: f64) -> Option<(f64, f64)> {
-    if onsets.len() < 8 || !beat_duration.is_finite() || beat_duration <= 0.0 {
-        return None;
-    }
-    let tolerance = (beat_duration * 0.12).min(0.09);
-    let mut points: Vec<(f64, f64)> = Vec::new();
-    for &onset in onsets {
-        let k = ((onset - offset) / beat_duration).round();
-        let predicted = offset + k * beat_duration;
-        if (onset - predicted).abs() <= tolerance {
-            points.push((k, onset));
-        }
-    }
-    if points.len() < 8 {
-        return None;
-    }
-    let n = points.len() as f64;
-    let mean_k = points.iter().map(|(k, _)| *k).sum::<f64>() / n;
-    let mean_o = points.iter().map(|(_, o)| *o).sum::<f64>() / n;
-    let mut cov = 0.0;
-    let mut var = 0.0;
-    for (k, o) in &points {
-        let dk = k - mean_k;
-        cov += dk * (o - mean_o);
-        var += dk * dk;
-    }
-    if var <= 0.0 {
-        return None;
-    }
-    let period = cov / var;
-    if !period.is_finite() || (period - beat_duration).abs() > beat_duration * 0.02 {
-        return None;
-    }
-    let intercept = mean_o - period * mean_k;
-    Some((intercept.rem_euclid(period), period))
+#[derive(Debug, Clone, Copy)]
+struct OnsetPeak {
+    /// Estimated transient time in seconds, corrected for analysis-window
+    /// latency and interpolated to sub-frame precision.
+    time: f64,
+    strength: f32,
 }
 
-fn refine_offset(onsets: &[f64], offset: f64, beat_duration: f64) -> Option<f64> {
-    if onsets.is_empty() || beat_duration <= 0.0 {
-        return None;
+/// Parabolic vertex offset (in frames, in [-0.5, 0.5]) around a local maximum.
+fn interpolate_peak_delta(left: f32, center: f32, right: f32) -> f64 {
+    let denominator = left as f64 - 2.0 * center as f64 + right as f64;
+    if denominator.abs() < 1e-9 {
+        return 0.0;
     }
-    let mut deviations = Vec::new();
-    for onset in onsets {
-        let index = ((onset - offset) / beat_duration).round();
-        let grid_time = offset + index * beat_duration;
-        let delta = onset - grid_time;
-        if delta.abs() < 0.08 {
-            deviations.push(delta);
-        }
-    }
-    if deviations.len() < 6 {
-        return None;
-    }
-    deviations.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-    let median = deviations[deviations.len() / 2];
-    if median.abs() < 0.06 {
-        Some(median)
+    let delta = 0.5 * (left as f64 - right as f64) / denominator;
+    if delta.is_finite() {
+        delta.clamp(-0.5, 0.5)
     } else {
-        None
+        0.0
     }
 }
 
-fn detect_onsets(env: &[f32], hop_seconds: f64) -> Vec<f64> {
+fn detect_onset_peaks(env: &[f32], hop_seconds: f64, window_center_seconds: f64) -> Vec<OnsetPeak> {
     if env.len() < 3 {
         return Vec::new();
     }
     let mean = env.iter().map(|value| *value as f64).sum::<f64>() / env.len() as f64;
     let threshold = (mean * 1.4) as f32;
-    let mut onsets = Vec::new();
-    let mut last_time = -1.0;
+    let mut peaks = Vec::new();
+    let mut last_time = f64::NEG_INFINITY;
     for index in 1..env.len() - 1 {
         let value = env[index];
         if value < threshold || value < env[index - 1] || value <= env[index + 1] {
             continue;
         }
-        let time = index as f64 * hop_seconds;
+        let delta = interpolate_peak_delta(env[index - 1], value, env[index + 1]);
+        let time = (index as f64 + delta) * hop_seconds + window_center_seconds;
         if time - last_time < 0.045 {
             continue;
         }
-        onsets.push((time * 1000.0).round() / 1000.0);
+        peaks.push(OnsetPeak {
+            time: time.max(0.0),
+            strength: value,
+        });
         last_time = time;
-        if onsets.len() >= 5_000 {
+        if peaks.len() >= 5_000 {
             break;
         }
     }
-    onsets
+    peaks
+}
+
+fn detect_onsets(env: &[f32], hop_seconds: f64, window_center_seconds: f64) -> Vec<f64> {
+    detect_onset_peaks(env, hop_seconds, window_center_seconds)
+        .into_iter()
+        .map(|peak| (peak.time * 1000.0).round() / 1000.0)
+        .collect()
+}
+
+/// Fits `transient ≈ offset + k * period` over the strongest transient per
+/// beat. Keeping one peak per beat ignores secondary bass/pad transients, and
+/// sigma clipping rejects occasional off-grid hits. Returns `(offset, period)`
+/// when the fit stays close to the coarse tempo.
+fn refine_grid(peaks: &[OnsetPeak], offset: f64, beat_duration: f64) -> Option<(f64, f64)> {
+    if peaks.len() < 8 || !offset.is_finite() || !beat_duration.is_finite() || beat_duration <= 0.0
+    {
+        return None;
+    }
+    let coarse_period = beat_duration;
+    let mut current_offset = offset.rem_euclid(coarse_period);
+    let mut current_period = coarse_period;
+    let mut result = None;
+
+    for _ in 0..3 {
+        // One transient per beat: the strongest peak near the predicted grid.
+        // The nearest-beat assignment tolerates coarse tempo drift because a
+        // 0.2 % error stays well under half a beat even on a 3-minute track.
+        let mut per_beat: std::collections::BTreeMap<i64, (f64, f32)> =
+            std::collections::BTreeMap::new();
+        for peak in peaks {
+            if !peak.time.is_finite() || !peak.strength.is_finite() {
+                continue;
+            }
+            let k = ((peak.time - current_offset) / current_period).round() as i64;
+            let predicted = current_offset + k as f64 * current_period;
+            if (peak.time - predicted).abs() > current_period * 0.45 {
+                continue;
+            }
+            match per_beat.get(&k) {
+                Some((_, strength)) if *strength >= peak.strength => {}
+                _ => {
+                    per_beat.insert(k, (peak.time, peak.strength));
+                }
+            }
+        }
+        if per_beat.len() < 8 {
+            break;
+        }
+        let points: Vec<(f64, f64)> = per_beat
+            .iter()
+            .map(|(k, (time, _))| (*k as f64, *time))
+            .collect();
+        let Some((period, intercept)) = robust_line_fit(&points) else {
+            break;
+        };
+        if !period.is_finite() || (period - coarse_period).abs() > coarse_period * 0.03 {
+            break;
+        }
+        let wrapped = intercept.rem_euclid(period);
+        if !wrapped.is_finite() {
+            break;
+        }
+        current_offset = wrapped;
+        current_period = period;
+        result = Some((current_offset, current_period));
+    }
+    result
+}
+
+/// Least-squares line with sigma clipping; returns `(slope, intercept)`.
+fn robust_line_fit(points: &[(f64, f64)]) -> Option<(f64, f64)> {
+    if points.len() < 6 {
+        return None;
+    }
+    let (slope, intercept) = line_fit(points)?;
+    let residuals: Vec<f64> = points
+        .iter()
+        .map(|(k, time)| time - (intercept + slope * k))
+        .collect();
+    let median = median_f64(&residuals);
+    let deviations: Vec<f64> = residuals.iter().map(|r| (r - median).abs()).collect();
+    let mad = median_f64(&deviations);
+    let threshold = (mad * 4.0).max(0.015);
+    let kept: Vec<(f64, f64)> = points
+        .iter()
+        .zip(residuals.iter())
+        .filter(|(_, residual)| (**residual - median).abs() <= threshold)
+        .map(|(point, _)| *point)
+        .collect();
+    if kept.len() < 6 || kept.len() * 2 < points.len() {
+        return None;
+    }
+    line_fit(&kept)
+}
+
+fn line_fit(points: &[(f64, f64)]) -> Option<(f64, f64)> {
+    if points.len() < 2 {
+        return None;
+    }
+    let n = points.len() as f64;
+    let mean_k = points.iter().map(|(k, _)| *k).sum::<f64>() / n;
+    let mean_t = points.iter().map(|(_, t)| *t).sum::<f64>() / n;
+    let mut covariance = 0.0;
+    let mut variance = 0.0;
+    for (k, t) in points {
+        let dk = k - mean_k;
+        covariance += dk * (t - mean_t);
+        variance += dk * dk;
+    }
+    if variance <= 1e-12 {
+        return None;
+    }
+    let slope = covariance / variance;
+    let intercept = mean_t - slope * mean_k;
+    if slope.is_finite() && intercept.is_finite() {
+        Some((slope, intercept))
+    } else {
+        None
+    }
+}
+
+fn median_f64(values: &[f64]) -> f64 {
+    if values.is_empty() {
+        return 0.0;
+    }
+    let mut sorted = values.to_vec();
+    sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    sorted[sorted.len() / 2]
 }
 
 fn beat_times(offset: f64, beat_duration: f64, duration: f64) -> Vec<f64> {
@@ -473,7 +579,13 @@ fn beat_times(offset: f64, beat_duration: f64, duration: f64) -> Vec<f64> {
     beats
 }
 
-fn downbeats(beats: &[f64], low: &[f32], hop_seconds: f64, beats_per_bar: u32) -> Vec<f64> {
+fn downbeats(
+    beats: &[f64],
+    low: &[f32],
+    hop_seconds: f64,
+    window_center_seconds: f64,
+    beats_per_bar: u32,
+) -> Vec<f64> {
     let bar = beats_per_bar.max(1) as usize;
     if beats.is_empty() {
         return Vec::new();
@@ -486,7 +598,8 @@ fn downbeats(beats: &[f64], low: &[f32], hop_seconds: f64, beats_per_bar: u32) -
             .enumerate()
             .filter(|(index, _)| index % bar == candidate)
             .map(|(_, time)| {
-                let frame = (*time / hop_seconds).round() as usize;
+                let frame =
+                    (((*time - window_center_seconds) / hop_seconds).round()).max(0.0) as usize;
                 low.get(frame).copied().unwrap_or(0.0) as f64
             })
             .sum();
@@ -538,6 +651,16 @@ fn energy_frames(
     frames
 }
 
+const SECTION_NOVELTY_THRESHOLD: f32 = 0.45;
+
+/// Relative difference between two bar-window means, bounded to [0, 1] and
+/// softened by a small floor so near-silent bands do not amplify noise.
+fn relative_change(left: f32, right: f32, scale: f32, floor: f32) -> f32 {
+    let peak = left.abs().max(right.abs());
+    let denominator = peak + scale * floor + 1e-9;
+    (left - right).abs() / denominator
+}
+
 #[allow(clippy::too_many_arguments)]
 fn detect_sections(
     rms: &[f32],
@@ -545,15 +668,24 @@ fn detect_sections(
     high: &[f32],
     flux: &[f32],
     hop_seconds: f64,
+    window_center_seconds: f64,
     duration: f64,
+    offset: f64,
     beat_duration: f64,
     beats_per_bar: u32,
 ) -> Vec<Section> {
-    if !beat_duration.is_finite() || beat_duration <= 0.0 || duration <= 0.0 {
+    if !beat_duration.is_finite() || beat_duration <= 0.0 || duration <= 0.0 || !offset.is_finite()
+    {
         return Vec::new();
     }
     let bar_duration = beat_duration * beats_per_bar.max(1) as f64;
-    let bar_count = (duration / bar_duration).floor().max(1.0) as usize;
+    if !bar_duration.is_finite() || bar_duration <= 0.0 {
+        return Vec::new();
+    }
+    // Bar lines follow the beat grid phase so section boundaries snap to the
+    // musical bars rather than to arbitrary multiples of the bar length.
+    let bar_origin = offset.rem_euclid(bar_duration);
+    let bar_count = (((duration - bar_origin).max(0.0) / bar_duration).ceil() as usize).max(1);
     let mut bar_rms = vec![0f32; bar_count];
     let mut bar_low = vec![0f32; bar_count];
     let mut bar_high = vec![0f32; bar_count];
@@ -562,8 +694,13 @@ fn detect_sections(
 
     let frames = rms.len();
     for frame in 0..frames {
-        let time = frame as f64 * hop_seconds;
-        let bar = (time / bar_duration).floor() as usize;
+        let time = frame as f64 * hop_seconds + window_center_seconds;
+        let relative = time - bar_origin;
+        let bar = if relative < 0.0 {
+            0
+        } else {
+            (relative / bar_duration).floor() as usize
+        };
         if bar >= bar_count {
             continue;
         }
@@ -581,40 +718,53 @@ fn detect_sections(
         bar_flux[bar] /= count;
     }
 
+    let mean_of = |values: &[f32]| {
+        values.iter().map(|value| *value as f64).sum::<f64>() / values.len().max(1) as f64
+    };
+    let scale_rms = mean_of(&bar_rms).max(1e-9) as f32;
+    let scale_low = mean_of(&bar_low).max(1e-9) as f32;
+    let scale_high = mean_of(&bar_high).max(1e-9) as f32;
+    let scale_flux = mean_of(&bar_flux).max(1e-9) as f32;
     let median = percentile(&bar_rms, 0.5).max(1e-6);
-    let std = {
-        let mean = bar_rms.iter().map(|value| *value as f64).sum::<f64>() / bar_count as f64;
-        let variance = bar_rms
-            .iter()
-            .map(|value| (*value as f64 - mean).powi(2))
-            .sum::<f64>()
-            / bar_count as f64;
-        variance.sqrt() as f32
-    }
-    .max(1e-6);
+    let median_flux = percentile(&bar_flux, 0.5).max(1e-9);
 
     let mut boundaries = vec![0usize];
     if bar_count >= MIN_SECTION_BARS * 2 {
         let window = 2usize;
         let mut candidates: Vec<(usize, f32)> = Vec::new();
-        for bar in window..bar_count.saturating_sub(window) {
-            if bar < MIN_SECTION_BARS {
+        let last_candidate = bar_count.saturating_sub(MIN_SECTION_BARS);
+        for bar in window..=bar_count.saturating_sub(window) {
+            if bar < MIN_SECTION_BARS || bar > last_candidate {
                 continue;
             }
-            let novelty = ((mean_range(&bar_rms, bar, bar + window)
-                - mean_range(&bar_rms, bar - window, bar))
-            .abs()
-                + (mean_range(&bar_low, bar, bar + window)
-                    - mean_range(&bar_low, bar - window, bar))
-                .abs()
-                + (mean_range(&bar_high, bar, bar + window)
-                    - mean_range(&bar_high, bar - window, bar))
-                .abs()
-                + (mean_range(&bar_flux, bar, bar + window)
-                    - mean_range(&bar_flux, bar - window, bar))
-                .abs())
-                / std;
-            if novelty > 1.15 {
+            let novelty =
+                1.0 * relative_change(
+                    mean_range(&bar_rms, bar - window, bar),
+                    mean_range(&bar_rms, bar, bar + window),
+                    scale_rms,
+                    0.05,
+                ) + 0.6
+                    * relative_change(
+                        mean_range(&bar_low, bar - window, bar),
+                        mean_range(&bar_low, bar, bar + window),
+                        scale_low,
+                        0.05,
+                    )
+                    + 0.5
+                        * relative_change(
+                            mean_range(&bar_high, bar - window, bar),
+                            mean_range(&bar_high, bar, bar + window),
+                            scale_high,
+                            0.05,
+                        )
+                    + 0.6
+                        * relative_change(
+                            mean_range(&bar_flux, bar - window, bar),
+                            mean_range(&bar_flux, bar, bar + window),
+                            scale_flux,
+                            0.05,
+                        );
+            if novelty > SECTION_NOVELTY_THRESHOLD {
                 candidates.push((bar, novelty));
             }
         }
@@ -646,17 +796,23 @@ fn detect_sections(
         if end_bar <= start_bar {
             continue;
         }
-        let start = (start_bar as f64 * bar_duration).min(duration);
-        let end = (end_bar as f64 * bar_duration).min(duration);
+        let start = if start_bar == 0 {
+            0.0
+        } else {
+            (bar_origin + start_bar as f64 * bar_duration).min(duration)
+        };
+        let end = (bar_origin + end_bar as f64 * bar_duration).min(duration);
         if end - start < bar_duration * 0.5 {
             continue;
         }
         let energy = (mean_range(&bar_rms, start_bar, end_bar) / median).clamp(0.0, 2.0) / 2.0;
         let label = section_label(
             &bar_rms,
+            &bar_flux,
             start_bar,
             end_bar,
             median,
+            median_flux,
             start_bar == 0,
             end_bar >= bar_count,
         );
@@ -670,22 +826,28 @@ fn detect_sections(
     sections
 }
 
+#[allow(clippy::too_many_arguments)]
 fn section_label(
     rms: &[f32],
+    flux: &[f32],
     start: usize,
     end: usize,
-    median: f32,
+    median_rms: f32,
+    median_flux: f32,
     is_first: bool,
     is_last: bool,
 ) -> &'static str {
     let energy = mean_range(rms, start, end);
-    if is_first && energy < median * 0.9 {
+    let flux_mean = mean_range(flux, start, end);
+    if is_first && energy < median_rms * 0.9 {
         "intro"
-    } else if is_last && energy < median * 0.9 {
+    } else if is_last && energy < median_rms * 0.9 {
         "outro"
-    } else if energy > median * 1.15 {
+    } else if energy > median_rms * 1.15 {
         "chorus"
-    } else if energy < median * 0.7 {
+    } else if energy < median_rms * 0.7
+        || (flux_mean < median_flux * 0.35 && energy <= median_rms * 1.1)
+    {
         "break"
     } else {
         "verse"
@@ -966,6 +1128,401 @@ mod tests {
             analysis.beats.len()
         );
         assert!(elapsed.as_secs_f64() < 30.0, "analysis took {elapsed:?}");
+    }
+
+    fn add_kick(out: &mut [f32], start_time: f64, gain: f32, sample_rate: f32) {
+        let start = (start_time * sample_rate as f64).round() as usize;
+        let len = (0.22 * sample_rate as f64) as usize;
+        for index in 0..len {
+            if start + index >= out.len() {
+                break;
+            }
+            let t = index as f32 / sample_rate;
+            let env = (-t * 15.0).exp() * gain;
+            let freq = 48.0 + 130.0 * (-t * 38.0).exp();
+            out[start + index] += (2.0 * std::f32::consts::PI * freq * t).sin() * env;
+        }
+    }
+
+    fn add_hat(out: &mut [f32], start_time: f64, gain: f32, sample_rate: f32) {
+        let start = (start_time * sample_rate as f64).round() as usize;
+        let len = (0.045 * sample_rate as f64) as usize;
+        let mut prev = 0f32;
+        for index in 0..len {
+            if start + index >= out.len() {
+                break;
+            }
+            let t = index as f32 / sample_rate;
+            let env = (-t * 90.0).exp() * gain;
+            let white = (((index as u32)
+                .wrapping_mul(2_654_435_761)
+                .wrapping_add(97_531)) as f32
+                * 0.000_000_37)
+                .sin();
+            let hp = white - prev;
+            prev = white;
+            out[start + index] += hp * env;
+        }
+    }
+
+    fn add_bass(
+        out: &mut [f32],
+        start_time: f64,
+        length: f64,
+        freq: f32,
+        gain: f32,
+        sample_rate: f32,
+    ) {
+        let start = (start_time * sample_rate as f64).round() as usize;
+        let len = (length * sample_rate as f64) as usize;
+        for index in 0..len {
+            if start + index >= out.len() {
+                break;
+            }
+            let t = index as f32 / sample_rate;
+            let env = (index as f32 / 40.0).min(1.0) * (-t * 2.2).exp();
+            let saw = (2.0 * std::f32::consts::PI * freq * t).sin()
+                + 0.3 * (4.0 * std::f32::consts::PI * freq * t).sin();
+            out[start + index] += saw * env * gain;
+        }
+    }
+
+    fn add_pad(
+        out: &mut [f32],
+        start_time: f64,
+        length: f64,
+        gain: f32,
+        freqs: &[f32],
+        sample_rate: f32,
+    ) {
+        let start = (start_time * sample_rate as f64).round() as usize;
+        let len = (length * sample_rate as f64) as usize;
+        let fade_samples = 0.12 * sample_rate;
+        for index in 0..len {
+            if start + index >= out.len() {
+                break;
+            }
+            let t = index as f32 / sample_rate;
+            let fade_in = (index as f32 / fade_samples).min(1.0);
+            let fade_out = ((len - index) as f32 / fade_samples).min(1.0);
+            let mut value = 0f32;
+            for freq in freqs {
+                value += (2.0 * std::f32::consts::PI * freq * t).sin();
+            }
+            out[start + index] += value / freqs.len() as f32 * gain * fade_in * fade_out;
+        }
+    }
+
+    const SECTION_BOUNDARIES_SECONDS: [f64; 6] = [0.0, 16.0, 48.0, 80.0, 96.0, 112.0];
+    const MULTI_SECTION_SECONDS: f64 = 112.0;
+
+    fn multi_section_track(sample_rate: f32) -> Vec<f32> {
+        let bpm = 120.0;
+        let offset = 0.15;
+        let beat = 60.0 / bpm;
+        let bar = beat * 4.0;
+        let total = (MULTI_SECTION_SECONDS * sample_rate as f64) as usize;
+        let mut out = vec![0f32; total];
+
+        // Quiet pad intro (8 bars).
+        add_pad(
+            &mut out,
+            offset,
+            8.0 * bar,
+            0.16,
+            &[220.0, 277.18, 329.63],
+            sample_rate,
+        );
+        // Kick/bass verse (16 bars).
+        add_pad(
+            &mut out,
+            offset + 8.0 * bar,
+            16.0 * bar,
+            0.11,
+            &[146.83, 185.0, 220.0],
+            sample_rate,
+        );
+        // Louder chorus with hats, brighter pad and stronger bass (16 bars).
+        add_pad(
+            &mut out,
+            offset + 24.0 * bar,
+            16.0 * bar,
+            0.24,
+            &[220.0, 277.18, 329.63, 440.0],
+            sample_rate,
+        );
+        // Break without drums, brighter pad (8 bars).
+        add_pad(
+            &mut out,
+            offset + 40.0 * bar,
+            8.0 * bar,
+            0.30,
+            &[293.66, 369.99, 440.0],
+            sample_rate,
+        );
+        // Quiet outro (8 bars).
+        add_pad(
+            &mut out,
+            offset + 48.0 * bar,
+            8.0 * bar,
+            0.16,
+            &[220.0, 277.18, 329.63],
+            sample_rate,
+        );
+
+        let mut beat_index = 0usize;
+        let mut time = offset;
+        while time < MULTI_SECTION_SECONDS {
+            let section = if time < 16.0 {
+                0
+            } else if time < 48.0 {
+                1
+            } else if time < 80.0 {
+                2
+            } else if time < 96.0 {
+                3
+            } else {
+                4
+            };
+            match section {
+                1 => {
+                    add_kick(&mut out, time, 0.72, sample_rate);
+                    add_bass(
+                        &mut out,
+                        time,
+                        beat * 0.8,
+                        if beat_index % 2 == 0 { 55.0 } else { 41.2 },
+                        0.20,
+                        sample_rate,
+                    );
+                }
+                2 => {
+                    add_kick(&mut out, time, 0.88, sample_rate);
+                    add_hat(&mut out, time + beat * 0.5, 0.28, sample_rate);
+                    add_bass(
+                        &mut out,
+                        time,
+                        beat * 0.85,
+                        if beat_index % 2 == 0 { 55.0 } else { 41.2 },
+                        0.32,
+                        sample_rate,
+                    );
+                }
+                _ => {}
+            }
+            beat_index += 1;
+            time += beat;
+        }
+        out
+    }
+
+    fn circular_error(actual: f64, expected: f64, period: f64) -> f64 {
+        let difference = (actual - expected).rem_euclid(period);
+        difference.min(period - difference)
+    }
+
+    #[test]
+    fn groove_offsets_align_with_transients_within_10ms() {
+        let params = AnalysisParams::default();
+        let sample_rate = params.sample_rate;
+        for (bpm, offset) in [
+            (75.0, 0.3),
+            (90.0, 0.4),
+            (120.0, 0.15),
+            (128.0, 0.25),
+            (140.0, 0.125),
+        ] {
+            let samples = groove_track(bpm, offset, 20.0, sample_rate);
+            let analysis = analyze(&samples, &params);
+            assert_close(analysis.bpm, bpm, 0.5);
+            let period = 60.0 / analysis.bpm;
+            assert!(
+                analysis.offset >= 0.0 && analysis.offset < period + 1e-9,
+                "offset {} not wrapped into [0, {period})",
+                analysis.offset
+            );
+            let error = circular_error(analysis.offset, offset, period);
+            assert!(
+                error <= 0.010,
+                "bpm {bpm}: offset {} is {:.1} ms from true {offset}",
+                analysis.offset,
+                error * 1000.0
+            );
+        }
+    }
+
+    #[test]
+    fn detects_intro_verse_chorus_break_outro_sections() {
+        let params = AnalysisParams::default();
+        let samples = multi_section_track(params.sample_rate);
+        let analysis = analyze(&samples, &params);
+        assert_close(analysis.bpm, 120.0, 0.5);
+        let period = 60.0 / analysis.bpm;
+        assert!(
+            circular_error(analysis.offset, 0.15, period) <= 0.010,
+            "offset {}",
+            analysis.offset
+        );
+        let labels: Vec<&str> = analysis
+            .sections
+            .iter()
+            .map(|section| section.label.as_str())
+            .collect();
+        assert_eq!(
+            labels,
+            vec!["intro", "verse", "chorus", "break", "outro"],
+            "sections: {:?}",
+            analysis.sections
+        );
+        let bar = 4.0 * 60.0 / analysis.bpm;
+        let expected_starts = [
+            0.15 + 8.0 * bar,
+            0.15 + 24.0 * bar,
+            0.15 + 40.0 * bar,
+            0.15 + 48.0 * bar,
+        ];
+        for (index, expected) in expected_starts.iter().enumerate() {
+            let actual = analysis.sections[index + 1].start;
+            assert!(
+                (actual - expected).abs() <= 4.0,
+                "section {} starts at {actual}, expected near {expected} ({:?})",
+                index + 1,
+                SECTION_BOUNDARIES_SECONDS
+            );
+        }
+        assert_close(analysis.sections[0].start, 0.0, 1e-3);
+        assert!((analysis.sections.last().unwrap().end - MULTI_SECTION_SECONDS).abs() < 0.05);
+        assert!(analysis.sections[0].energy < analysis.sections[1].energy);
+        assert!(analysis.sections[1].energy < analysis.sections[2].energy);
+        assert!(analysis.sections[4].energy < analysis.sections[1].energy);
+    }
+
+    #[test]
+    fn resolves_half_and_double_tempo_ambiguity() {
+        let params = AnalysisParams::default();
+        let sample_rate = params.sample_rate;
+        for (expected, confused_with) in [(86.0, 172.0), (172.0, 86.0)] {
+            for samples in [
+                click_track(expected, 0.1, 20.0, sample_rate),
+                groove_track(expected, 0.1, 20.0, sample_rate),
+            ] {
+                let analysis = analyze(&samples, &params);
+                assert_close(analysis.bpm, expected, 1.0);
+                assert!(
+                    (analysis.bpm - confused_with).abs() > 10.0,
+                    "expected {expected} BPM, got {}",
+                    analysis.bpm
+                );
+                assert!(
+                    analysis.confidence > 0.3,
+                    "confidence {} at {expected} BPM",
+                    analysis.confidence
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn very_short_audio_is_finite_and_low_confidence() {
+        let params = AnalysisParams::default();
+        let sample_rate = params.sample_rate;
+        for seconds in [0.3, 0.5] {
+            let samples = groove_track(120.0, 0.1, seconds, sample_rate);
+            let analysis = analyze(&samples, &params);
+            assert!(analysis.bpm.is_finite() && analysis.bpm > 0.0);
+            assert!(analysis.offset.is_finite() && analysis.offset >= 0.0);
+            assert!(analysis.confidence.is_finite() && analysis.confidence < 0.5);
+            assert!(
+                analysis.offset < 60.0 / analysis.bpm + 1e-9,
+                "offset {} outside beat duration",
+                analysis.offset
+            );
+            for frame in &analysis.energy {
+                assert!(
+                    frame.rms.is_finite()
+                        && frame.low.is_finite()
+                        && frame.mid.is_finite()
+                        && frame.high.is_finite()
+                        && frame.spectral_flux.is_finite()
+                );
+            }
+            for section in &analysis.sections {
+                assert!(section.start.is_finite() && section.end.is_finite());
+                assert!(section.energy.is_finite());
+            }
+        }
+    }
+
+    #[test]
+    fn silence_only_input_is_finite_and_has_zero_confidence() {
+        let params = AnalysisParams::default();
+        let samples = vec![0f32; (10.0 * params.sample_rate as f64) as usize];
+        let analysis = analyze(&samples, &params);
+        assert!(analysis.bpm.is_finite());
+        assert!(analysis.offset.is_finite());
+        assert!(
+            analysis.confidence < 0.05,
+            "confidence {} on silence",
+            analysis.confidence
+        );
+        assert!(analysis.onsets.is_empty());
+        assert!(analysis.beats.iter().all(|time| time.is_finite()));
+        assert!(analysis.sections.len() <= 1);
+        for frame in &analysis.energy {
+            assert!(frame.rms.is_finite() && frame.low.is_finite());
+        }
+    }
+
+    #[test]
+    fn dc_offset_is_rejected_but_groove_survives_dc_contamination() {
+        let params = AnalysisParams::default();
+        let sample_rate = params.sample_rate;
+        let dc = vec![0.25f32; (10.0 * sample_rate as f64) as usize];
+        let dc_analysis = analyze(&dc, &params);
+        assert!(dc_analysis.bpm.is_finite() && dc_analysis.offset.is_finite());
+        assert!(
+            dc_analysis.confidence < 0.2,
+            "confidence {} for pure DC",
+            dc_analysis.confidence
+        );
+
+        let mut groove = groove_track(120.0, 0.2, 20.0, sample_rate);
+        for sample in &mut groove {
+            *sample += 0.25;
+        }
+        let analysis = analyze(&groove, &params);
+        assert_close(analysis.bpm, 120.0, 1.0);
+        let period = 60.0 / analysis.bpm;
+        let error = circular_error(analysis.offset, 0.2, period);
+        assert!(
+            error <= 0.015,
+            "offset {} is {:.1} ms from true 0.2 with DC",
+            analysis.offset,
+            error * 1000.0
+        );
+        assert!(
+            analysis.confidence > 0.3,
+            "confidence {} with DC",
+            analysis.confidence
+        );
+    }
+
+    #[test]
+    fn respects_sample_rate_parameter() {
+        let params = AnalysisParams {
+            sample_rate: 44_100.0,
+            ..AnalysisParams::default()
+        };
+        let samples = groove_track(120.0, 0.2, 16.0, params.sample_rate);
+        let analysis = analyze(&samples, &params);
+        assert_eq!(analysis.sample_rate, 44_100);
+        assert_close(analysis.bpm, 120.0, 0.5);
+        let period = 60.0 / analysis.bpm;
+        assert!(
+            circular_error(analysis.offset, 0.2, period) <= 0.015,
+            "offset {}",
+            analysis.offset
+        );
     }
 
     #[test]
