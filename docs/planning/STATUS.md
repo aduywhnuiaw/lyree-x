@@ -1,19 +1,16 @@
 # Lyree X — status
 
-Last updated: 2027-01-02
+Last updated: 2027-01-02 (nightly autonomous run)
 
 ## Current
 
-- Stage: **5 — Lyrics import and timing editor** (running in parallel with Stage 6, 7, 8 and packaging workstreams)
-- State: **Stage 4 complete** — DSP, decode, cache, tempo UI, grid, sections, energy curve, metronome; benchmarks green (3-min track 4.7 s, BPM ±0.1). User waived the approval gate and requested autonomous parallel development.
-- Branch: `feat/audio-analysis` (merging to `main`); parallel worktrees for `feat/lyrics-timing`, `feat/text-presets`, `feat/whisper`, `feat/pulse-generator`, `chore/release-packaging`.
-- PR: [#13](https://github.com/aduywhnuiaw/lyree-x/pull/13) (Stage 4)
-- Stage 3: approved and merged in PR #12 (`8924819`)
-- Reports: `docs/reports/stage-04.md`, `docs/qa/stage-4-analysis.md`
-- Checkpoint: restored cleanly from GitHub after the 2026-12-21 workspace corruption into `D:\.worspase_opencode\Lyree X recovered`.
-- Next step: integrate parallel Stage 5–8 branches in order, merge PRs, keep checks green.
-- Stage 10 Export: worktree `feat/export` rebased onto `origin/main` (incl. Stage 7 Whisper); compositor with Stage 6 text renderer, WebCodecs+mediabunny, FFmpeg NVENC fallback, Stage 9 clip effects, queue/cancel, ffprobe validation, SRT/LRC, overlay, export dialog — ready for review; see `docs/reports/stage-10.md`.
-- Stage 7 integration: `feat/whisper` is rebased onto `origin/main` `690ad98` (Stage 5/6/8/9 + security baseline); the Whisper dialog is opened from `LyricsPanel` and applies to canonical `timeline.lyrics` through the lyrics bridge (one undo step, linked clips sync, restore snapshot); see `docs/reports/stage-07.md` and `docs/WHISPER.md`.
+- Stage: **13 — Polish, performance and release candidate** (nightly pass complete on `main`)
+- State: **Stages 4–12 merged; accessibility/UX + audio-analysis polish merged.** The user waived the per-stage approval gate and requested fully autonomous parallel development until 07:00. Full details in `docs/reports/stage-13.md`.
+- Branch: `main` (protected; stage work merged via PRs from worktrees)
+- Latest merged PRs: #13 Stage 4, #20 security baseline, #21 Stage 5, #24 Stage 6, #28 Stage 7, #22 Stage 8, #23 Stage 9, #25 Stage 10, #32 Stage 11–12, #27 Stage 5 QA + layout fixes, #26 UI/UX audit, #29 CI speedup (CodeQL on main pushes/schedule), #30 audio precision, #31 accessibility polish.
+- Reports: `docs/reports/stage-04.md` … `stage-12.md`, `stage-13.md`, `audio-analysis-improvements.md`, `docs/qa/audit-main.md`, `docs/qa/polish-a11y.md`, `docs/qa/stage-4-analysis.md`, `docs/qa/stage-5-lyrics.md`.
+- Checkpoint: recovered cleanly from GitHub after the 2026-12-21 workspace corruption into `D:\.worspase_opencode\Lyree X recovered`; fresh backup archive/bundle on Desktop `LyreeX-final-20270102.*`.
+- Next step: configure release secrets + clean-VM QA (see `docs/UPDATE.md`, `docs/qa/install-clean-vm.md`), then publish with explicit user approval.
 
 ## Approved decisions
 
@@ -28,15 +25,7 @@ Last updated: 2027-01-02
 - [x] Timings: canonical JSON + flexible CSV import.
 - [x] Design: studio + color in content.
 - [x] Stage-gated execution with reports and demos.
-
-## Open items
-
-- [ ] License: AGPL-3.0 vs MIT/Apache-2.0.
-- [ ] GitHub owner/repo: personal account or org.
-- [ ] Authenticode certificate: now or later.
-- [ ] Whisper model: `small` vs `large-v3-turbo` q5.
-- [ ] Sample JSON/CSV timing file.
-- [ ] Demo project assets.
+- [x] Autonomous parallel subagent development with coordinator integration (2027-01-02 nightly run; approval gate waived by user).
 
 ## Stage history
 
@@ -46,16 +35,28 @@ Last updated: 2027-01-02
 | 1 | Design system and app shell | approved, merged | #10 | yes |
 | 2 | Project core and media import | approved, merged | #11 | yes |
 | 3 | Timeline core | approved, merged | #12 | yes |
-| 4 | Audio analysis and beat grid | complete, merging | #13 | delegated/auto |
-| 5 | Lyrics import and timing editor | in progress (parallel) | — | — |
-| 6 | Text renderer and presets | in progress (parallel) | — | — |
-| 7 | Whisper transcription | in progress (integrated onto main Stage 5/6/8/9, ready for review) | — | — |
-| 8 | Pulse auto-assembly | in progress (parallel) | — | — |
-| 9 | Manual editing depth | not started | — | — |
-| 10 | Export | in progress (worktree `feat/export`) | draft | — |
-| 11 | Production installer | not started | — | — |
-| 12 | In-app updates and release gating | not started | — | — |
-| 13 | Polish, performance and release candidate | not started | — | — |
+| 4 | Audio analysis and beat grid | merged | #13 | autonomous |
+| 5 | Lyrics import and timing editor | merged (+ QA/layout fix) | #21, #27 | autonomous |
+| 6 | Text renderer and presets | merged | #24 | autonomous |
+| 7 | Whisper transcription | merged | #28 | autonomous |
+| 8 | Pulse auto-assembly | merged | #22 | autonomous |
+| 9 | Manual editing depth | merged | #23 | autonomous |
+| 10 | Export | merged | #25 | autonomous |
+| 11 | Production installer | config + release pipeline merged (signing/VM QA pending) | #32 | autonomous |
+| 12 | In-app updates and release gating | updater integration merged (key + VM QA pending) | #32 | autonomous |
+| 13 | Polish, performance and release candidate | nightly pass merged; clean-VM/signing/dist follow-ups open | #26, #29, #30, #31 | autonomous |
+
+## Open items / external blockers
+
+- [ ] Release signing: `TAURI_SIGNING_PRIVATE_KEY`, password, `TAURI_UPDATER_PUBKEY` (never commit private key).
+- [ ] Bundle assets inputs: `LYREE_FFMPEG_LGPL_URL`/SHA256 (LGPL-only build, no GPL x264/x265), `LYREE_WHISPER_MODEL_URL`/SHA256.
+- [ ] Authenticode certificate (optional) + timestamp.
+- [ ] Clean Windows 10/11 VM QA per `docs/qa/install-clean-vm.md`.
+- [ ] Confirm Whisper model (`small` vs `large-v3-turbo-q5`) and license text; align installer model dir with Stage 7 primary dir (legacy fallback already works).
+- [ ] Remaining polish backlog from `docs/qa/audit-main.md` (partial localization, sub-10 px typography, dead CSS/raw hex, some menu roving focus, zoom perf spikes, chunk splitting / lazy-load export+text+pulse+whisper).
+- [ ] Whisper Vulkan feature + larger models unmeasured; WebCodecs/NVENC integrated smoke re-run after final merges recommended.
+- [ ] License choice docs (LICENSE is AGPL-3.0-or-later; planning open item can be closed).
+- [ ] GitHub settings: 2FA, secret scanning + push protection, protected tags, branch protection strict check already enabled.
 
 ## How the agent updates this file
 
@@ -66,4 +67,4 @@ At every stage transition:
 3. Add/update the row in `Stage history`.
 4. Record blockers and decisions.
 5. Link the stage report from the repo (`docs/reports/stage-NN.md`).
-6. Do not mark a stage approved without explicit user approval.
+6. Do not mark a stage approved without explicit user approval (waived only for the 2027-01-02 autonomous run).
