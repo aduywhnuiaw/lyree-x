@@ -17,14 +17,24 @@ binaries/
 *.nsis
 *.dmg
 *.AppImage
+*.dll
+*.so
+*.dylib
+*.gguf
+*.onnx
+*.safetensors
+ggml-*.bin
 
-# Env and secrets
+# Env and secrets / signing material
 .env
 .env.*
 !.env.example
 *.pem
 *.pfx
+*.p12
 *.key
+*.jks
+*.keystore
 
 # Local tooling and design references
 .idea/

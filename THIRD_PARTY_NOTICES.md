@@ -1,13 +1,91 @@
 # Third-party notices
 
-Lyree X will bundle third-party components. This file will list exact versions and licenses before the first public release.
+Lyree X itself is licensed under **AGPL-3.0-or-later** (see `LICENSE`).
 
-Planned components:
+This file lists the third-party components bundled with or used by Lyree X.
+The final release installer must ship the exact license texts and copyright
+notices for every bundled binary, font, model and library. Until the installer
+includes those files, this document plus the generated dependency notices are a
+release blocker (see `docs/LICENSING.md` and `docs/SECURITY_AUDIT.md`).
 
-- **FFmpeg / ffprobe** — LGPL build with NVENC/Media Foundation; no GPL x264/x265. License text and source offer will be included in the installer.
-- **Whisper.cpp / whisper-rs** — MIT; the bundled model is distributed under its upstream license.
-- **Fonts** — OFL: IBM Plex Sans, IBM Plex Mono, Unbounded and the content starter set. Font files are bundled via `@fontsource` (MIT packaging).
-- **Radix UI** — MIT; accessible dialog primitives used by the Timings editor.
-- **Rust crates and npm packages** — see `Cargo.lock`, `package-lock.json`, `cargo deny` output and the generated notices.
+## Bundled binaries
 
-This is a planning placeholder; the final notices are a release blocker.
+### FFmpeg / ffprobe — LGPL
+
+- Lyree X bundles `ffmpeg.exe` and `ffprobe.exe` built with an **LGPL-only**
+  configuration (LGPL-2.1-or-later / LGPL-3.0-or-later as declared by the
+  bundled build). No GPL components are enabled: **no x264, no x265, no
+  `--enable-gpl`**. Hardware encoding uses NVENC / Media Foundation; hardware
+  decoding uses D3D11VA / DXVA2 / CUDA where available.
+- FFmpeg is invoked as a separate sidecar executable. It is not statically or
+  dynamically linked into the Lyree X binary.
+- **Source offer:** the Corresponding Source for the bundled FFmpeg/ffprobe
+  build (exact version, configure flags and any patches) is available from the
+  Lyree X source repository and build scripts at the matching release tag, or
+  on written request to the maintainer, for at least three years from the
+  release date of the binary. The LGPL license text and FFmpeg's
+  `COPYING.LGPLv2.1` / `COPYING.LGPLv3` must be included in the installer.
+- FFmpeg project: <https://ffmpeg.org> — licensing: <https://ffmpeg.org/legal.html>
+
+### Microsoft Edge WebView2 Runtime
+
+- The installer bootstraps the Microsoft Edge WebView2 Runtime offline
+  (`webviewInstallMode: offlineInstaller`). It is redistributed under the
+  Microsoft Edge WebView2 Runtime license terms; the redistributable is not
+  part of this repository.
+
+### Whisper (stage 7)
+
+- `whisper-rs` / `whisper.cpp` bindings: MIT.
+- Bundled Whisper model weights: distributed under the upstream model license.
+  **Open item:** confirm the exact model license and include its notice before
+  bundling. Model files live in `%LOCALAPPDATA%\Lyree X\models` and are never
+  committed to git.
+
+## Fonts — SIL Open Font License 1.1
+
+Bundled via `@fontsource` npm packages (packaging MIT):
+
+- **IBM Plex Sans** and **IBM Plex Mono** — SIL OFL 1.1, © IBM Corp.
+- **Unbounded** — SIL OFL 1.1, © The Unbounded Project Authors.
+
+OFL-1.1 permits bundling and redistribution; the copyright notice and OFL
+license text must accompany the font files in the installer. Do not sell the
+fonts by themselves.
+
+## JavaScript / UI libraries
+
+- **React 19**, **React DOM** — MIT.
+- **Radix UI** (`@radix-ui/react-dialog` and transitive primitives) — MIT.
+- **lucide-react** icons — ISC.
+- **@tauri-apps/api**, **@tauri-apps/plugin-dialog**, **@tauri-apps/cli** — MIT / Apache-2.0.
+- **@fontsource/*** — MIT packaging (fonts under OFL-1.1 above).
+- Full list pinned in `package-lock.json`; production dependency licenses are
+  checked by `scripts/check-licenses.mjs` (see `docs/LICENSING.md`).
+
+## Rust crates
+
+- **Tauri 2** (`tauri`, `tauri-build`, `wry`, `tao`, `tauri-plugin-dialog`, ...) — MIT / Apache-2.0.
+- **serde**, **serde_json** — MIT / Apache-2.0. **thiserror** — MIT / Apache-2.0.
+- **rustfft** — MIT / Apache-2.0.
+- Full list pinned in `Cargo.lock`; enforced by `cargo deny` with `deny.toml`
+  (allow list: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, 0BSD, Zlib,
+  BSL-1.0, MPL-2.0, Unicode-3.0, Unlicense, CC0-1.0, CDLA-Permissive-2.0,
+  AGPL-3.0-or-later). No GPL/LGPL Rust crate is currently included.
+- Generate the full inventory for a release with `cargo deny list` (or
+  `cargo metadata` + license fields) and attach it to the release notes.
+
+## LGPL / GPL boundary notes
+
+- FFmpeg is an **LGPL sidecar binary**, built separately and not a Rust crate
+  dependency; it is therefore not governed by `deny.toml`.
+- The Lyree X application is **AGPL-3.0-or-later**; permissive dependencies are
+  compatible with it.
+- Adding an LGPL/GPL Rust crate requires an explicit decision and a documented
+  exception in `deny.toml` (and a `THIRD_PARTY_NOTICES.md` update).
+
+## License texts to bundle in the installer
+
+Before the first public release the installer must include `LICENSE` (AGPL-3.0),
+the FFmpeg LGPL license text and source offer, the OFL-1.1 text for each bundled
+font, and the generated third-party notices file for Rust/npm dependencies.

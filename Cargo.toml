@@ -13,6 +13,7 @@ version = "0.0.1"
 edition = "2021"
 license = "AGPL-3.0-or-later"
 repository = "https://github.com/aduywhnuiaw/lyree-x"
+publish = false
 
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }

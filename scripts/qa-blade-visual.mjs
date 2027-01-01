@@ -1,4 +1,6 @@
 import { chromium } from "playwright-core";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const browser = await chromium.connectOverCDP("http://127.0.0.1:9222");
 const pages = browser.contexts().flatMap((context) => context.pages());
@@ -41,7 +43,7 @@ const line = await page.locator(".tl-blade-line").evaluate((element) => ({
 }));
 const caps = await page.locator(".tl-blade-cap").count();
 await page.screenshot({
-  path: "C:/Users/Kirill/AppData/Local/Temp/opencode/blade-fl.png",
+  path: join(tmpdir(), "lyree-blade-fl.png"),
   clip: { x: lane.x + 2 * zoom, y: lane.y - 6, width: 3 * zoom, height: lane.height + 12 },
 });
 

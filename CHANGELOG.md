@@ -7,6 +7,7 @@ The format follows Keep a Changelog and Semantic Versioning.
 
 ### Added
 
+- Security and licensing baseline: `deny.toml` (cargo-deny: license allow list, advisories, bans, crates.io-only sources), CI jobs for `cargo deny`, `cargo audit`, `npm audit --omit=dev` (high/critical blocking threshold) and gitleaks secret scanning, CodeQL workflow for JS/TS + Rust, strict Tauri production CSP + `devCsp` + `freezePrototype`, minimal capability permissions, `scripts/check-licenses.mjs` policy script, `docs/LICENSING.md`, `docs/SECURITY_AUDIT.md`, expanded `THIRD_PARTY_NOTICES.md` and `SECURITY.md`, broader `.gitignore` for keys/models/binaries.
 - Stage 1 design system: `MASTER.md`, strict metallic graphite tokens, IBM Plex Sans/Mono + Unbounded bundled locally.
 - Timings button in the timeline toolbar next to the BPM selector, with a Radix Dialog editor: line list, word/start/end table, nudge, tap-sync state, align controls.
 - Removed the dev-only `Stage 1 · metallic graphite` status text; the toolbar status shows `4/4 · 30 fps`.
