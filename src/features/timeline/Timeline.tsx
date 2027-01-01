@@ -45,16 +45,24 @@ import {
 } from "../lyrics/bridge";
 import {
   emptyLyrics,
+  lyricId,
   normalizeLyrics,
+  reconcileLine,
   rescaleLyricLineById,
   roundMs as roundMsValue,
   shiftLyricLineById,
+  updateLyricsLine,
   type LyricsDoc,
 } from "../lyrics/model";
 import { fromLegacyTimings } from "../lyrics/parse";
 import { saveProjectPatch } from "../../lib/projectStore";
 import { formatTimecode } from "../../lib/time";
 import { isTauri } from "../../lib/tauri";
+import {
+  publishTimelineDoc,
+  publishTimelinePlayhead,
+  publishTimelinePlaying,
+} from "../text/bridge";
 import {
   LANE_HEIGHT,
   RULER_HEIGHT,
@@ -129,6 +137,49 @@ function clamp(value: number, min: number, max: number): number {
 
 function round(value: number): number {
   return Math.round(value * 1_000_000) / 1_000_000;
+}
+
+/**
+ * Replaces a lyric line's text from the Text inspector, redistributing the
+ * existing line window proportionally across the new words (keeping word ids
+ * where possible) so linked timeline clips and the preview stay in sync.
+ */
+function withUpdatedLyricLineText(
+  lyrics: LyricsDoc,
+  lineId: string,
+  nextText: string,
+): LyricsDoc {
+  const cleaned = nextText.replace(/\r\n/g, "\n").trim();
+  const existing = lyrics.lines.find((line) => line.id === lineId);
+  if (!existing || !cleaned || existing.text.trim() === cleaned) {
+    return lyrics;
+  }
+  return updateLyricsLine(lyrics, lineId, (line) => {
+    const tokens = cleaned.split(/\s+/u).filter(Boolean);
+    if (tokens.length === 0) {
+      return line;
+    }
+    const start = line.start;
+    const end = Math.max(line.end, roundMsValue(start + 0.05));
+    const weights = tokens.map((token) => Math.max(1, Array.from(token).length));
+    const total = weights.reduce((sum, weight) => sum + weight, 0);
+    const span = end - start;
+    let cursor = start;
+    const words = tokens.map((token, index) => {
+      const duration = (span * weights[index]) / total;
+      const wordStart = cursor;
+      const wordEnd = index === tokens.length - 1 ? end : cursor + duration;
+      cursor += duration;
+      const roundedStart = roundMsValue(wordStart);
+      return {
+        id: line.words[index]?.id ?? lyricId("word"),
+        text: token,
+        start: roundedStart,
+        end: Math.max(roundedStart, roundMsValue(wordEnd)),
+      };
+    });
+    return reconcileLine({ ...line, text: tokens.join(" "), words });
+  });
 }
 
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -380,7 +431,12 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     docRef.current = doc;
     setBpmDraft(String(doc.settings.bpm));
     setOffsetDraft((doc.settings.offset ?? 0).toFixed(3));
+    publishTimelineDoc(doc);
   }, [doc]);
+
+  useEffect(() => {
+    publishTimelinePlaying(playing);
+  }, [playing]);
 
   useEffect(() => {
     if (tool !== "blade") {
@@ -511,6 +567,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
   function setPlayheadSafe(value: number) {
     const next = Math.max(0, value);
     playheadRef.current = next;
+    publishTimelinePlayhead(next);
     setPlayheadState(next);
   }
 
@@ -1986,6 +2043,86 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       setSelectedLineId(null);
     }
   }, [selected, doc.clips]);
+
+  useEffect(() => {
+    // Text inspector edits: update clip text (and optional preset) or a linked
+    // Stage 5 lyric line as one undoable commit. Registered once; handlers read
+    // refs and setters.
+    const onTextClipUpdate = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{ clipId?: string; text?: string; textStyle?: string }>
+      ).detail;
+      if (!detail?.clipId) {
+        return;
+      }
+      const current = docRef.current;
+      const target = current.clips.find(
+        (clip) => clip.id === detail.clipId && clip.kind === "text",
+      );
+      if (!target) {
+        return;
+      }
+      const lyrics = current.lyrics ?? emptyLyrics();
+      const isLinkedToLyric = Boolean(
+        target.lyricLineId && lyrics.lines.some((line) => line.id === target.lyricLineId),
+      );
+      if (isLinkedToLyric && detail.text !== undefined) {
+        const nextLyrics = withUpdatedLyricLineText(lyrics, target.lyricLineId!, detail.text);
+        if (nextLyrics !== lyrics) {
+          applyLyrics(nextLyrics);
+        }
+        if (detail.textStyle !== undefined && detail.textStyle !== target.textStyle) {
+          const latest = docRef.current;
+          commit({
+            ...latest,
+            clips: latest.clips.map((clip) =>
+              clip.id === target.id ? { ...clip, textStyle: detail.textStyle } : clip,
+            ),
+          });
+        }
+        return;
+      }
+      let changed = false;
+      const clips = current.clips.map((clip) => {
+        if (clip.id !== detail.clipId || clip.kind !== "text") {
+          return clip;
+        }
+        const nextText =
+          detail.text !== undefined ? detail.text.replace(/\r\n/g, "\n") : clip.text;
+        const nextStyle =
+          detail.textStyle !== undefined ? detail.textStyle : clip.textStyle;
+        if (nextText === clip.text && nextStyle === clip.textStyle) {
+          return clip;
+        }
+        changed = true;
+        const trimmed = (nextText ?? "").trim();
+        const name = trimmed ? trimmed.split("\n")[0].slice(0, 40) : clip.name;
+        return { ...clip, text: nextText, textStyle: nextStyle, name };
+      });
+      if (changed) {
+        commit({ ...current, clips });
+      }
+    };
+    const onLyricLineUpdate = (event: Event) => {
+      const detail = (event as CustomEvent<{ lineId?: string; text?: string }>).detail;
+      if (!detail?.lineId || detail.text === undefined) {
+        return;
+      }
+      const current = docRef.current;
+      const lyrics = current.lyrics ?? emptyLyrics();
+      const nextLyrics = withUpdatedLyricLineText(lyrics, detail.lineId, detail.text);
+      if (nextLyrics !== lyrics) {
+        applyLyrics(nextLyrics);
+      }
+    };
+    window.addEventListener("lyree:text-clip-update", onTextClipUpdate);
+    window.addEventListener("lyree:lyric-line-update", onLyricLineUpdate);
+    return () => {
+      window.removeEventListener("lyree:text-clip-update", onTextClipUpdate);
+      window.removeEventListener("lyree:lyric-line-update", onLyricLineUpdate);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function timeFromClientX(clientX: number, alt = false): number {
     const lanes = lanesRef.current;

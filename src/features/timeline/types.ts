@@ -1,4 +1,5 @@
 import { emptyLyrics, type LyricsDoc } from "../lyrics/model";
+import type { TextWordTiming } from "../text/types";
 
 export type TrackKind = "text" | "video" | "audio";
 export type ClipKind = "text" | "video" | "image" | "audio";
@@ -41,6 +42,12 @@ export type Clip = {
   text?: string;
   /** Text clips linked to a lyric line follow its timing and text. */
   lyricLineId?: string;
+  /** Optional word timings in seconds relative to `clip.start` (adapter input). */
+  words?: TextWordTiming[];
+  /** Alias of `words` accepted by the text adapter. */
+  wordTimings?: TextWordTiming[];
+  /** Optional text preset id override for this clip. */
+  textStyle?: string;
 };
 
 export type TimelineSettings = {

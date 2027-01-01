@@ -48,6 +48,13 @@ Bundled via `@fontsource` npm packages (packaging MIT):
 
 - **IBM Plex Sans** and **IBM Plex Mono** — SIL OFL 1.1, © IBM Corp.
 - **Unbounded** — SIL OFL 1.1, © The Unbounded Project Authors.
+- **Content starter set (Stage 6 lyric presets)** — SIL OFL 1.1:
+  **Oswald** (© The Oswald Project Authors), **Caveat** (© The Caveat Project
+  Authors), **Playfair Display** (© The Playfair Display Project Authors).
+- **Custom user-imported fonts** are stored locally in the app data folder and
+  are not redistributed with Lyree X; they remain under the license supplied by
+  the user. The font import dialog reminds the user to import only fonts whose
+  license permits embedding.
 
 OFL-1.1 permits bundling and redistribution; the copyright notice and OFL
 license text must accompany the font files in the installer. Do not sell the
