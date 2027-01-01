@@ -1,17 +1,17 @@
 # Lyree X — status
 
-Last updated: 2026-12-10
+Last updated: 2027-01-02
 
 ## Current
 
-- Stage: **3 — Timeline core**
-- State: **polish pass complete — grid magnet during drag + snap on release, layout-independent hotkeys, drag reset, large-window layout checkpointed**
-- Branch: `feat/timeline-core`
-- PR: [#12](https://github.com/aduywhnuiaw/lyree-x/pull/12) (draft)
-- Stage 2: approved and merged in PR #11
-- Reports: `docs/reports/stage-03.md`, `docs/reports/review-2026-12-10.md`
-- Checkpoint: Stage 3 polish commit on `feat/timeline-core`; no Stage 4 work started.
-- Next step: **none** — Stage 3 approval pending; Stage 4 is explicitly not started.
+- Stage: **5 — Lyrics import and timing editor** (running in parallel with Stage 6, 7, 8 and packaging workstreams)
+- State: **Stage 4 complete** — DSP, decode, cache, tempo UI, grid, sections, energy curve, metronome; benchmarks green (3-min track 4.7 s, BPM ±0.1). User waived the approval gate and requested autonomous parallel development.
+- Branch: `feat/audio-analysis` (merging to `main`); parallel worktrees for `feat/lyrics-timing`, `feat/text-presets`, `feat/whisper`, `feat/pulse-generator`, `chore/release-packaging`.
+- PR: [#13](https://github.com/aduywhnuiaw/lyree-x/pull/13) (Stage 4)
+- Stage 3: approved and merged in PR #12 (`8924819`)
+- Reports: `docs/reports/stage-04.md`, `docs/qa/stage-4-analysis.md`
+- Checkpoint: restored cleanly from GitHub after the 2026-12-21 workspace corruption into `D:\.worspase_opencode\Lyree X recovered`.
+- Next step: integrate parallel Stage 5–8 branches in order, merge PRs, keep checks green.
 
 ## Approved decisions
 
@@ -43,12 +43,12 @@ Last updated: 2026-12-10
 | 0 | Foundation, spike and delivery skeleton | approved, merged | #1 | yes |
 | 1 | Design system and app shell | approved, merged | #10 | yes |
 | 2 | Project core and media import | approved, merged | #11 | yes |
-| 3 | Timeline core | polish checkpoint pending review | #12 | — |
-| 4 | Audio analysis and beat grid | not started | — | — |
-| 5 | Lyrics import and timing editor | not started | — | — |
-| 6 | Text renderer and presets | not started | — | — |
-| 7 | Whisper transcription | not started | — | — |
-| 8 | Pulse auto-assembly | not started | — | — |
+| 3 | Timeline core | approved, merged | #12 | yes |
+| 4 | Audio analysis and beat grid | complete, merging | #13 | delegated/auto |
+| 5 | Lyrics import and timing editor | in progress (parallel) | — | — |
+| 6 | Text renderer and presets | in progress (parallel) | — | — |
+| 7 | Whisper transcription | in progress (parallel) | — | — |
+| 8 | Pulse auto-assembly | in progress (parallel) | — | — |
 | 9 | Manual editing depth | not started | — | — |
 | 10 | Export | not started | — | — |
 | 11 | Production installer | not started | — | — |

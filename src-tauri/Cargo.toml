@@ -20,3 +20,4 @@ serde.workspace = true
 serde_json.workspace = true
 lyree-core = { path = "../crates/lyree-core" }
 lyree-media = { path = "../crates/lyree-media" }
+lyree-audio = { path = "../crates/lyree-audio" }

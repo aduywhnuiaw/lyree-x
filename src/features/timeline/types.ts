@@ -42,11 +42,44 @@ export type Clip = {
 export type TimelineSettings = {
   bpm: number;
   beatsPerBar: number;
+  /** Time of the first beat, seconds. All grid lines are offset + k * step. */
+  offset: number;
   fps: number;
   snap: SnapMode;
   zoom: number;
   loop: boolean;
   follow: boolean;
+  metronome: boolean;
+};
+
+export type AnalysisSection = {
+  start: number;
+  end: number;
+  label: string;
+  energy: number;
+};
+
+export type AnalysisEnergyFrame = {
+  time: number;
+  rms: number;
+  low: number;
+  mid: number;
+  high: number;
+  spectralFlux: number;
+};
+
+/** Result of the Rust analysis pass, persisted with the project. */
+export type TrackAnalysis = {
+  bpm: number;
+  confidence: number;
+  offset: number;
+  beatsPerBar: number;
+  duration: number;
+  beats: number[];
+  downbeats: number[];
+  onsets: number[];
+  energy: AnalysisEnergyFrame[];
+  sections: AnalysisSection[];
 };
 
 export type Marker = {
@@ -61,6 +94,9 @@ export type TimelineDoc = {
   clips: Clip[];
   markers: Marker[];
   settings: TimelineSettings;
+  analysis?: TrackAnalysis;
+  /** Clip the analysis belongs to; media time is mapped through its offset. */
+  analysisClipId?: string;
 };
 
 export type MediaLike = {
@@ -96,11 +132,13 @@ export function defaultSettings(): TimelineSettings {
   return {
     bpm: 128,
     beatsPerBar: 4,
+    offset: 0,
     fps: 30,
     snap: "1/4",
     zoom: 48,
     loop: false,
     follow: true,
+    metronome: false,
   };
 }
 
@@ -159,6 +197,19 @@ export function beatDuration(settings: TimelineSettings): number {
 
 export function barDuration(settings: TimelineSettings): number {
   return beatDuration(settings) * Math.max(1, settings.beatsPerBar);
+}
+
+/** First grid line at or after zero, seconds. Keeps negative offsets aligned. */
+export function gridStart(settings: TimelineSettings): number {
+  if (!Number.isFinite(settings.offset)) {
+    return 0;
+  }
+  const beat = beatDuration(settings);
+  if (beat <= 0) {
+    return Math.max(0, settings.offset);
+  }
+  const steps = Math.ceil(-settings.offset / beat);
+  return settings.offset + steps * beat;
 }
 
 export function snapStep(settings: TimelineSettings): number {
@@ -220,7 +271,8 @@ export function snapTime(
   let candidate = time;
   let bestDistance = Number.POSITIVE_INFINITY;
   if (step > 0) {
-    const grid = Math.round(time / step) * step;
+    const origin = doc.settings.offset;
+    const grid = origin + Math.round((time - origin) / step) * step;
     const gridDistance = Math.abs(grid - time);
     if (options.forceGrid !== false || gridDistance <= gridThreshold) {
       candidate = grid;

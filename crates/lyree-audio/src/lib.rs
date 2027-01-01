@@ -1,5 +1,9 @@
 use serde::{Deserialize, Serialize};
 
+pub mod analysis;
+
+pub use analysis::{analyze, AnalysisParams};
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct BpmEstimate {
     pub bpm: f64,
@@ -74,6 +78,43 @@ pub struct Section {
 impl Section {
     pub fn duration(&self) -> f64 {
         self.end - self.start
+    }
+}
+
+/// Full analysis result for one audio track. Serialized into the project and
+/// into the analysis cache, so the shape is part of the project contract.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AudioAnalysis {
+    pub version: u32,
+    pub bpm: f64,
+    pub confidence: f64,
+    pub offset: f64,
+    pub beats_per_bar: u32,
+    pub duration: f64,
+    pub beats: Vec<f64>,
+    pub downbeats: Vec<f64>,
+    pub onsets: Vec<f64>,
+    pub energy: Vec<EnergyFrame>,
+    pub sections: Vec<Section>,
+    pub sample_rate: u32,
+}
+
+impl AudioAnalysis {
+    pub fn empty(beats_per_bar: u32) -> Self {
+        Self {
+            version: 1,
+            bpm: 0.0,
+            confidence: 0.0,
+            offset: 0.0,
+            beats_per_bar,
+            duration: 0.0,
+            beats: Vec::new(),
+            downbeats: Vec::new(),
+            onsets: Vec::new(),
+            energy: Vec::new(),
+            sections: Vec::new(),
+            sample_rate: 0,
+        }
     }
 }
 
