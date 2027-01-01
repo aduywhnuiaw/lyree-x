@@ -14,6 +14,17 @@ The format follows Keep a Changelog and Semantic Versioning.
 - 16:9 letterboxed preview stage.
 - Stage 1 screenshots at 1440×900 and 1280×800.
 
+### Stage 4 — audio analysis and beat grid (2027-01-02)
+
+- Rust DSP analyzer (`lyree-audio`): tempo from autocorrelation over a kick-weighted onset envelope with musical prior, half-time guard and octave folding; least-squares grid refinement; downbeats; onsets; rms/low/mid/high energy bands; section detection; confidence.
+- `lyree_media::decode_mono_f32` shared FFmpeg decode helper.
+- Tauri command `analyze_audio` with `spawn_blocking` and a cache keyed by path/size/mtime/beats-per-bar/version.
+- Timeline toolbar «Анализ» button and Tempo menu: tap tempo, ÷2/×2, offset in seconds, time signature, metronome click, confidence badge with explicit medium/low warning, section count.
+- Beat grid starts at the offset (ruler, lane grid lines and snapping); negative offsets wrap to the first line ≥ 0.
+- Audio lane overlay: colored section bands with labels and an energy curve.
+- Analysis persisted with the project (`analysis`, `analysisClipId`), undoable/redoable; tempo menu rendered in a fixed portal so it is never clipped by the toolbar.
+- QA: `scripts/qa-stage4-analysis.mjs` (31 checks) and `docs/qa/stage-4-analysis.md`; benchmark helper `src-tauri/examples/analyze.rs` (3-minute track in ~4.7 s; BPM within ±0.2 on 90/110/128/140 test tracks).
+
 ### Stage 3 follow-up fixes (user review, 2026-12-10)
 
 - Move snapping always uses the clip's left edge; trim snaps the active edge; marker magnets use a 5 px threshold with a live snap guide.
