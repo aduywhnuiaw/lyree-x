@@ -3,8 +3,9 @@ name: CodeQL
 on:
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
+  # CodeQL also runs on every merge to main (push) and weekly; keeping the
+  # ~10-12 min Rust analysis off pull_request keeps PR feedback fast. PRs are
+  # still gated by Frontend, Rust (fmt/clippy/test) and Tauri compile.
   schedule:
     # Weekly deep scan (Monday 04:23 UTC).
     - cron: "23 4 * * 1"
