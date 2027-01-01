@@ -256,6 +256,24 @@ describe("LRC and SRT import", () => {
     expect(parsed.doc.lines[1].end).toBe(4.001);
     expect(parseLyricsText("no cues", { fileName: "x.srt" }).ok).toBe(false);
   });
+
+  it("strips nested/malformed SRT tags completely", () => {
+    const srt = [
+      "1",
+      "00:00:01,000 --> 00:00:02,000",
+      "<i><b><script>alert(1)</script>Привет</b></i> <3",
+      "",
+    ].join("\n");
+    const parsed = parseLyricsText(srt);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) {
+      return;
+    }
+    const text = parsed.doc.lines[0].text;
+    expect(text).not.toContain("<");
+    expect(text).not.toContain(">");
+    expect(text).toContain("Привет");
+  });
 });
 
 describe("format detection and legacy migration", () => {

@@ -1138,6 +1138,26 @@ function parseSrtStamp(hours: string, minutes: string, seconds: string, fraction
   return roundMs(h * 3600 + m * 60 + s + ms / 1000);
 }
 
+/**
+ * Removes SRT formatting tags (`<i>`, `<b>`, `<font ...>`) without regex
+ * replacement. Scans once and drops every angle-bracketed segment plus any
+ * stray `<` / `>` characters, so malformed or nested markup cannot survive.
+ */
+function stripSrtTags(value: string): string {
+  let result = "";
+  let inTag = false;
+  for (const char of value) {
+    if (char === "<") {
+      inTag = true;
+    } else if (char === ">") {
+      inTag = false;
+    } else if (!inTag) {
+      result += char;
+    }
+  }
+  return result.trim();
+}
+
 function parseSrt(text: string): ParseResult {
   const source = cleanText(text).replace(/\r\n/g, "\n");
   const warnings: string[] = [];
@@ -1175,11 +1195,7 @@ function parseSrt(text: string): ParseResult {
       warn("В блоке SRT конец раньше начала — исправлено");
       end = start;
     }
-    const text = rawLines
-      .slice(timingIndex + 1)
-      .join(" ")
-      .replace(/<[^>]+>/g, "")
-      .trim();
+    const text = stripSrtTags(rawLines.slice(timingIndex + 1).join(" "));
     if (!text) {
       warn("Пропущен пустой блок SRT");
       continue;
