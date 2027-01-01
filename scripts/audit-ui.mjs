@@ -87,9 +87,10 @@ const server = createServer(async (req, res) => {
       "Cache-Control": "no-store",
     });
     res.end(body);
-  } catch (error) {
-    res.writeHead(500);
-    res.end(String(error));
+  } catch {
+    // Never echo stack traces or filesystem paths to the HTTP client.
+    res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
+    res.end("Internal server error");
   }
 });
 await new Promise((resolve) => server.listen(PORT, "127.0.0.1", resolve));
