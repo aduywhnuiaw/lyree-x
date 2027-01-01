@@ -38,6 +38,20 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import {
+  publishLyricsSnapshot,
+  registerLyricsActions,
+  type LyricsLoopRange,
+} from "../lyrics/bridge";
+import {
+  emptyLyrics,
+  normalizeLyrics,
+  rescaleLyricLineById,
+  roundMs as roundMsValue,
+  shiftLyricLineById,
+  type LyricsDoc,
+} from "../lyrics/model";
+import { fromLegacyTimings } from "../lyrics/parse";
 import { saveProjectPatch } from "../../lib/projectStore";
 import { formatTimecode } from "../../lib/time";
 import { isTauri } from "../../lib/tauri";
@@ -179,8 +193,9 @@ const ClipView = memo(function ClipView({
   const width = Math.max(6, clip.duration * zoom);
   return (
     <div
-      className={`tl-clip ${clip.kind} ${selected ? "selected" : ""} ${locked ? "locked" : ""}`}
+      className={`tl-clip ${clip.kind} ${selected ? "selected" : ""} ${locked ? "locked" : ""} ${clip.lyricLineId ? "lyric-linked" : ""}`}
       style={{ left: clip.start * zoom, width }}
+      title={clip.lyricLineId ? "Связан со строкой текста" : undefined}
       data-clip-id={clip.id}
       data-media-id={clip.mediaId ?? ""}
       data-start={clip.start}
@@ -226,6 +241,22 @@ const ClipView = memo(function ClipView({
     </div>
   );
 });
+
+function docFromProjectState(state: {
+  timeline?: TimelineDoc | null;
+  timings?: unknown;
+} | null): TimelineDoc | null {
+  const legacy = fromLegacyTimings(state?.timings);
+  if (state?.timeline) {
+    return legacy && !state.timeline.lyrics
+      ? { ...state.timeline, lyrics: legacy }
+      : state.timeline;
+  }
+  if (legacy) {
+    return { ...emptyDoc(), lyrics: legacy };
+  }
+  return null;
+}
 
 const SECTION_LABELS: Record<string, string> = {
   intro: "Интро",
@@ -274,6 +305,11 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
   const selectedRef = useRef(selected);
   const [playhead, setPlayheadState] = useState(0);
   const playheadRef = useRef(0);
+  const [selectedLineId, setSelectedLineId] = useState<string | null>(null);
+  const selectedLineIdRef = useRef<string | null>(null);
+  const [loopRange, setLoopRangeState] = useState<LyricsLoopRange | null>(null);
+  const loopRangeRef = useRef<LyricsLoopRange | null>(null);
+  const playingRef = useRef(false);
   const [tool, setTool] = useState<Tool>("select");
   const [playing, setPlaying] = useState(false);
   const [marquee, setMarquee] = useState<MarqueeRect | null>(null);
@@ -444,6 +480,27 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
   }, [playhead]);
 
   useEffect(() => {
+    playingRef.current = playing;
+  }, [playing]);
+
+  useEffect(() => {
+    loopRangeRef.current = loopRange;
+  }, [loopRange]);
+
+  function setSelectedLine(lineId: string | null) {
+    if (selectedLineIdRef.current === lineId) {
+      return;
+    }
+    selectedLineIdRef.current = lineId;
+    setSelectedLineId(lineId);
+  }
+
+  function updateLoopRange(range: LyricsLoopRange | null) {
+    loopRangeRef.current = range;
+    setLoopRangeState(range);
+  }
+
+  useEffect(() => {
     return () => {
       if (settingsTimer.current !== undefined) {
         window.clearTimeout(settingsTimer.current);
@@ -473,6 +530,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       clips: (next.clips ?? []).map((clip) =>
         clip.kind === "image" ? { ...clip, sourceDuration: undefined } : clip,
       ),
+      lyrics: normalizeLyrics(next.lyrics),
     };
     docRef.current = normalized;
     setDocState(normalized);
@@ -482,6 +540,10 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     const emptySelection = new Set<string>();
     selectedRef.current = emptySelection;
     setSelected(emptySelection);
+    selectedLineIdRef.current = null;
+    setSelectedLineId(null);
+    loopRangeRef.current = null;
+    setLoopRangeState(null);
     clipboardRef.current = [];
     setClipboardCount(0);
     setPlayheadSafe(0);
@@ -556,6 +618,137 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       settingsTimer.current = undefined;
     }
     void persistDoc(next);
+  }
+
+  function syncLinkedTextClips(
+    current: TimelineDoc,
+    nextLyrics: LyricsDoc,
+    options?: { createClips?: boolean },
+  ): Clip[] {
+    const lineById = new Map(nextLyrics.lines.map((line) => [line.id, line]));
+    const seen = new Set<string>();
+    let changed = false;
+    const clips: Clip[] = [];
+    for (const clip of current.clips) {
+      if (!clip.lyricLineId) {
+        clips.push(clip);
+        continue;
+      }
+      const line = lineById.get(clip.lyricLineId);
+      if (!line) {
+        changed = true;
+        continue;
+      }
+      seen.add(line.id);
+      const start = round(line.start);
+      const duration = Math.max(MIN_CLIP, round(line.end - line.start));
+      const text = line.text || line.words.map((word) => word.text).join(" ");
+      if (
+        clip.start === start &&
+        clip.duration === duration &&
+        clip.text === text &&
+        clip.name === text
+      ) {
+        clips.push(clip);
+      } else {
+        changed = true;
+        clips.push({ ...clip, start, duration, text, name: text });
+      }
+    }
+    if (options?.createClips) {
+      const track = current.tracks.find((candidate) => candidate.kind === "text");
+      if (track) {
+        for (const line of nextLyrics.lines) {
+          if (seen.has(line.id)) {
+            continue;
+          }
+          seen.add(line.id);
+          const text = line.text || line.words.map((word) => word.text).join(" ");
+          clips.push({
+            id: newId("text"),
+            trackId: track.id,
+            kind: "text",
+            name: text,
+            text,
+            start: round(line.start),
+            duration: Math.max(MIN_CLIP, round(line.end - line.start)),
+            offset: 0,
+            lyricLineId: line.id,
+          });
+          changed = true;
+        }
+      }
+    }
+    return changed ? clips : current.clips;
+  }
+
+  function applyLyrics(nextLyrics: LyricsDoc, options?: { createClips?: boolean }) {
+    const current = docRef.current;
+    const sameLyrics = nextLyrics === (current.lyrics ?? emptyLyrics());
+    if (sameLyrics && !options?.createClips) {
+      return;
+    }
+    const clips = syncLinkedTextClips(current, nextLyrics, options);
+    if (sameLyrics && clips === current.clips) {
+      return;
+    }
+    const next: TimelineDoc = {
+      ...current,
+      lyrics: nextLyrics,
+      clips,
+    };
+    commit(next);
+    const currentLine = selectedLineIdRef.current;
+    if (currentLine && !nextLyrics.lines.some((line) => line.id === currentLine)) {
+      setSelectedLine(null);
+    }
+    if (clips !== current.clips && selectedRef.current.size > 0) {
+      const valid = new Set(clips.map((clip) => clip.id));
+      const filtered = new Set(
+        [...selectedRef.current].filter((clipId) => valid.has(clipId)),
+      );
+      if (filtered.size !== selectedRef.current.size) {
+        selectedRef.current = filtered;
+        setSelected(filtered);
+      }
+    }
+  }
+
+  function shiftLyricsForClips(
+    lyrics: LyricsDoc,
+    clips: Clip[],
+    clipIds: Set<string>,
+    delta: number,
+  ): LyricsDoc {
+    if (Math.abs(delta) < 1e-9) {
+      return lyrics;
+    }
+    const lineIds = new Set<string>();
+    for (const clip of clips) {
+      if (clipIds.has(clip.id) && clip.lyricLineId) {
+        lineIds.add(clip.lyricLineId);
+      }
+    }
+    if (lineIds.size === 0) {
+      return lyrics;
+    }
+    let next = lyrics;
+    for (const lineId of lineIds) {
+      next = shiftLyricLineById(next, lineId, delta);
+    }
+    return next;
+  }
+
+  function rescaleLyricsForClip(
+    lyrics: LyricsDoc,
+    clip: Clip,
+    newStart: number,
+    newEnd: number,
+  ): LyricsDoc {
+    if (!clip.lyricLineId) {
+      return lyrics;
+    }
+    return rescaleLyricLineById(lyrics, clip.lyricLineId, newStart, newEnd);
   }
 
   function addMediaToTimeline(item: MediaLike, at?: number, trackId?: string) {
@@ -1035,6 +1228,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
         id: newId(clip.kind),
         trackId: track.id,
         start: round(targetTime + (clip.start - minStart)),
+        lyricLineId: undefined,
       });
     }
 
@@ -1061,6 +1255,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       ...clip,
       id: newId(clip.kind),
       start: round(clip.start + clip.duration + 0.05),
+      lyricLineId: undefined,
     }));
     commit({ ...docRef.current, clips: [...docRef.current.clips, ...copies] });
     const selection = new Set(copies.map((clip) => clip.id));
@@ -1081,6 +1276,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       start: time,
       duration: end - time,
       offset: clip.offset + leftDuration,
+      lyricLineId: undefined,
     };
     const next: TimelineDoc = {
       ...docRef.current,
@@ -1124,6 +1320,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
           start: time,
           duration: clip.start + clip.duration - time,
           offset: clip.offset + leftDuration,
+          lyricLineId: undefined,
         },
       ]);
     }
@@ -1184,6 +1381,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
           start: time,
           duration: clip.start + clip.duration - time,
           offset: clip.offset + leftDuration,
+          lyricLineId: undefined,
         },
       ]);
     }
@@ -1325,7 +1523,15 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
         }
       }
 
-      if (position >= end) {
+      const activeRange = loopRangeRef.current;
+      if (activeRange && activeRange.end > activeRange.start + 0.01) {
+        if (position >= activeRange.end) {
+          position = activeRange.start;
+          activeClipId = null;
+          activeAudioClipRef.current = null;
+          audio?.pause();
+        }
+      } else if (position >= end) {
         if (current.settings.loop) {
           position = 0;
           activeClipId = null;
@@ -1466,14 +1672,16 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
         event as CustomEvent<{
           media?: MediaLike[];
           timeline?: TimelineDoc | null;
+          timings?: unknown;
         }>
       ).detail;
       loadTokenRef.current += 1;
       persistEnabledRef.current = true;
-      if (state?.timeline) {
-        loadDoc(state.timeline);
+      const loaded = docFromProjectState(state ?? null);
+      if (state?.timeline && loaded) {
+        loadDoc(loaded);
       } else {
-        const empty = emptyDoc();
+        const empty = loaded ?? emptyDoc();
         loadDoc(empty);
         void persistDoc(empty);
       }
@@ -1631,17 +1839,20 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     const loadToken = loadTokenRef.current;
     persistEnabledRef.current = true;
     if (isTauri()) {
-      void invoke<{ media?: MediaLike[]; timeline?: TimelineDoc | null } | null>(
-        "load_project_state",
-      )
+      void invoke<{
+        media?: MediaLike[];
+        timeline?: TimelineDoc | null;
+        timings?: unknown;
+      } | null>("load_project_state")
         .then((state) => {
           if (cancelled || loadToken !== loadTokenRef.current) {
             return;
           }
-          if (state?.timeline) {
-            loadDoc(state.timeline);
+          const loaded = docFromProjectState(state ?? null);
+          if (state?.timeline && loaded) {
+            loadDoc(loaded);
           } else {
-            const empty = emptyDoc();
+            const empty = loaded ?? emptyDoc();
             loadDoc(empty);
             void persistDoc(empty);
           }
@@ -1665,6 +1876,116 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const unregister = registerLyricsActions({
+      updateLyrics: (updater, options) => {
+        const current = docRef.current;
+        const lyrics = current.lyrics ?? emptyLyrics();
+        const next = updater(lyrics);
+        if (next !== lyrics || options?.createClips) {
+          applyLyrics(next, options);
+        }
+      },
+      replaceLyrics: (next, options) => {
+        applyLyrics(next, options);
+      },
+      selectLine: (lineId) => {
+        setSelectedLine(lineId);
+        const current = docRef.current;
+        const clip = lineId
+          ? current.clips.find((candidate) => candidate.lyricLineId === lineId)
+          : undefined;
+        const selection = clip ? new Set([clip.id]) : new Set<string>();
+        selectedRef.current = selection;
+        setSelected(selection);
+      },
+      seek: (time) => {
+        setPlayheadSafe(Math.max(0, time));
+      },
+      getPlayhead: () => playheadRef.current,
+      isPlaying: () => playingRef.current,
+      playRange: (start, end) => {
+        const rangeStart = roundMsValue(Math.max(0, start));
+        const rangeEnd = Math.max(roundMsValue(rangeStart + 0.05), roundMsValue(end));
+        const range = { start: rangeStart, end: rangeEnd };
+        updateLoopRange(range);
+        if (
+          !playingRef.current ||
+          playheadRef.current < rangeStart - 0.001 ||
+          playheadRef.current >= rangeEnd
+        ) {
+          activeAudioClipRef.current = null;
+          setPlayheadSafe(rangeStart);
+          startAudioAt(rangeStart);
+          setPlaying(true);
+        }
+      },
+      stop: () => {
+        activeAudioClipRef.current = null;
+        setPlaying(false);
+        updateLoopRange(null);
+      },
+      setLoopRange: (range) => {
+        updateLoopRange(range);
+      },
+    });
+    return unregister;
+    // Actions read docRef/playheadRef and stable setters; one registration is enough.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const current = doc;
+    const lyrics = current.lyrics ?? emptyLyrics();
+    const analysis = current.analysis;
+    const analysisClip = current.analysisClipId
+      ? current.clips.find((clip) => clip.id === current.analysisClipId)
+      : undefined;
+    const origin = analysisClip ? analysisClip.start - analysisClip.offset : 0;
+    const timelineOnsets = analysis
+      ? analysis.onsets.map((time) => round(Math.max(0, origin + time)))
+      : [];
+    const sections = analysis
+      ? analysis.sections.map((section) => ({
+          start: round(origin + section.start),
+          end: round(origin + section.end),
+          label: section.label,
+          energy: section.energy,
+        }))
+      : [];
+    const linkedLineIds = Array.from(
+      new Set(
+        current.clips
+          .map((clip) => clip.lyricLineId)
+          .filter((lineId): lineId is string => !!lineId),
+      ),
+    );
+    publishLyricsSnapshot({
+      lyrics,
+      selectedLineId,
+      timelineOnsets,
+      sections,
+      linkedLineIds,
+      fps: current.settings.fps,
+    });
+  }, [doc, selectedLineId]);
+
+  useEffect(() => {
+    const linked = doc.clips.filter(
+      (clip) => selected.has(clip.id) && clip.lyricLineId,
+    );
+    if (linked.length > 0) {
+      const lineId = linked[linked.length - 1].lyricLineId ?? null;
+      if (lineId && lineId !== selectedLineIdRef.current) {
+        selectedLineIdRef.current = lineId;
+        setSelectedLineId(lineId);
+      }
+    } else if (selected.size > 0 && selectedLineIdRef.current !== null) {
+      selectedLineIdRef.current = null;
+      setSelectedLineId(null);
+    }
+  }, [selected, doc.clips]);
 
   function timeFromClientX(clientX: number, alt = false): number {
     const lanes = lanesRef.current;
@@ -1756,17 +2077,31 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       if (Math.abs(delta) < 0.00001) {
         return null;
       }
+      const movedClips = originalDoc.clips.map((clip) =>
+        selectedIds.has(clip.id)
+          ? {
+              ...clip,
+              start: clip.lyricLineId
+                ? roundMsValue(Math.max(0, clip.start + delta))
+                : round(Math.max(0, clip.start + delta)),
+            }
+          : clip,
+      );
+      const movedLyrics = shiftLyricsForClips(
+        originalDoc.lyrics ?? emptyLyrics(),
+        originalDoc.clips,
+        selectedIds,
+        delta,
+      );
       return {
         ...originalDoc,
-        clips: originalDoc.clips.map((clip) =>
-          selectedIds.has(clip.id)
-            ? { ...clip, start: round(Math.max(0, clip.start + delta)) }
-            : clip,
-        ),
+        clips: movedClips,
+        lyrics: movedLyrics,
       };
     }
 
     const end = primary.start + primary.duration;
+    const timeRound = primary.lyricLineId ? roundMsValue : round;
     if (mode === "trim-start") {
       const minStart = Math.max(0, primary.start - primary.offset);
       let start = clamp(primary.start + dx, minStart, end - MIN_CLIP);
@@ -1793,19 +2128,25 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       }
       start = clamp(start, minStart, end - MIN_CLIP);
       setSnapGuide(originalDoc.settings.snap === "off" ? null : guide);
-      const duration = Math.max(MIN_CLIP, end - start);
+      const clipStart = timeRound(start);
+      const clipDuration = Math.max(MIN_CLIP, timeRound(end - start));
+      const clipEnd = timeRound(clipStart + clipDuration);
+      const baseLyrics = originalDoc.lyrics ?? emptyLyrics();
       return {
         ...originalDoc,
         clips: originalDoc.clips.map((clip) =>
           clip.id === primary.id
             ? {
                 ...clip,
-                start: round(start),
-                duration: round(duration),
+                start: clipStart,
+                duration: clipDuration,
                 offset: round(primary.offset + (start - primary.start)),
               }
             : clip,
         ),
+        lyrics: primary.lyricLineId
+          ? rescaleLyricsForClip(baseLyrics, primary, clipStart, clipEnd)
+          : baseLyrics,
       };
     }
 
@@ -1841,13 +2182,18 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     }
     nextEnd = Math.max(primary.start + MIN_CLIP, nextEnd);
     setSnapGuide(originalDoc.settings.snap === "off" ? null : guideEnd);
+    const clipDuration = Math.max(MIN_CLIP, timeRound(nextEnd - primary.start));
+    const clipStart = timeRound(primary.start);
+    const clipEnd = timeRound(clipStart + clipDuration);
+    const baseLyrics = originalDoc.lyrics ?? emptyLyrics();
     return {
       ...originalDoc,
       clips: originalDoc.clips.map((clip) =>
-        clip.id === primary.id
-          ? { ...clip, duration: round(nextEnd - primary.start) }
-          : clip,
+        clip.id === primary.id ? { ...clip, duration: clipDuration } : clip,
       ),
+      lyrics: primary.lyricLineId
+        ? rescaleLyricsForClip(baseLyrics, primary, clipStart, clipEnd)
+        : baseLyrics,
     };
   }
 
@@ -1879,16 +2225,25 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       if (Math.abs(shift) < 0.000001) {
         return current;
       }
+      const movedClips = current.clips.map((clip) =>
+        selectedIds.has(clip.id)
+          ? {
+              ...clip,
+              start: clip.lyricLineId
+                ? roundMsValue(clip.start + shift)
+                : round(clip.start + shift),
+            }
+          : clip,
+      );
+      const baseLyrics = current.lyrics ?? emptyLyrics();
       return {
         ...current,
-        clips: current.clips.map((clip) =>
-          selectedIds.has(clip.id)
-            ? { ...clip, start: round(clip.start + shift) }
-            : clip,
-        ),
+        clips: movedClips,
+        lyrics: shiftLyricsForClips(baseLyrics, current.clips, selectedIds, shift),
       };
     }
 
+    const timeRound = primary.lyricLineId ? roundMsValue : round;
     if (active.mode === "trim-start") {
       const end = primary.start + primary.duration;
       const minStart = Math.max(0, primary.start - primary.offset);
@@ -1900,18 +2255,25 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       if (Math.abs(target - primary.start) < 0.000001) {
         return current;
       }
+      const clipStart = timeRound(target);
+      const clipDuration = Math.max(MIN_CLIP, timeRound(end - target));
+      const clipEnd = timeRound(clipStart + clipDuration);
+      const baseLyrics = current.lyrics ?? emptyLyrics();
       return {
         ...current,
         clips: current.clips.map((clip) =>
           clip.id === primary.id
             ? {
                 ...clip,
-                start: round(target),
-                duration: round(Math.max(MIN_CLIP, end - target)),
+                start: clipStart,
+                duration: clipDuration,
                 offset: round(primary.offset + (target - primary.start)),
               }
             : clip,
         ),
+        lyrics: primary.lyricLineId
+          ? rescaleLyricsForClip(baseLyrics, primary, clipStart, clipEnd)
+          : baseLyrics,
       };
     }
 
@@ -1924,13 +2286,24 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     if (Math.abs(target - (primary.start + primary.duration)) < 0.000001) {
       return current;
     }
+    const clipDuration = Math.max(MIN_CLIP, timeRound(target - primary.start));
+    const clipStart = primary.lyricLineId ? roundMsValue(primary.start) : primary.start;
+    const clipEnd = timeRound(clipStart + clipDuration);
+    const baseLyrics = current.lyrics ?? emptyLyrics();
     return {
       ...current,
       clips: current.clips.map((clip) =>
         clip.id === primary.id
-          ? { ...clip, duration: round(target - primary.start) }
+          ? {
+              ...clip,
+              start: primary.lyricLineId ? clipStart : clip.start,
+              duration: clipDuration,
+            }
           : clip,
       ),
+      lyrics: primary.lyricLineId
+        ? rescaleLyricsForClip(baseLyrics, primary, clipStart, clipEnd)
+        : baseLyrics,
     };
   }
 

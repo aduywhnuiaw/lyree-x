@@ -23,10 +23,10 @@ import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { GeneratePanel } from "./features/generate/GeneratePanel";
+import { LyricsPanel } from "./features/lyrics/LyricsPanel";
 import { MediaPanel } from "./features/media/MediaPanel";
 import { SpikePanel } from "./features/spike/SpikePanel";
 import { Timeline } from "./features/timeline/Timeline";
-import { TimingsDialog } from "./features/timings/TimingsDialog";
 import { flushProjectSaves } from "./lib/projectStore";
 import { isTauri } from "./lib/tauri";
 
@@ -102,7 +102,7 @@ function FadingName({ text, className }: { text: string; className: string }) {
 export default function App() {
   const [activeNav, setActiveNav] = useState("generate");
   const [spikeOpen, setSpikeOpen] = useState(autoSpike);
-  const [timingsOpen, setTimingsOpen] = useState(false);
+  const [timingsOpen, setTimingsOpen] = useState(true);
   const [isPlaying, setIsPlaying] = useState(false);
   const [fileMenuOpen, setFileMenuOpen] = useState(false);
   const [projectMenuOpen, setProjectMenuOpen] = useState(false);
@@ -132,13 +132,15 @@ export default function App() {
     await flushProjectSaves();
     const state = await invoke<{
       media?: unknown[];
-      timeline?: { clips?: unknown[] } | null;
+      timeline?: { clips?: unknown[]; lyrics?: { lines?: unknown[] } } | null;
     } | null>("load_project_state");
     if (!state) {
       return null;
     }
     const hasWork =
-      (state.media?.length ?? 0) > 0 || (state.timeline?.clips?.length ?? 0) > 0;
+      (state.media?.length ?? 0) > 0 ||
+      (state.timeline?.clips?.length ?? 0) > 0 ||
+      (state.timeline?.lyrics?.lines?.length ?? 0) > 0;
     if (!hasWork) {
       return null;
     }
@@ -586,7 +588,12 @@ export default function App() {
               key={item.id}
               type="button"
               className={`rail-item ${activeNav === item.id ? "active" : ""}`}
-              onClick={() => setActiveNav(item.id)}
+              onClick={() => {
+                setActiveNav(item.id);
+                if (item.id === "lyrics") {
+                  setTimingsOpen(true);
+                }
+              }}
               title={item.label}
             >
               <item.icon size={19} strokeWidth={1.5} />
@@ -661,6 +668,7 @@ export default function App() {
             </div>
           </section>
 
+          <LyricsPanel open={timingsOpen} onOpenChange={setTimingsOpen} />
         </main>
 
         <aside className="inspector">
@@ -754,8 +762,6 @@ export default function App() {
       </div>
 
       <Timeline onOpenTimings={() => setTimingsOpen(true)} />
-
-      <TimingsDialog open={timingsOpen} onOpenChange={setTimingsOpen} />
 
       {spikeOpen && <SpikePanel onClose={() => setSpikeOpen(false)} autoRun={autoSpike} />}
     </div>
