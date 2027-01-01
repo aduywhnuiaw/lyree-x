@@ -1,3 +1,5 @@
+import { emptyLyrics, type LyricsDoc } from "../lyrics/model";
+
 export type TrackKind = "text" | "video" | "audio";
 export type ClipKind = "text" | "video" | "image" | "audio";
 
@@ -37,6 +39,8 @@ export type Clip = {
   filmstrip?: string[];
   waveform?: number[];
   text?: string;
+  /** Text clips linked to a lyric line follow its timing and text. */
+  lyricLineId?: string;
 };
 
 export type TimelineSettings = {
@@ -97,6 +101,8 @@ export type TimelineDoc = {
   analysis?: TrackAnalysis;
   /** Clip the analysis belongs to; media time is mapped through its offset. */
   analysisClipId?: string;
+  /** Lyrics and word timings; persisted with the timeline and covered by undo. */
+  lyrics?: LyricsDoc;
 };
 
 export type MediaLike = {
@@ -157,6 +163,7 @@ export function emptyDoc(): TimelineDoc {
     clips: [],
     markers: [],
     settings: defaultSettings(),
+    lyrics: emptyLyrics(),
   };
 }
 

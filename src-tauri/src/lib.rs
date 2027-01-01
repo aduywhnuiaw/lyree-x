@@ -528,6 +528,21 @@ fn save_project_to(path: String, state: serde_json::Value) -> Result<String, Str
     Ok(path.to_string_lossy().to_string())
 }
 
+/// Write an exported lyrics file (LRC/SRT/JSON/CSV) chosen through the save dialog.
+#[tauri::command]
+fn write_text_file(path: String, contents: String) -> Result<String, String> {
+    let path = PathBuf::from(&path);
+    if let Some(parent) = path.parent() {
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent)
+                .map_err(|error| format!("Не удалось создать папку экспорта: {error}"))?;
+        }
+    }
+    std::fs::write(&path, contents.as_bytes())
+        .map_err(|error| format!("Не удалось записать файл: {error}"))?;
+    Ok(path.to_string_lossy().to_string())
+}
+
 #[tauri::command]
 fn load_project_from(app: tauri::AppHandle, path: String) -> Result<serde_json::Value, String> {
     let state = read_json_with_backup(Path::new(&path))?;
@@ -647,6 +662,7 @@ pub fn run() {
             save_project_state,
             load_project_state,
             save_project_to,
+            write_text_file,
             load_project_from,
             projects_directory,
             list_projects,
