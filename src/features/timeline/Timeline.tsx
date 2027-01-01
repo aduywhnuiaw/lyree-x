@@ -2237,7 +2237,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
 
   const analysisConfidence = doc.analysis?.confidence ?? 0;
   const confidenceTone =
-    analysisConfidence >= 0.6 ? "good" : analysisConfidence >= 0.35 ? "warn" : "low";
+    analysisConfidence >= 0.65 ? "good" : analysisConfidence >= 0.5 ? "warn" : "low";
   const mediaDropIndex = mediaDrag?.trackId
     ? doc.tracks.findIndex((track) => track.id === mediaDrag.trackId)
     : -1;
@@ -2485,6 +2485,13 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
               </div>
 
               {analysisError && <div className="tl-tempo-error">{analysisError}</div>}
+              {doc.analysis && confidenceTone !== "good" && (
+                <div className="tl-tempo-warn">
+                  {confidenceTone === "warn"
+                    ? "Средняя уверенность анализа — проверь сетку и при необходимости поправь BPM."
+                    : "Низкая уверенность анализа — проверь BPM вручную или кнопками ÷2 / ×2."}
+                </div>
+              )}
 
               <div className="tl-tempo-row">
                 <button className="tl-tempo-tap" type="button" onClick={tapTempo}>

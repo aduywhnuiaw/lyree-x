@@ -63,6 +63,7 @@ pub fn analyze(samples: &[f32], params: &AnalysisParams) -> AudioAnalysis {
     let mut current = vec![0f32; params.frame_size / 2 + 1];
 
     let mut flux = vec![0f32; frames];
+    let mut low_flux = vec![0f32; frames];
     let mut rms = vec![0f32; frames];
     let mut low = vec![0f32; frames];
     let mut mid = vec![0f32; frames];
@@ -87,6 +88,7 @@ pub fn analyze(samples: &[f32], params: &AnalysisParams) -> AudioAnalysis {
         }
 
         let mut frame_flux = 0f32;
+        let mut frame_low_flux = 0f32;
         let mut low_energy = 0f32;
         let mut mid_energy = 0f32;
         let mut high_energy = 0f32;
@@ -94,6 +96,9 @@ pub fn analyze(samples: &[f32], params: &AnalysisParams) -> AudioAnalysis {
             let delta = current[bin] - previous[bin];
             if delta > 0.0 {
                 frame_flux += delta;
+                if bin < low_bins {
+                    frame_low_flux += delta;
+                }
             }
             let power = current[bin] * current[bin];
             if bin < low_bins {
@@ -105,6 +110,7 @@ pub fn analyze(samples: &[f32], params: &AnalysisParams) -> AudioAnalysis {
             }
         }
         flux[frame] = frame_flux / current.len() as f32;
+        low_flux[frame] = frame_low_flux / low_bins.max(1) as f32;
         low[frame] = low_energy / low_bins.max(1) as f32;
         mid[frame] = mid_energy / (mid_bins.saturating_sub(low_bins)).max(1) as f32;
         high[frame] = high_energy / (current.len().saturating_sub(mid_bins)).max(1) as f32;
@@ -112,23 +118,39 @@ pub fn analyze(samples: &[f32], params: &AnalysisParams) -> AudioAnalysis {
     }
 
     // Remove the slow trend so sustained pads do not read as onsets.
-    let trend = moving_average(&flux, (0.35 / hop_seconds).round().max(1.0) as usize);
+    let trend_window = (0.35 / hop_seconds).round().max(1.0) as usize;
+    let trend = moving_average(&flux, trend_window);
+    let low_trend = moving_average(&low_flux, trend_window);
     let mut onset_envelope = vec![0f32; frames];
+    let mut beat_envelope = vec![0f32; frames];
     for frame in 0..frames {
-        onset_envelope[frame] = (flux[frame] - trend[frame]).max(0.0);
+        let broadband = (flux[frame] - trend[frame]).max(0.0);
+        let low_band = (low_flux[frame] - low_trend[frame]).max(0.0);
+        onset_envelope[frame] = broadband;
+        // Bass/kick transients lead the grid; off-beat hats and noisy highs
+        // should not pull the beat phase away from the kick drum.
+        beat_envelope[frame] = broadband + 3.0 * low_band;
     }
 
-    let tempo = estimate_tempo(&onset_envelope, hop_seconds, params);
-    let bpm = tempo.bpm;
-    let beat_duration = 60.0 / bpm.max(1.0);
+    let tempo = estimate_tempo(&beat_envelope, hop_seconds, params);
+    let mut bpm = tempo.bpm;
+    let mut beat_duration = 60.0 / bpm.max(1.0);
 
-    let phase = estimate_phase(&onset_envelope, tempo.period_frames);
+    let phase = estimate_phase(&beat_envelope, tempo.period_frames);
     let mut offset = (phase * hop_seconds).rem_euclid(beat_duration);
     let onsets = detect_onsets(&onset_envelope, hop_seconds);
+    let beat_onsets = detect_onsets(&beat_envelope, hop_seconds);
 
     // Pull the grid onto the nearest transients when they agree.
-    if let Some(adjust) = refine_offset(&onsets, offset, beat_duration) {
+    if let Some(adjust) = refine_offset(&beat_onsets, offset, beat_duration) {
         offset = (offset + adjust).rem_euclid(beat_duration);
+    }
+    // Least-squares fit of beat index → onset time removes the residual BPM
+    // error and phase drift accumulated over a long track.
+    if let Some((fitted_offset, fitted_period)) = refine_grid(&beat_onsets, offset, beat_duration) {
+        offset = fitted_offset;
+        beat_duration = fitted_period;
+        bpm = 60.0 / beat_duration;
     }
     if !offset.is_finite() {
         offset = 0.0;
@@ -137,7 +159,11 @@ pub fn analyze(samples: &[f32], params: &AnalysisParams) -> AudioAnalysis {
     let beats = beat_times(offset, beat_duration, duration);
     let downbeats = downbeats(&beats, &low, hop_seconds, params.beats_per_bar);
 
-    let alignment = beat_alignment(&onset_envelope, phase, tempo.period_frames);
+    let alignment = beat_alignment(
+        &beat_envelope,
+        offset / hop_seconds,
+        beat_duration / hop_seconds,
+    );
     let confidence = (0.6 * tempo.confidence + 0.4 * alignment).clamp(0.0, 1.0);
 
     let energy = energy_frames(&rms, &low, &mid, &high, &flux, hop_seconds, duration);
@@ -186,22 +212,17 @@ fn estimate_tempo(env: &[f32], hop_seconds: f64, params: &AnalysisParams) -> Tem
         };
     }
 
-    let acf = normalized_autocorrelation(env, lag_max * 4);
-    let mut scores = vec![0f32; lag_max + 1];
+    // Autocorrelation over the low-frequency-weighted onset envelope finds how
+    // strongly the pulse repeats; a tempo prior resolves octave/sub-beat
+    // ambiguities (1.5-beat lag, half-time, double-time) into a human tempo.
+    let acf = normalized_autocorrelation(env, lag_max);
+    let mut scores = vec![0f64; lag_max + 1];
     let mut best_lag = lag_min;
-    let mut best_score = f32::MIN;
+    let mut best_score = f64::MIN;
     for lag in lag_min..=lag_max {
-        let mut score = acf[lag];
-        if lag * 2 < acf.len() {
-            score += 0.5 * acf[lag * 2];
-        }
-        if lag * 4 < acf.len() {
-            score += 0.25 * acf[lag * 4];
-        }
-        // Gentle preference for musical tempos; never overrides strong evidence.
         let bpm = 60.0 / (lag as f64 * hop_seconds);
-        let prior = (-0.5 * ((bpm / 120.0).log2() / 0.65).powi(2)).exp() as f32;
-        score *= 0.85 + 0.15 * prior;
+        let prior = (-0.5 * ((bpm / 118.0).log2() / 0.75).powi(2)).exp();
+        let score = acf[lag] as f64 * (0.2 + 0.8 * prior);
         scores[lag] = score;
         if score > best_score {
             best_score = score;
@@ -209,13 +230,23 @@ fn estimate_tempo(env: &[f32], hop_seconds: f64, params: &AnalysisParams) -> Tem
         }
     }
 
-    let (peak_lag, peak_score) = refine_peak(&acf, best_lag, lag_min, lag_max);
-    let mean = (lag_min..=lag_max)
-        .map(|lag| scores[lag] as f64)
-        .sum::<f64>()
-        / (lag_max - lag_min + 1) as f64;
-    let confidence = if peak_score > 0.0 {
-        ((peak_score as f64 - mean) / peak_score as f64).clamp(0.0, 1.0)
+    // The prior keeps double-time/half-time tracks near the human tempo, but
+    // for genuinely fast material (170+ BPM) the half-lag still carries almost
+    // the same periodicity: prefer the double tempo in that case.
+    let mut chosen_lag = best_lag;
+    while chosen_lag / 2 >= lag_min {
+        let half = chosen_lag / 2;
+        if acf[half] >= acf[chosen_lag] * 0.9 {
+            chosen_lag = half;
+        } else {
+            break;
+        }
+    }
+    let (peak_lag, _) = refine_peak(&acf, chosen_lag, lag_min, lag_max);
+    let mean =
+        (lag_min..=lag_max).map(|lag| scores[lag]).sum::<f64>() / (lag_max - lag_min + 1) as f64;
+    let confidence = if best_score > 0.0 {
+        ((best_score - mean) / best_score).clamp(0.0, 1.0)
     } else {
         0.0
     };
@@ -234,6 +265,22 @@ fn estimate_tempo(env: &[f32], hop_seconds: f64, params: &AnalysisParams) -> Tem
         period_frames: 60.0 / bpm / hop_seconds,
         confidence,
     }
+}
+
+fn refine_peak(values: &[f32], peak: usize, min: usize, max: usize) -> (f64, f32) {
+    if peak <= min || peak >= max || peak + 1 >= values.len() {
+        return (peak as f64, values[peak]);
+    }
+    let left = values[peak - 1] as f64;
+    let center = values[peak] as f64;
+    let right = values[peak + 1] as f64;
+    let denominator = left - 2.0 * center + right;
+    if denominator.abs() < 1e-9 {
+        return (peak as f64, values[peak]);
+    }
+    let delta = 0.5 * (left - right) / denominator;
+    let refined = peak as f64 + delta.clamp(-0.5, 0.5);
+    (refined, (center - 0.25 * (left - right) * delta) as f32)
 }
 
 fn normalized_autocorrelation(env: &[f32], max_lag: usize) -> Vec<f32> {
@@ -257,22 +304,6 @@ fn normalized_autocorrelation(env: &[f32], max_lag: usize) -> Vec<f32> {
         };
     }
     out
-}
-
-fn refine_peak(values: &[f32], peak: usize, min: usize, max: usize) -> (f64, f32) {
-    if peak <= min || peak >= max || peak + 1 >= values.len() {
-        return (peak as f64, values[peak]);
-    }
-    let left = values[peak - 1] as f64;
-    let center = values[peak] as f64;
-    let right = values[peak + 1] as f64;
-    let denominator = left - 2.0 * center + right;
-    if denominator.abs() < 1e-9 {
-        return (peak as f64, values[peak]);
-    }
-    let delta = 0.5 * (left - right) / denominator;
-    let refined = peak as f64 + delta.clamp(-0.5, 0.5);
-    (refined, (center - 0.25 * (left - right) * delta) as f32)
 }
 
 fn estimate_phase(env: &[f32], period_frames: f64) -> f64 {
@@ -330,6 +361,46 @@ fn beat_alignment(env: &[f32], offset: f64, period_frames: f64) -> f64 {
     }
     let at_beats = sum / count as f64;
     (at_beats / (overall * 2.5)).clamp(0.0, 1.0)
+}
+
+/// Fits `onset ≈ offset + k * period` over tightly matching kick onsets.
+/// Returns `(offset, period)` when the fit is stable and stays close to the
+/// coarse estimate.
+fn refine_grid(onsets: &[f64], offset: f64, beat_duration: f64) -> Option<(f64, f64)> {
+    if onsets.len() < 8 || !beat_duration.is_finite() || beat_duration <= 0.0 {
+        return None;
+    }
+    let tolerance = (beat_duration * 0.12).min(0.09);
+    let mut points: Vec<(f64, f64)> = Vec::new();
+    for &onset in onsets {
+        let k = ((onset - offset) / beat_duration).round();
+        let predicted = offset + k * beat_duration;
+        if (onset - predicted).abs() <= tolerance {
+            points.push((k, onset));
+        }
+    }
+    if points.len() < 8 {
+        return None;
+    }
+    let n = points.len() as f64;
+    let mean_k = points.iter().map(|(k, _)| *k).sum::<f64>() / n;
+    let mean_o = points.iter().map(|(_, o)| *o).sum::<f64>() / n;
+    let mut cov = 0.0;
+    let mut var = 0.0;
+    for (k, o) in &points {
+        let dk = k - mean_k;
+        cov += dk * (o - mean_o);
+        var += dk * dk;
+    }
+    if var <= 0.0 {
+        return None;
+    }
+    let period = cov / var;
+    if !period.is_finite() || (period - beat_duration).abs() > beat_duration * 0.02 {
+        return None;
+    }
+    let intercept = mean_o - period * mean_k;
+    Some((intercept.rem_euclid(period), period))
 }
 
 fn refine_offset(onsets: &[f64], offset: f64, beat_duration: f64) -> Option<f64> {
@@ -801,5 +872,119 @@ mod tests {
         let analysis = analyze(&[0.0; 100], &params);
         assert_eq!(analysis.bpm, 0.0);
         assert!(analysis.beats.is_empty());
+    }
+
+    fn groove_track(bpm: f64, offset: f64, seconds: f64, sample_rate: f32) -> Vec<f32> {
+        let total = (seconds * sample_rate as f64) as usize;
+        let mut out = vec![0f32; total];
+        let beat = 60.0 / bpm;
+        let mut beat_index = 0usize;
+        let mut time = offset;
+        while time < seconds {
+            let start = (time * sample_rate as f64) as usize;
+            let kick_len = (0.2 * sample_rate as f64) as usize;
+            for index in 0..kick_len {
+                if start + index >= total {
+                    break;
+                }
+                let t = index as f32 / sample_rate;
+                let env = (-t * 16.0).exp();
+                let freq = 52.0 + 120.0 * (-t * 36.0).exp();
+                out[start + index] += (2.0 * std::f32::consts::PI * freq * t).sin() * env * 0.85;
+            }
+            // Off-beat hat adds broadband high-frequency transients.
+            let hat_start = ((time + beat * 0.5) * sample_rate as f64) as usize;
+            let hat_len = (0.035 * sample_rate as f64) as usize;
+            for index in 0..hat_len {
+                if hat_start + index >= total {
+                    break;
+                }
+                let env = (-(index as f32) / (0.008 * sample_rate)).exp();
+                let noise = ((index * 2654435761 + 97531) as f32 * 0.00000037).sin();
+                out[hat_start + index] += env * noise * 0.22;
+            }
+            // A quiet sustained pad on every bar simulates musical content that
+            // the onset detector should ignore.
+            if beat_index % 4 == 0 {
+                let pad_start = (time * sample_rate as f64) as usize;
+                let pad_len = (beat * 4.0 * 0.85 * sample_rate as f64) as usize;
+                for index in 0..pad_len {
+                    if pad_start + index >= total {
+                        break;
+                    }
+                    let t = index as f32 / sample_rate;
+                    let fade = ((index as f32) / (0.08 * sample_rate)).min(1.0)
+                        * ((pad_len - index) as f32 / (0.12 * sample_rate)).min(1.0);
+                    let phase = 2.0 * std::f32::consts::PI * 220.0 * t;
+                    out[pad_start + index] +=
+                        (phase.sin() + 0.5 * (phase * 1.5).sin()) * 0.035 * fade;
+                }
+            }
+            beat_index += 1;
+            time += beat;
+        }
+        out
+    }
+
+    #[test]
+    fn tracks_tempos_across_range_within_one_bpm() {
+        let params = AnalysisParams::default();
+        for bpm in [75.0, 100.0, 124.0, 172.0] {
+            let samples = groove_track(bpm, 0.0, 24.0, params.sample_rate);
+            let analysis = analyze(&samples, &params);
+            assert_close(analysis.bpm, bpm, 1.0);
+            assert!(
+                analysis.confidence > 0.3,
+                "bpm {bpm}: confidence {}",
+                analysis.confidence
+            );
+        }
+    }
+
+    #[test]
+    fn downbeats_are_spaced_by_one_bar() {
+        let params = AnalysisParams::default();
+        let samples = click_track(120.0, 0.0, 20.0, params.sample_rate);
+        let analysis = analyze(&samples, &params);
+        assert!(analysis.downbeats.len() >= 3);
+        let bar = 4.0 * 60.0 / analysis.bpm;
+        let spacing = analysis.downbeats[1] - analysis.downbeats[0];
+        assert!((spacing - bar).abs() < 0.02, "spacing {spacing}, bar {bar}");
+    }
+
+    #[test]
+    fn analyzes_three_minute_track_within_budget() {
+        let params = AnalysisParams::default();
+        let samples = click_track(128.0, 0.0, 180.0, params.sample_rate);
+        let started = std::time::Instant::now();
+        let analysis = analyze(&samples, &params);
+        let elapsed = started.elapsed();
+        assert_close(analysis.bpm, 128.0, 1.0);
+        assert!(
+            analysis.beats.len() > 300,
+            "beats: {}",
+            analysis.beats.len()
+        );
+        assert!(elapsed.as_secs_f64() < 30.0, "analysis took {elapsed:?}");
+    }
+
+    #[test]
+    fn white_noise_has_low_confidence_and_finite_result() {
+        let params = AnalysisParams::default();
+        let total = (15.0 * params.sample_rate as f64) as usize;
+        let mut state = 0x1234_5678u32;
+        let samples: Vec<f32> = (0..total)
+            .map(|_| {
+                state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                ((state >> 8) as f32 / 16_777_216.0 - 0.5) * 0.4
+            })
+            .collect();
+        let analysis = analyze(&samples, &params);
+        assert!(analysis.bpm.is_finite() && analysis.offset.is_finite());
+        assert!(
+            analysis.confidence < 0.5,
+            "confidence {} for white noise",
+            analysis.confidence
+        );
     }
 }

@@ -3543,6 +3543,17 @@ input[type="range"] {
   line-height: 1.35;
 }
 
+.tl-tempo-warn {
+  margin-bottom: 8px;
+  padding: 6px 8px;
+  border: 1px solid rgba(201, 164, 94, 0.25);
+  border-radius: 2px;
+  background: rgba(201, 164, 94, 0.08);
+  color: var(--warning);
+  font-size: 10.5px;
+  line-height: 1.35;
+}
+
 .tl-tempo-row {
   display: flex;
   align-items: center;
