@@ -16,6 +16,63 @@ The format follows Keep a Changelog and Semantic Versioning.
 - Integration follow-up (main `690ad98`, Stage 5/6/8/9 + security baseline): preserved canonical apply flow (`lyricsActions.replaceLyrics` → `timeline.lyrics`, linked text clips sync, one undo step, canonical `previousTimings` restore) against the latest LyricsPanel; kept the responsive header (Import/“Связать” icon-only below 1600 px, transient Whisper note) so all actions fit at 1440×900; kept `scripts/cargo-env.cmd`/`tauri.cmd` CMake/libclang detection and `docs/WHISPER.md`.
 - Tests: 34 `lyree-whisper` tests (36 with `mock`, 34 without backend), 12 Whisper TS adapter tests (full frontend suite 224 tests across 15 files), full workspace clippy/fmt/test and frontend lint/typecheck/test/build green, `check-licenses.mjs` 40/40; real tiny-model QA: 3-min track 8.79 s CPU, cache hit 1–2 ms, cancel clean, canonical apply/undo/restore verified.
 
+### Packaging, installer and in-app updates (Stages 11–12, `chore/release-packaging`)
+
+- Tauri NSIS production config: per-user install (no admin), offline WebView2
+  installer, bundled VC++ runtime, `.lyrx` file association, RU/EN installer
+  languages with language selector, AGPL license page, notices and FFmpeg
+  source offer as bundled resources, `createUpdaterArtifacts: true`.
+- Separate full-installer config (`src-tauri/tauri.full.conf.json`) adding
+  LGPL-only FFmpeg/ffprobe (`ffmpeg/`), the Whisper model
+  (`models/ggml-small.bin` → `%LOCALAPPDATA%\Lyree X\models`) and the FFmpeg
+  license text; the app-only update package never contains or replaces them.
+- `tauri-plugin-updater` 2.14.1 + `@tauri-apps/plugin-updater` 2.14.1
+  registered with least-privilege capabilities; updater config in
+  `plugins.updater` (https `releases/latest/download/latest.json`,
+  `requireSignedVersion`, quiet NSIS install mode, placeholder public key
+  injected from `TAURI_UPDATER_PUBKEY` at release time).
+- `updater_info` Rust command detects placeholder/real public key and returns
+  current version and endpoint; unit tests cover key validation.
+- In-app update UI: Settings panel with version and "Проверить обновления",
+  non-blocking update banner (Позже/Обновить), update dialog with
+  version/notes/size/date, progress bar, signature-verification stage, retry,
+  error messages in Russian, launch check + 6-hour heartbeat + manual check.
+- Export/render deferral guard (`src/lib/renderActivity.ts`): scheduled checks
+  and installs are deferred while an export/render/transcode is active.
+- Release scripts: `scripts/release-preflight.mjs`,
+  `scripts/stage-release-resources.mjs`, `scripts/build-release-manifest.mjs`
+  with Node tests (`scripts/release-scripts.test.mjs`); `release.yml` builds
+  full + app-only packages, signs them, creates `latest.json`,
+  `latest.json.sig`, `SHA256SUMS.txt` and a **draft** GitHub Release only.
+- Docs: `docs/RELEASE.md`, `docs/UPDATE.md` (including rollback),
+  `docs/QA.md` Stage 11–12 checklists, `docs/qa/install-clean-vm.md` template,
+  `docs/licenses/FFmpeg-SOURCE-OFFER.md`, updated `THIRD_PARTY_NOTICES.md`.
+- CI: new `Release config` job running the preflight and release-script tests.
+- Integrated with Stage 5–10 main (`origin/feat/export` `9cbe828`): preserved
+  all lyrics/text/Whisper/Pulse/manual-editing/export features, Rust commands
+  and managed states, mediabunny/fontsource dependencies, CSP/capabilities and
+  CI/release hardening; `ExportQueue` jobs and the ProRes 4444 text-overlay
+  export now hold `beginRenderActivity("export")` so scheduled update checks
+  and installs are deferred during export (tests in
+  `src/features/export/queue.test.ts`).
+- Integrated with final main (`6ae4710`: audio improvements #30 + UI/a11y polish
+  #31): polish's `ContextPanels` rail switching, keyboard navigation, focus
+  rings, Escape handling and Russian labels are preserved; the Settings rail
+  section now hosts the real `SettingsPanel` (version + updater controls)
+  instead of the placeholder, keeping the active state and update dot;
+  `UpdateDialog` uses the shared `useDialogReturnFocus` helper (fallback
+  `[data-nav="settings"]`) so focus returns to the opener or the Settings rail
+  item; export render-activity guard wiring is unchanged. Tests: 336 frontend
+  tests / 27 files, 88 Rust tests.
+- Integrated with the security/licensing/CI baseline (rebased onto `3d9c4d3`):
+  production CSP + `devCsp` + `freezePrototype` kept unchanged, capabilities
+  extend the 9 explicit baseline permissions only with the two updater
+  permissions, `release.yml` defaults to `contents: read` (`contents: write`
+  only on the draft-release job) with Node-24-compatible action majors,
+  `cargo deny`/`cargo audit`/`npm audit` remain in CI, and
+  `scripts/check-licenses.mjs` plus `scripts/release-preflight.mjs` guard the
+  combined baseline.
+
 ### Added
 
 - Security and licensing baseline: `deny.toml` (cargo-deny: license allow list, advisories, bans, crates.io-only sources), CI jobs for `cargo deny`, `cargo audit`, `npm audit --omit=dev` (high/critical blocking threshold) and gitleaks secret scanning, CodeQL workflow for JS/TS + Rust, strict Tauri production CSP + `devCsp` + `freezePrototype`, minimal capability permissions, `scripts/check-licenses.mjs` policy script, `docs/LICENSING.md`, `docs/SECURITY_AUDIT.md`, expanded `THIRD_PARTY_NOTICES.md` and `SECURITY.md`, broader `.gitignore` for keys/models/binaries.

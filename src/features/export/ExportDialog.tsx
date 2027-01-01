@@ -14,6 +14,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { flushProjectSaves } from "../../lib/projectStore";
+import { beginRenderActivity } from "../../lib/renderActivity";
 import { isTauri } from "../../lib/tauri";
 import { useDialogReturnFocus } from "../../lib/dialogFocus";
 import { formatTimecode, parseTimecode } from "../../lib/time";
@@ -571,6 +572,7 @@ export function ExportDialog({ open, onOpenChange, projectName, returnFocusRef }
       setNotice("Укажите корректный диапазон для оверлея.");
       return;
     }
+    let endOverlayActivity: (() => void) | null = null;
     try {
       const target = await saveDialog({
         title: "Сохранить текстовый оверлей (ProRes 4444)",
@@ -596,6 +598,9 @@ export function ExportDialog({ open, onOpenChange, projectName, returnFocusRef }
       setOverlayResult(null);
       setOverlayProgress(0);
       setOverlayMessage("Запуск FFmpeg (ProRes 4444)…");
+      // ProRes overlay export runs FFmpeg directly (not through ExportQueue);
+      // hold the render-activity guard so the updater defers during it too.
+      endOverlayActivity = beginRenderActivity("export", `overlay-${taskId}`);
       const finished = await startNativeExport(
         plan,
         taskId,
@@ -619,6 +624,7 @@ export function ExportDialog({ open, onOpenChange, projectName, returnFocusRef }
         setOverlayMessage("Ошибка");
       }
     } finally {
+      endOverlayActivity?.();
       setOverlayBusy(false);
       overlayTaskRef.current = null;
     }

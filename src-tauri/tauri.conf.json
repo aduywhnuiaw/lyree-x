@@ -36,6 +36,15 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
+    "createUpdaterArtifacts": true,
+    "publisher": "Lyree X",
+    "copyright": "Copyright © 2026 Lyree X contributors",
+    "category": "Video",
+    "shortDescription": "Lyric video editor with beat-synced auto-assembly and an FL-style timeline",
+    "longDescription": "Lyree X turns an audio track, a folder of video clips or one long video, and timed lyrics into an editable beat-synced lyric video project.",
+    "homepage": "https://github.com/aduywhnuiaw/lyree-x",
+    "license": "AGPL-3.0-or-later",
+    "licenseFile": "../LICENSE",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -43,10 +52,46 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
+    "resources": {
+      "../THIRD_PARTY_NOTICES.md": "notices/THIRD_PARTY_NOTICES.md",
+      "../LICENSE": "notices/LICENSE.txt",
+      "../docs/licenses/FFmpeg-SOURCE-OFFER.md": "notices/FFmpeg-SOURCE-OFFER.md"
+    },
+    "fileAssociations": [
+      {
+        "ext": ["lyrx"],
+        "name": "Lyree X Project",
+        "description": "Lyree X project",
+        "role": "Editor"
+      }
+    ],
     "windows": {
       "webviewInstallMode": {
         "type": "offlineInstaller",
         "silent": true
+      },
+      "allowDowngrades": false,
+      "bundleVCRuntime": true,
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["Russian", "English"],
+        "displayLanguageSelector": true,
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "compression": "lzma",
+        "startMenuFolder": "Lyree X"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "REPLACE_WITH_TAURI_UPDATER_PUBLIC_KEY",
+      "endpoints": [
+        "https://github.com/aduywhnuiaw/lyree-x/releases/latest/download/latest.json"
+      ],
+      "requireSignedVersion": true,
+      "windows": {
+        "installMode": "quiet"
       }
     }
   }

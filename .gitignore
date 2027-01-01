@@ -24,6 +24,12 @@ binaries/
 *.onnx
 *.safetensors
 ggml-*.bin
+*.sig
+# Staged full-installer resources (FFmpeg LGPL + Whisper model), never committed
+src-tauri/resources-full/
+# Release build outputs / temporary config overrides (may contain signing metadata)
+artifacts/
+.release/
 
 # Env and secrets / signing material
 .env

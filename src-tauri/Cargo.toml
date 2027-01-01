@@ -17,6 +17,8 @@ tauri-build = { version = "2.8", features = [] }
 [dependencies]
 tauri = { version = "2.13", features = ["protocol-asset"] }
 tauri-plugin-dialog = "2.9"
+# In-app updates: signed latest.json + NSIS updater package. MIT OR Apache-2.0.
+tauri-plugin-updater = "2.14"
 serde.workspace = true
 serde_json.workspace = true
 lyree-core = { path = "../crates/lyree-core" }

@@ -26,11 +26,11 @@ import { ExportDialog } from "./features/export/ExportDialog";
 import { GeneratePanel } from "./features/generate/GeneratePanel";
 import { LyricsPanel } from "./features/lyrics/LyricsPanel";
 import { MediaPanel } from "./features/media/MediaPanel";
+import { SettingsPanel } from "./features/settings/SettingsPanel";
 import {
   EffectsContextPanel,
   LyricsContextPanel,
   PresetsContextPanel,
-  SettingsContextPanel,
   TextContextPanel,
 } from "./features/shell/ContextPanels";
 import { SpikePanel } from "./features/spike/SpikePanel";
@@ -38,6 +38,10 @@ import { TextInspector } from "./features/text/TextInspector";
 import { TextPreview } from "./features/text/TextPreview";
 import { flushTextStudioSaves, useResolution } from "./features/text/textStore";
 import { Timeline } from "./features/timeline/Timeline";
+import { UpdateBanner } from "./features/updates/UpdateBanner";
+import { UpdateDialog } from "./features/updates/UpdateDialog";
+import { isUpdateAvailable } from "./features/updates/updaterState";
+import { useUpdater } from "./features/updates/useUpdater";
 import { flushProjectSaves } from "./lib/projectStore";
 import { isTauri } from "./lib/tauri";
 
@@ -125,6 +129,8 @@ export default function App() {
   const [spikeOpen, setSpikeOpen] = useState(autoSpike);
   const [timingsOpen, setTimingsOpen] = useState(true);
   const [exportOpen, setExportOpen] = useState(false);
+  const [updateDialogOpen, setUpdateDialogOpen] = useState(false);
+  const updater = useUpdater();
   const [isPlaying, setIsPlaying] = useState(false);
   const resolution = useResolution();
   const [fileMenuOpen, setFileMenuOpen] = useState(false);
@@ -701,6 +707,9 @@ export default function App() {
             >
               <item.icon size={19} strokeWidth={1.5} />
               <span>{item.label}</span>
+              {item.id === "settings" && isUpdateAvailable(updater.state) && (
+                <span className="rail-update-dot" aria-label="Доступно обновление" />
+              )}
             </button>
           ))}
         </nav>
@@ -734,7 +743,10 @@ export default function App() {
           )}
           {activeNav === "settings" && (
             <div className="context-view">
-              <SettingsContextPanel />
+              <SettingsPanel
+                updater={updater}
+                onOpenUpdate={() => setUpdateDialogOpen(true)}
+              />
             </div>
           )}
         </aside>
@@ -880,6 +892,19 @@ export default function App() {
         onOpenChange={setExportOpen}
         projectName={projectName}
         returnFocusRef={exportButtonRef}
+      />
+
+      <UpdateBanner
+        state={updater.state}
+        onReview={() => setUpdateDialogOpen(true)}
+        onDismiss={updater.dismiss}
+      />
+      <UpdateDialog
+        open={updateDialogOpen}
+        onOpenChange={setUpdateDialogOpen}
+        state={updater.state}
+        onInstall={updater.install}
+        onDismiss={updater.dismiss}
       />
 
       {spikeOpen && <SpikePanel onClose={() => setSpikeOpen(false)} autoRun={autoSpike} />}

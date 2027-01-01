@@ -64,6 +64,8 @@ cargo test --workspace
 - Draft and pre-releases are invisible to the in-app updater.
 
 See [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`docs/planning/RELEASE.md`](docs/planning/RELEASE.md).
+Operational details: [`docs/RELEASE.md`](docs/RELEASE.md) (installer, signing, release gate) and
+[`docs/UPDATE.md`](docs/UPDATE.md) (in-app updater, rollback).
 
 ## Structure
 

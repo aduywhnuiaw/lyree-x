@@ -1,6 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  activeRenderKinds,
+  isRenderBusy,
+  resetRenderActivityForTests,
+} from "../../lib/renderActivity";
 import { ExportQueue, type QueueExecutor } from "./queue";
 import type { ExportResult } from "./types";
+
+afterEach(() => {
+  resetRenderActivityForTests();
+});
 
 function fakeResult(outputPath: string): ExportResult {
   return {
@@ -159,6 +168,69 @@ describe("ExportQueue", () => {
     expect(failed?.error).toContain("FFmpeg не найден");
     queue.clearFinished();
     expect(queue.snapshot()).toEqual([]);
+  });
+
+  it("holds the render-activity guard while a job runs so updater checks defer", async () => {
+    const block = deferred<void>();
+    let busyInside: boolean | null = null;
+    let kindsInside: string[] = [];
+    const queue = new ExportQueue(
+      async ({ job }) => {
+        busyInside = isRenderBusy();
+        kindsInside = activeRenderKinds();
+        await block.promise;
+        return fakeResult(job.outputPath);
+      },
+      { idFactory: () => "busy-1" },
+    );
+    expect(isRenderBusy()).toBe(false);
+    queue.enqueue({
+      presetId: "h264-1080p30",
+      engine: "auto",
+      range: { start: 0, end: 1 },
+      outputPath: "busy.mp4",
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(isRenderBusy()).toBe(true);
+    block.resolve();
+    await queue.waitForIdle();
+    expect(busyInside).toBe(true);
+    expect(kindsInside).toContain("export");
+    expect(queue.get("busy-1")?.status).toBe("done");
+    expect(isRenderBusy()).toBe(false);
+  });
+
+  it("releases the render-activity guard after failures and cancellation", async () => {
+    const failing = new ExportQueue(async () => {
+      throw new Error("boom");
+    });
+    failing.enqueue({
+      presetId: "h264-1080p30",
+      engine: "ffmpeg",
+      range: { start: 0, end: 1 },
+      outputPath: "fail.mp4",
+    });
+    await failing.waitForIdle();
+    expect(isRenderBusy()).toBe(false);
+
+    const queue = new ExportQueue(async ({ job, signal }) => {
+      await new Promise<void>((_, reject) => {
+        signal.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")));
+      });
+      return fakeResult(job.outputPath);
+    });
+    const job = queue.enqueue({
+      presetId: "h264-1080p30",
+      engine: "auto",
+      range: { start: 0, end: 1 },
+      outputPath: "cancel.mp4",
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(isRenderBusy()).toBe(true);
+    await queue.cancel(job.id);
+    await queue.waitForIdle();
+    expect(queue.get(job.id)?.status).toBe("cancelled");
+    expect(isRenderBusy()).toBe(false);
   });
 
   it("ignores a late success after cancellation", async () => {

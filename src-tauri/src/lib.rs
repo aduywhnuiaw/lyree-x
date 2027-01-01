@@ -18,6 +18,8 @@ use lyree_whisper::{
 use serde::{Deserialize, Serialize};
 use tauri::{Emitter, Manager};
 
+mod updater_config;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct ImportedMedia {
     id: String,
@@ -1221,14 +1223,42 @@ async fn whisper_extract(
     }
 }
 
+/// The full installer bundles LGPL `ffmpeg.exe` and `ffprobe.exe` next to the
+/// app in `<install dir>\ffmpeg` (see `tauri.full.conf.json`). Prepend that
+/// folder to `PATH` before Tauri starts any threads so existing
+/// `Command::new("ffmpeg")` / `Command::new("ffprobe")` calls find the bundled
+/// binaries without a system-wide install. Dev builds have no `ffmpeg` folder
+/// next to the executable, so they keep using `PATH`.
+fn prepend_bundled_ffmpeg_to_path() {
+    let Ok(exe) = std::env::current_exe() else {
+        return;
+    };
+    let Some(dir) = exe.parent() else {
+        return;
+    };
+    let bundled = dir.join("ffmpeg");
+    if !bundled.join("ffmpeg.exe").is_file() {
+        return;
+    }
+    let current = std::env::var_os("PATH").unwrap_or_default();
+    let mut paths = vec![bundled];
+    paths.extend(std::env::split_paths(&current));
+    if let Ok(joined) = std::env::join_paths(paths) {
+        std::env::set_var("PATH", joined);
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    prepend_bundled_ffmpeg_to_path();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(WhisperJobs::default())
         .manage(export_cmd::ExportState::default())
         .invoke_handler(tauri::generate_handler![
             app_info,
+            updater_config::updater_info,
             demo_project,
             ffmpeg_version,
             generate_test_clip,
