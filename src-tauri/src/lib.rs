@@ -1,3 +1,5 @@
+pub mod export_cmd;
+
 use std::collections::hash_map::DefaultHasher;
 use std::collections::{HashMap, HashSet};
 use std::fs::File;
@@ -1224,6 +1226,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(WhisperJobs::default())
+        .manage(export_cmd::ExportState::default())
         .invoke_handler(tauri::generate_handler![
             app_info,
             demo_project,
@@ -1249,7 +1252,23 @@ pub fn run() {
             import_custom_font,
             read_custom_font,
             delete_custom_font,
-            spike_paths
+            spike_paths,
+            export_cmd::export_capabilities,
+            export_cmd::export_default_dir,
+            export_cmd::export_temp_path,
+            export_cmd::export_cleanup_task,
+            export_cmd::export_check_paths,
+            export_cmd::export_file_begin,
+            export_cmd::export_file_chunk,
+            export_cmd::export_file_finish,
+            export_cmd::export_file_abort,
+            export_cmd::export_save_text,
+            export_cmd::export_read_file_base64,
+            export_cmd::export_open_folder,
+            export_cmd::export_probe,
+            export_cmd::export_cancel,
+            export_cmd::export_native_start,
+            export_cmd::export_mux_av
         ])
         .run(tauri::generate_context!())
         .expect("error while running Lyree X");

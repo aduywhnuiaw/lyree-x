@@ -64,8 +64,10 @@ cargo audit
 
 Current production dependencies: React/React DOM (MIT), Radix UI (MIT),
 lucide-react (ISC), @tauri-apps/api and plugin-dialog (MIT/Apache-2.0),
-@fontsource fonts (OFL-1.1, packaging MIT), plus small transitive helpers
-(MIT, ISC, 0BSD). `npm audit --omit=dev --audit-level=high` is part of CI.
+@fontsource fonts (OFL-1.1, packaging MIT), mediabunny (MPL-2.0; WebCodecs
+MP4 mux and frame-accurate media decoding for export), plus small transitive
+helpers (MIT, ISC, 0BSD). `npm audit --omit=dev --audit-level=high` is part
+of CI.
 
 The same script also guards repository policy: LICENSE/package/Cargo license
 consistency, `deny.toml` sections, `THIRD_PARTY_NOTICES.md` keywords, Tauri CSP
@@ -83,6 +85,7 @@ capability sets, and required `.gitignore` entries.
 | Whisper model weights | upstream model license | data file in `%LOCALAPPDATA%\Lyree X\models` | **to confirm before bundling** |
 | Fonts (IBM Plex Sans/Mono, Unbounded) | OFL-1.1 | bundled files via @fontsource | license text must ship in installer |
 | Radix UI, React, lucide, Tauri | MIT / ISC / Apache-2.0 | bundled JS/Rust | notices generated from lockfiles |
+| mediabunny (export mux/decode) | MPL-2.0 | bundled JS | allowed (file-level copyleft); notice in `THIRD_PARTY_NOTICES.md` |
 
 FFmpeg is the only LGPL component and it is **not** a Rust dependency, so
 `deny.toml` does not (and must not) need an LGPL exception for it. The FFmpeg

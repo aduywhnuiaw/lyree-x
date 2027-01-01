@@ -1,0 +1,334 @@
+{
+  "startedAt": "2027-01-01T20:29:53.145Z",
+  "environment": {
+    "capabilities": {
+      "ffmpegVersion": "ffmpeg version 6.1.1-essentials_build-www.gyan.dev Copyright (c) 2000-2023 the FFmpeg developers",
+      "ffprobeAvailable": true,
+      "encoders": {
+        "h264Nvenc": true,
+        "hevcNvenc": true,
+        "h264NvencWorking": true,
+        "hevcNvencWorking": true,
+        "libx264": true,
+        "libx265": true,
+        "proresKs": true,
+        "aac": true
+      }
+    },
+    "capabilitiesText": [
+      "WebCodecs: 1080p30, 1080p60, 4k30",
+      "FFmpeg: ffmpeg version 6.1.1-essentials_build-www.gyan.dev · NVENC H.264 ✓ · NVENC HEVC ✓ · libx264 ✓ · ProRes ✓"
+    ]
+  },
+  "tests": {
+    "webcodecs_1080p30_range": {
+      "job": {
+        "status": "done",
+        "text": "1080p · 30 fps · H.264 · 00:00.000 – 00:04.000\nГОТОВО\n\nC:\\Users\\Kirill\\AppData\\Local\\Temp\\opencode\\lyree-stage10\\out\\webcodecs.mp4\n\nГотово\nОткрыть папку\nПовторить ffprobe\n\nWebCodecs + mediabunny · H.264 (avc1.4d002a) + AAC · 120 кадров · 18.3 с\n\nffprobe: проверка пройдена\nA/V Δ 0.0000 с · длит. Δ 0.0000 с\nДЛИТЕЛЬНОСТЬ\n4.000 с\nРАЗМЕР\n5.67 МБ\nБИТРЕЙТ\n11.89 Мбит/с\nФОРМАТ\nmov,mp4,m4a,3gp,3g2,mj2\nВИДЕО\nH264 · 1920×1080 · 30.00 fps · yuvj420p\nКАДРЫ\n120 / 120 · Δ 0\nАУДИО\nAAC · 48000 Гц · 2 кан. · 4.000 с\nСИНХРОНИЗАЦИЯ\nв пределах кадра",
+        "meta": "WebCodecs + mediabunny · H.264 (avc1.4d002a) + AAC · 120 кадров · 18.3 с",
+        "notes": [],
+        "verdict": "ffprobe: проверка пройденаA/V Δ 0.0000 с · длит. Δ 0.0000 с",
+        "error": null,
+        "elapsedMs": 18280
+      },
+      "ffprobe": {
+        "format": "mov,mp4,m4a,3gp,3g2,mj2",
+        "duration": 4,
+        "size": 5945126,
+        "video": {
+          "codec": "h264",
+          "codecTag": "avc1",
+          "profile": "Main",
+          "width": 1920,
+          "height": 1080,
+          "pixFmt": "yuvj420p",
+          "fps": "30/1",
+          "rFps": "30/1",
+          "frames": 120,
+          "duration": 4
+        },
+        "audio": {
+          "codec": "aac",
+          "sampleRate": 48000,
+          "channels": 2,
+          "duration": 4,
+          "bitRate": 17401
+        }
+      },
+      "audioOnset": 1.24896,
+      "expectedOnset": 1.25,
+      "onsetDelta": 0.0010399999999999299,
+      "checks": {
+        "jobDone": true,
+        "methodWebCodecs": true,
+        "duration4s": true,
+        "frames120": true,
+        "resolution": true,
+        "fps30": true,
+        "audioAac": true,
+        "syncWithinOneFrame": true,
+        "audioOnsetWithinFrame": true
+      }
+    },
+    "webcodecs_1080p60": {
+      "job": {
+        "status": "done",
+        "text": "1080p · 60 fps · H.264 · 00:00.000 – 00:01.000\nГОТОВО\n\nC:\\Users\\Kirill\\AppData\\Local\\Temp\\opencode\\lyree-stage10\\out\\webcodecs60.mp4\n\nГотово\nОткрыть папку\nПовторить ffprobe\n\nWebCodecs + mediabunny · H.264 (avc1.4d002a) + AAC · 60 кадров · 6.3 с\n\nffprobe: проверка пройдена\nA/V Δ 0.0000 с · длит. Δ 0.0000 с\nДЛИТЕЛЬНОСТЬ\n1.000 с\nРАЗМЕР\n1.65 МБ\nБИТРЕЙТ\n13.85 Мбит/с\nФОРМАТ\nmov,mp4,m4a,3gp,3g2,mj2\nВИДЕО\nH264 · 1920×1080 · 60.00 fps · yuvj420p\nКАДРЫ\n60 / 60 · Δ 0\nАУДИО\nAAC · 48000 Гц · 2 кан. · 1.000 с\nСИНХРОНИЗАЦИЯ\nв пределах кадра",
+        "meta": "WebCodecs + mediabunny · H.264 (avc1.4d002a) + AAC · 60 кадров · 6.3 с",
+        "notes": [],
+        "verdict": "ffprobe: проверка пройденаA/V Δ 0.0000 с · длит. Δ 0.0000 с",
+        "error": null,
+        "elapsedMs": 6288
+      },
+      "ffprobe": {
+        "format": "mov,mp4,m4a,3gp,3g2,mj2",
+        "duration": 1,
+        "size": 1730926,
+        "video": {
+          "codec": "h264",
+          "codecTag": "avc1",
+          "profile": "Main",
+          "width": 1920,
+          "height": 1080,
+          "pixFmt": "yuvj420p",
+          "fps": "60/1",
+          "rFps": "60/1",
+          "frames": 60,
+          "duration": 1
+        },
+        "audio": {
+          "codec": "aac",
+          "sampleRate": 48000,
+          "channels": 2,
+          "duration": 1,
+          "bitRate": 2389
+        }
+      },
+      "checks": {
+        "jobDone": true,
+        "duration1s": true,
+        "frames60": true,
+        "fps60": true
+      }
+    },
+    "nvenc_1080p30_full_30s": {
+      "job": {
+        "status": "done",
+        "text": "1080p · 30 fps · H.264 · 00:00.000 – 00:30.000\nГОТОВО\n\nC:\\Users\\Kirill\\AppData\\Local\\Temp\\opencode\\lyree-stage10\\out\\nvenc-full.mp4\n\nГотово\nОткрыть папку\nПовторить ffprobe\n\nFFmpeg · h264_nvenc · 900 кадров · 7.1 с\n\nFFmpeg-путь рендерит текст через libass (построчный фейд); анимации и пресеты Stage 6 доступны в WebCodecs-пути.\nffprobe: проверка пройдена\nA/V Δ 0.0000 с · длит. Δ 0.0000 с\nДЛИТЕЛЬНОСТЬ\n30.000 с\nРАЗМЕР\n43.75 МБ\nБИТРЕЙТ\n12.23 Мбит/с\nФОРМАТ\nmov,mp4,m4a,3gp,3g2,mj2\nВИДЕО\nH264 · 1920×1080 · 30.00 fps · yuv420p\nКАДРЫ\n900 / 900 · Δ 0\nАУДИО\nAAC · 48000 Гц · 2 кан. · 30.000 с\nСИНХРОНИЗАЦИЯ\nв пределах кадра",
+        "meta": "FFmpeg · h264_nvenc · 900 кадров · 7.1 с",
+        "notes": [
+          "FFmpeg-путь рендерит текст через libass (построчный фейд); анимации и пресеты Stage 6 доступны в WebCodecs-пути."
+        ],
+        "verdict": "ffprobe: проверка пройденаA/V Δ 0.0000 с · длит. Δ 0.0000 с",
+        "error": null,
+        "elapsedMs": 7056
+      },
+      "ffprobe": {
+        "format": "mov,mp4,m4a,3gp,3g2,mj2",
+        "duration": 30,
+        "size": 45872995,
+        "video": {
+          "codec": "h264",
+          "codecTag": "avc1",
+          "profile": "High",
+          "width": 1920,
+          "height": 1080,
+          "pixFmt": "yuv420p",
+          "fps": "30/1",
+          "rFps": "30/1",
+          "frames": 900,
+          "duration": 30
+        },
+        "audio": {
+          "codec": "aac",
+          "sampleRate": 48000,
+          "channels": 2,
+          "duration": 30,
+          "bitRate": 4302
+        }
+      },
+      "audioOnset": 1.24896,
+      "expectedOnset": 1.25,
+      "onsetDelta": 0.0010399999999999299,
+      "checks": {
+        "jobDone": true,
+        "usedNvenc": true,
+        "duration30s": true,
+        "frames900": true,
+        "resolution": true,
+        "fps30": true,
+        "audioAac": true,
+        "probeValid": true,
+        "syncWithinOneFrame": true,
+        "audioOnsetWithinFrame": true
+      }
+    },
+    "hevc_4k30": {
+      "job": {
+        "status": "done",
+        "text": "4K · 30 fps · HEVC / H.265 (NVENC) · 00:00.000 – 00:02.000\nГОТОВО\n\nC:\\Users\\Kirill\\AppData\\Local\\Temp\\opencode\\lyree-stage10\\out\\hevc-4k.mp4\n\nГотово\nОткрыть папку\nПовторить ffprobe\n\nFFmpeg · hevc_nvenc · 60 кадров · 4.1 с\n\nFFmpeg-путь рендерит текст через libass (построчный фейд); анимации и пресеты Stage 6 доступны в WebCodecs-пути.\nHEVC использует NVENC; без GPU доступен только медленный CPU-fallback libx265.\nffprobe: проверка пройдена\nA/V Δ 0.0000 с · длит. Δ 0.0000 с\nДЛИТЕЛЬНОСТЬ\n2.000 с\nРАЗМЕР\n6.38 МБ\nБИТРЕЙТ\n26.77 Мбит/с\nФОРМАТ\nmov,mp4,m4a,3gp,3g2,mj2\nВИДЕО\nHEVC · 3840×2160 · 30.00 fps · yuv420p\nКАДРЫ\n60 / 60 · Δ 0\nАУДИО\nAAC · 48000 Гц · 2 кан. · 2.000 с\nСИНХРОНИЗАЦИЯ\nв пределах кадра",
+        "meta": "FFmpeg · hevc_nvenc · 60 кадров · 4.1 с",
+        "notes": [
+          "FFmpeg-путь рендерит текст через libass (построчный фейд); анимации и пресеты Stage 6 доступны в WebCodecs-пути.",
+          "HEVC использует NVENC; без GPU доступен только медленный CPU-fallback libx265."
+        ],
+        "verdict": "ffprobe: проверка пройденаA/V Δ 0.0000 с · длит. Δ 0.0000 с",
+        "error": null,
+        "elapsedMs": 4074
+      },
+      "ffprobe": {
+        "format": "mov,mp4,m4a,3gp,3g2,mj2",
+        "duration": 2,
+        "size": 6693467,
+        "video": {
+          "codec": "hevc",
+          "codecTag": "hvc1",
+          "profile": "Main",
+          "width": 3840,
+          "height": 2160,
+          "pixFmt": "yuv420p",
+          "fps": "30/1",
+          "rFps": "30/1",
+          "frames": 60,
+          "duration": 2
+        },
+        "audio": {
+          "codec": "aac",
+          "sampleRate": 48000,
+          "channels": 2,
+          "duration": 2,
+          "bitRate": 32386
+        }
+      },
+      "checks": {
+        "jobDone": true,
+        "codecHevc": true,
+        "resolution4k": true,
+        "frames60": true,
+        "usedNvenc": true,
+        "noFallbackInResult": true
+      }
+    },
+    "prores_1080p30": {
+      "job": {
+        "status": "done",
+        "text": "1080p · 30 fps · ProRes 422 HQ (MOV) · 00:10.000 – 00:12.000\nГОТОВО\n\nC:\\Users\\Kirill\\AppData\\Local\\Temp\\opencode\\lyree-stage10\\out\\prores.mov\n\nГотово\nОткрыть папку\nПовторить ffprobe\n\nFFmpeg · prores_ks · 60 кадров · 2.3 с\n\nProRes кодируется на CPU (prores_ks) — экспериментальный пресет для монтажа.\nffprobe: проверка пройдена\nA/V Δ 0.0000 с · длит. Δ 0.0000 с\nДЛИТЕЛЬНОСТЬ\n2.000 с\nРАЗМЕР\n21.91 МБ\nБИТРЕЙТ\n91.91 Мбит/с\nФОРМАТ\nmov,mp4,m4a,3gp,3g2,mj2\nВИДЕО\nPRORES · 1920×1080 · 30.00 fps · yuv422p10le\nКАДРЫ\n60 / 60 · Δ 0\nАУДИО\nAAC · 48000 Гц · 2 кан. · 2.000 с\nСИНХРОНИЗАЦИЯ\nв пределах кадра",
+        "meta": "FFmpeg · prores_ks · 60 кадров · 2.3 с",
+        "notes": [
+          "ProRes кодируется на CPU (prores_ks) — экспериментальный пресет для монтажа."
+        ],
+        "verdict": "ffprobe: проверка пройденаA/V Δ 0.0000 с · длит. Δ 0.0000 с",
+        "error": null,
+        "elapsedMs": 2298
+      },
+      "ffprobe": {
+        "format": "mov,mp4,m4a,3gp,3g2,mj2",
+        "duration": 2,
+        "size": 22978639,
+        "video": {
+          "codec": "prores",
+          "codecTag": "apch",
+          "width": 1920,
+          "height": 1080,
+          "pixFmt": "yuv422p10le",
+          "fps": "30/1",
+          "rFps": "30/1",
+          "frames": 60,
+          "duration": 2
+        },
+        "audio": {
+          "codec": "aac",
+          "sampleRate": 48000,
+          "channels": 2,
+          "duration": 2,
+          "bitRate": 2323
+        }
+      },
+      "checks": {
+        "jobDone": true,
+        "codecProres": true,
+        "pixFmt422p10": true,
+        "frames60": true,
+        "duration2s": true,
+        "audioAac": true
+      }
+    },
+    "cancel": {
+      "progressBeforeCancel": "2%",
+      "outputExists": false,
+      "partExists": false,
+      "leftoverTempDirs": [],
+      "checks": {
+        "cancelled": true,
+        "noOutput": true,
+        "noPart": true,
+        "tempCleaned": true
+      }
+    },
+    "transparent_overlay": {
+      "probe": {
+        "path": "C:\\Users\\Kirill\\AppData\\Local\\Temp\\opencode\\lyree-stage10\\out\\overlay.mov",
+        "formatName": "mov,mp4,m4a,3gp,3g2,mj2",
+        "duration": 2,
+        "sizeBytes": 2531115,
+        "bitRate": 10124460,
+        "video": {
+          "codec": "prores",
+          "width": 1920,
+          "height": 1080,
+          "fps": 30,
+          "frames": 60,
+          "duration": 2,
+          "pixFmt": "yuva444p10le",
+          "bitRate": 10120404
+        },
+        "audio": null,
+        "validation": {
+          "expectedDuration": null,
+          "expectedFps": null,
+          "expectedFrames": null,
+          "durationDelta": 0,
+          "avSyncDelta": 0,
+          "frameDelta": null,
+          "syncWithinOneFrame": true,
+          "valid": true,
+          "issues": []
+        }
+      },
+      "error": null,
+      "alphaAtText": {
+        "ymin": 0,
+        "yavg": 18.3317,
+        "ymax": 4095
+      },
+      "alphaBeforeText": {
+        "ymin": 0,
+        "yavg": 0,
+        "ymax": 0
+      },
+      "checks": {
+        "fileExists": true,
+        "prores4444": true,
+        "frames60": true,
+        "alphaVisible": true,
+        "alphaTransparentBeforeText": true
+      }
+    },
+    "subtitles": {
+      "srtButton": "SRT (2)",
+      "lrcButton": "LRC (2)",
+      "savedFile": "1\n00:00:00,500 --> 00:00:02,400\nЯ так хочу",
+      "checks": {
+        "cuesDetected": true,
+        "saveCommandWorks": true
+      }
+    }
+  },
+  "consoleErrors": [],
+  "finishedAt": "2027-01-01T20:30:52.370Z",
+  "summary": {
+    "total": 46,
+    "passed": 46,
+    "failed": []
+  }
+}

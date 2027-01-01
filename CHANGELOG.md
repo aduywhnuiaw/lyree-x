@@ -37,6 +37,21 @@ The format follows Keep a Changelog and Semantic Versioning.
 - Pulse automation lane on the timeline with the intensity curve tied to analysis energy.
 - All generator actions commit through the timeline history as one undo step.
 
+### Stage 10 — export (2027-01-02)
+
+- Offscreen Canvas2D compositor rendering `TimelineDoc` frames at project resolution (video/image clips with trim/offset/fit/opacity/transform, text clips with fade and optional word-timing highlight) with pluggable `TextRenderer` and media frame-provider hooks.
+- WebCodecs H.264 export path: frame-accurate mediabunny/`VideoDecoder` sampling, mediabunny `CanvasSource` + MP4 muxing, OfflineAudioContext audio mix to WAV, FFmpeg AAC mux into faststart MP4.
+- FFmpeg/NVENC fallback renderer: full filtergraph with overlays, libass ASS text fallback, audio mix; `h264_nvenc` / `hevc_nvenc` default, NVENC runtime smoke check, explicit CPU fallback only when NVENC is missing/fails; ProRes 422 HQ (`prores_ks`, CPU) optional.
+- Export presets: 1080p30 / 1080p60 H.264 (proven `avc1.4d002a`), 4K30 H.264 High, 4K30 HEVC NVENC, 1080p30 ProRes (optional), with runtime WebCodecs/FFmpeg capability detection.
+- Background export queue (sequential, progress events, cancel kills FFmpeg / aborts WebCodecs and removes partial and temp files), chunked temp-file writer with atomic rename, open export folder.
+- ffprobe validation of every output (streams, duration, fps, frames, A/V sync within one frame, resolution, audio) surfaced in the Russian Export dialog; range export; SRT/LRC export from timings or text clips; transparent ProRes 4444 text overlay export.
+- Tauri commands for native render, AV mux, ffprobe, file chunks, text save, path checks, folder reveal (no shell interpolation; task ids/paths validated).
+- Stage 5 integration: subtitles prefer canonical `TimelineDoc.lyrics`, linked text clips (`Clip.lyricLineId`) take word timings from the canonical lyric line, with fallback to legacy `state.timings`, `Clip.words`/`TextWordTiming` and timeline text clips; existing `write_text_file`, lyrics panel/bridge and all Stage 6/8/9 commands/UI preserved alongside export commands/UI.
+- Stage 6 integration: WebCodecs export compositor now renders text with the real Stage 6 renderer (`renderTextScene` + `previewTimelineLines`, loaded preview/custom fonts), so presets, animations, per-clip `textStyle` and word karaoke match preview; built-in Canvas2D fallback and per-clip `TextRenderer` hook remain only when Stage 6 renderer is unavailable.
+- Stage 9 integration: compositor honors `clip.effects` opacity, transform (x/y/scale/rotation), blend mode, color basics (CSS filter approximation), speed/reverse source-time mapping and audio `volume`; legacy top-level `opacity`/`transform`/`fit` remain as fallbacks. FFmpeg native path applies opacity/fit/volume only; transitions and FX-lane overlay effects are not rendered yet (noted in export result notes).
+- New npm dependency: `mediabunny` 1.66.8 (MPL-2.0, allowed by `check-licenses.mjs`, notice added to `THIRD_PARTY_NOTICES.md`); CSP `connect-src` extended with `asset: http://asset.localhost` in `csp` and `devCsp` so WebCodecs-path media/audio fetches use the scoped asset protocol.
+- QA: `scripts/qa-stage10-export.mjs` — 46/46 checks in real Tauri WebView2 (WebCodecs 1080p30/60, NVENC 30 s 900/900 frames, HEVC 4K, ProRes, cancel cleanup, transparent overlay alpha, ffprobe A/V sync < 1 frame); evidence in `docs/qa/stage-10-*` and `docs/reports/stage-10.md`.
+
 ### Stage 4 — audio analysis and beat grid (2027-01-02)
 
 - Rust DSP analyzer (`lyree-audio`): tempo from autocorrelation over a kick-weighted onset envelope with musical prior, half-time guard and octave folding; least-squares grid refinement; downbeats; onsets; rms/low/mid/high energy bands; section detection; confidence.
