@@ -1,5 +1,10 @@
 import { emptyLyrics, type LyricsDoc } from "../lyrics/model";
 import type { TextWordTiming } from "../text/types";
+import type {
+  GenerateSettings,
+  LyricLine,
+  PulseCurve,
+} from "../pulse/types";
 
 export type TrackKind = "text" | "video" | "audio";
 export type ClipKind = "text" | "video" | "image" | "audio";
@@ -48,6 +53,8 @@ export type Clip = {
   wordTimings?: TextWordTiming[];
   /** Optional text preset id override for this clip. */
   textStyle?: string;
+  /** Per-clip Pulse lock: preserved by regeneration and non-editable manually. */
+  locked?: boolean;
 };
 
 export type TimelineSettings = {
@@ -110,6 +117,12 @@ export type TimelineDoc = {
   analysisClipId?: string;
   /** Lyrics and word timings; persisted with the timeline and covered by undo. */
   lyrics?: LyricsDoc;
+  /** Pulse automation curve (visual intensity lane). */
+  pulse?: PulseCurve;
+  /** Last Pulse generator settings and locks. */
+  generate?: GenerateSettings;
+  /** Optional explicit lyric lines with word timings (defensive fallback). */
+  lyricLines?: LyricLine[];
 };
 
 export type MediaLike = {

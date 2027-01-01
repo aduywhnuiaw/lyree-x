@@ -291,6 +291,7 @@ export function MediaPanel() {
       return;
     }
     await saveProjectPatch({ media: next });
+    window.dispatchEvent(new Event("lyree:media-changed"));
   }
 
   async function importPaths(paths: string[]) {
@@ -462,7 +463,7 @@ export function MediaPanel() {
     void saveProjectPatch({
       favorites: nextFavorites,
       banned: [...nextBanned],
-    });
+    }).then(() => window.dispatchEvent(new Event("lyree:media-changed")));
   }
 
   function toggleFavorite(id: string) {

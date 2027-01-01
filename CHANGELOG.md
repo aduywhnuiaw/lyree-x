@@ -15,6 +15,17 @@ The format follows Keep a Changelog and Semantic Versioning.
 - 16:9 letterboxed preview stage.
 - Stage 1 screenshots at 1440×900 and 1280×800.
 
+### Stage 8 — Pulse auto-assembly
+
+- Pure deterministic Pulse module `src/features/pulse/`: seeded PRNG, Calm/Balanced/Hype presets, energy-tied intensity curve, heuristic shot metadata (motion/brightness/color) with deterministic scoring and diversity/favorites/ban, cut planner on grid/onsets/sections/lyric line boundaries with no mid-word cuts, min/max shot length, no gaps.
+- Long-video handling: scene mode (`media.scenes`) and beat-slicing mode, selectable per generation; auto resolves scenes → beat-slice.
+- Draft generation as normal clips on normal tracks (video/image, text from lyric lines/timings when the text track is empty, existing audio and text clips preserved with all Stage 5/6 fields); clips keep deterministic IDs, are editable and save in the timeline doc (`pulse`, `generate` optional fields).
+- Canonical Stage 5 lyrics integration: generator reads `TimelineDoc.lyrics` first (then `lyricLines`, legacy timings, text clips) and links generated text clips via `lyricLineId`; fallback generated clips write Stage 6-relative `words` timings and existing Stage 6 styled clips (`textStyle`, `words`, `wordTimings`) are preserved intact.
+- Generate panel: seed input/copy/new seed, presets + intensity slider, target section, mode, min/max shot length, Reroll, Fill gaps, Regenerate selection, variants contact sheet with per-variant apply, per-clip lock toggles.
+- Per-clip locks (`Clip.locked`) preserved by regeneration and respected by timeline edit/blade/split/delete/duplicate; clip context menu adds Lock/Unlock clip.
+- Pulse automation lane on the timeline with the intensity curve tied to analysis energy.
+- All generator actions commit through the timeline history as one undo step.
+
 ### Stage 4 — audio analysis and beat grid (2027-01-02)
 
 - Rust DSP analyzer (`lyree-audio`): tempo from autocorrelation over a kick-weighted onset envelope with musical prior, half-time guard and octave folding; least-squares grid refinement; downbeats; onsets; rms/low/mid/high energy bands; section detection; confidence.
