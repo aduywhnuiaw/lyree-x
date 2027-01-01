@@ -12,6 +12,7 @@ Last updated: 2027-01-02
 - Reports: `docs/reports/stage-04.md`, `docs/qa/stage-4-analysis.md`
 - Checkpoint: restored cleanly from GitHub after the 2026-12-21 workspace corruption into `D:\.worspase_opencode\Lyree X recovered`.
 - Next step: integrate parallel Stage 5–8 branches in order, merge PRs, keep checks green.
+- Stage 7 integration: `feat/whisper` is rebased onto `origin/main` `690ad98` (Stage 5/6/8/9 + security baseline); the Whisper dialog is opened from `LyricsPanel` and applies to canonical `timeline.lyrics` through the lyrics bridge (one undo step, linked clips sync, restore snapshot); see `docs/reports/stage-07.md` and `docs/WHISPER.md`.
 
 ## Approved decisions
 
@@ -47,7 +48,7 @@ Last updated: 2027-01-02
 | 4 | Audio analysis and beat grid | complete, merging | #13 | delegated/auto |
 | 5 | Lyrics import and timing editor | in progress (parallel) | — | — |
 | 6 | Text renderer and presets | in progress (parallel) | — | — |
-| 7 | Whisper transcription | in progress (parallel) | — | — |
+| 7 | Whisper transcription | in progress (integrated onto main Stage 5/6/8/9, ready for review) | — | — |
 | 8 | Pulse auto-assembly | in progress (parallel) | — | — |
 | 9 | Manual editing depth | not started | — | — |
 | 10 | Export | not started | — | — |

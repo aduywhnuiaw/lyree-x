@@ -36,11 +36,17 @@ release blocker (see `docs/LICENSING.md` and `docs/SECURITY_AUDIT.md`).
 
 ### Whisper (stage 7)
 
-- `whisper-rs` / `whisper.cpp` bindings: MIT.
-- Bundled Whisper model weights: distributed under the upstream model license.
-  **Open item:** confirm the exact model license and include its notice before
-  bundling. Model files live in `%LOCALAPPDATA%\Lyree X\models` and are never
-  committed to git.
+- `whisper.cpp`: MIT.
+- `whisper-rs 0.16` and `whisper-rs-sys 0.15` Rust bindings: Unlicense (checked
+  2027-01-02; both are on the `deny.toml` allow list). `bindgen` and the
+  `cmake` build crate are build-time only and permissively licensed.
+- Whisper model weights are **not** bundled in this repository. At runtime the
+  app looks for `ggml-*.bin` under the Tauri app local data directory
+  (`%LOCALAPPDATA%\<app identifier>\models`, with legacy `%LOCALAPPDATA%\Lyree X\models`
+  fallback), `LYREE_MODELS_DIR`, `LYREE_WHISPER_MODEL`, or a file picked in the
+  UI. Bundled model weights (Stage 11 installer): distributed under the upstream
+  model license. **Open item:** confirm the exact model license and include its
+  notice before bundling. Model files are never committed to git.
 
 ## Fonts — SIL Open Font License 1.1
 
