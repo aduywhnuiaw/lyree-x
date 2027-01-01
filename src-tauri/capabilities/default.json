@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Minimum permissions for the Lyree X main window: event listening, custom window chrome and native open/save dialogs. Application commands are registered in Rust and are not plugin ACL permissions.",
+  "description": "Minimum permissions for the Lyree X main window: event listening, custom window chrome, native open/save dialogs and the in-app updater check/download-and-install commands. Application commands are registered in Rust and are not plugin ACL permissions.",
   "windows": ["main"],
   "permissions": [
     "core:event:allow-listen",
@@ -12,6 +12,8 @@
     "core:window:allow-destroy",
     "core:window:allow-start-dragging",
     "dialog:allow-open",
-    "dialog:allow-save"
+    "dialog:allow-save",
+    "updater:allow-check",
+    "updater:allow-download-and-install"
   ]
 }

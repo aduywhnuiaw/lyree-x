@@ -1,3 +1,4 @@
+import { beginRenderActivity } from "../../lib/renderActivity";
 import type {
   ExportEngine,
   ExportJob,
@@ -253,6 +254,11 @@ export class ExportQueue {
     const controller = new AbortController();
     this.controllers.set(id, controller);
     const executorJob = cloneJob(job);
+    // The in-app updater must never restart the app while an export is
+    // preparing, rendering, muxing or validating. This covers both the
+    // WebCodecs path and the FFmpeg/NVENC fallback (and cancels/errors via the
+    // matching end call in `finally`).
+    const endRenderActivity = beginRenderActivity("export", `export-${id}`);
 
     const setStage = (status: ExportJobStatus, message?: string) => {
       if (this.findJob(id)?.status === "cancelled" && status !== "cancelled") {
@@ -334,6 +340,7 @@ export class ExportQueue {
         this.notify(failed, "finished");
       }
     } finally {
+      endRenderActivity();
       this.controllers.delete(id);
       this.cancelHooks.delete(id);
     }

@@ -1,20 +1,82 @@
 name: Release (draft only)
 
+# Release gate:
+#   tag vX.Y.Z -> build full installer + app-only updater package -> sign ->
+#   latest.json + SHA256SUMS.txt -> DRAFT GitHub Release.
+# Nothing here publishes a release. A maintainer runs clean-VM QA, gets
+# explicit approval, and publishes the draft manually. Drafts and
+# pre-releases are invisible to releases/latest/download/latest.json.
+#
+# Required repository secrets / variables:
+#   secrets.TAURI_SIGNING_PRIVATE_KEY           minisign private key (tauri signer generate)
+#   secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD  password of that key
+#   vars.TAURI_UPDATER_PUBKEY (or secret)       base64 content of the .key.pub file
+#   vars.LYREE_FFMPEG_LGPL_URL                  LGPL-only FFmpeg zip (no x264/x265)
+#   vars.LYREE_FFMPEG_LGPL_SHA256               SHA-256 of that zip
+#   vars.LYREE_WHISPER_MODEL_URL                ggml Whisper model URL (MIT)
+#   vars.LYREE_WHISPER_MODEL_SHA256             SHA-256 of the model file
+#   optional: secrets.WINDOWS_CERTIFICATE / secrets.WINDOWS_CERTIFICATE_PASSWORD
+#             (base64 PFX + password for Authenticode signing when available)
+
 on:
   push:
     tags:
       - "v*"
   workflow_dispatch:
 
+# Least privilege: the build jobs only read the repository; write access is
+# granted solely to the draft-release job that creates the draft release.
 permissions:
   contents: read
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  build:
-    name: Build Windows installer
-    runs-on: windows-latest
+  preflight:
+    name: Release preflight
+    runs-on: ubuntu-latest
     permissions:
       contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Validate packaging config
+        run: node scripts/release-preflight.mjs
+      - name: Validate release gate (tag, versions, signing secrets)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          TAURI_UPDATER_PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY || secrets.TAURI_UPDATER_PUBKEY }}
+        run: node scripts/release-preflight.mjs --tag "${{ github.ref_name }}" --check-signing
+      - id: version
+        name: Read version
+        run: |
+          echo "version=$(node -p "JSON.parse(require('fs').readFileSync('src-tauri/tauri.conf.json','utf8')).version")" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build installers (Windows)
+    runs-on: windows-latest
+    needs: preflight
+    permissions:
+      contents: read
+    env:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      TAURI_UPDATER_PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY || secrets.TAURI_UPDATER_PUBKEY }}
+      WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+      LYREE_FFMPEG_LGPL_URL: ${{ vars.LYREE_FFMPEG_LGPL_URL }}
+      LYREE_FFMPEG_LGPL_SHA256: ${{ vars.LYREE_FFMPEG_LGPL_SHA256 }}
+      LYREE_WHISPER_MODEL_URL: ${{ vars.LYREE_WHISPER_MODEL_URL }}
+      LYREE_WHISPER_MODEL_SHA256: ${{ vars.LYREE_WHISPER_MODEL_SHA256 }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -26,36 +88,168 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: npm ci
-      - run: npm run tauri build
-      - name: Collect artifacts
+
+      # ---- Tagged release path (signed, gated) ----------------------------
+
+      - name: Import Authenticode certificate (optional)
+        if: startsWith(github.ref, 'refs/tags/v') && env.WINDOWS_CERTIFICATE != ''
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          $pfxPath = Join-Path $env:RUNNER_TEMP "lyree-codesign.pfx"
+          [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
+          $secure = ConvertTo-SecureString -String $env:WINDOWS_CERTIFICATE_PASSWORD -AsPlainText -Force
+          $cert = Import-PfxCertificate -FilePath $pfxPath -CertStoreLocation Cert:\CurrentUser\My -Password $secure
+          "WINDOWS_CERTIFICATE_THUMBPRINT=$($cert.Thumbprint)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Remove-Item -LiteralPath $pfxPath -Force
+
+      - name: Stage full-installer resources (LGPL FFmpeg + Whisper model)
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: node scripts/stage-release-resources.mjs
+
+      - name: Write updater config override and re-check signing inputs
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: >-
+          node scripts/release-preflight.mjs
+          --tag "${{ github.ref_name }}"
+          --check-signing
+          --check-staged
+          --write-override .release/updater-override.json
+
+      - name: Build full installer (app + WebView2 offline + FFmpeg + model + fonts + notices)
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: npm run tauri build -- --config src-tauri/tauri.full.conf.json --config .release/updater-override.json
+
+      - name: Collect full installer
+        if: startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
         run: |
+          $version = "${{ needs.preflight.outputs.version }}"
+          $built = "target/release/bundle/nsis/Lyree X_${version}_x64-setup.exe"
+          if (-not (Test-Path -LiteralPath $built)) { throw "Full installer not found: $built" }
           New-Item -ItemType Directory -Force -Path artifacts | Out-Null
-          Get-ChildItem target/release/bundle/nsis -Filter *.exe | Copy-Item -Destination artifacts
+          Copy-Item -LiteralPath $built -Destination "artifacts/LyreeX_Setup_${version}.exe"
+          if (Test-Path -LiteralPath "$built.sig") {
+            Copy-Item -LiteralPath "$built.sig" -Destination "artifacts/LyreeX_Setup_${version}.exe.sig"
+          }
           Get-ChildItem artifacts | Select-Object Name, Length
-      - uses: actions/upload-artifact@v7
+
+      - name: Build app-only update package (no model, no FFmpeg)
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: npm run tauri build -- --config .release/updater-override.json
+
+      - name: Collect app-only update package and signature
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $version = "${{ needs.preflight.outputs.version }}"
+          $built = "target/release/bundle/nsis/Lyree X_${version}_x64-setup.exe"
+          if (-not (Test-Path -LiteralPath $built)) { throw "Update package not found: $built" }
+          if (-not (Test-Path -LiteralPath "$built.sig")) {
+            throw "Updater signature missing: $built.sig. Check TAURI_SIGNING_PRIVATE_KEY / TAURI_SIGNING_PRIVATE_KEY_PASSWORD."
+          }
+          Copy-Item -LiteralPath $built -Destination "artifacts/LyreeX_Update_${version}.exe"
+          Copy-Item -LiteralPath "$built.sig" -Destination "artifacts/LyreeX_Update_${version}.exe.sig"
+          Get-ChildItem artifacts | Select-Object Name, Length
+
+      - name: Build latest.json, release notes and checksums
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $version = "${{ needs.preflight.outputs.version }}"
+          node scripts/build-release-manifest.mjs `
+            --version "$version" `
+            --tag "$env:GITHUB_REF_NAME" `
+            --repo "$env:GITHUB_REPOSITORY" `
+            --artifacts-dir artifacts `
+            --update-exe "artifacts/LyreeX_Update_${version}.exe" `
+            --update-sig "artifacts/LyreeX_Update_${version}.exe.sig" `
+            --full-exe "artifacts/LyreeX_Setup_${version}.exe" `
+            --changelog CHANGELOG.md
+
+      - name: Sign latest.json (detached .sig for the manifest)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          npx.cmd tauri signer sign artifacts/latest.json --app-version "${{ needs.preflight.outputs.version }}"
+          if (-not (Test-Path -LiteralPath "artifacts/latest.json.sig")) { throw "latest.json.sig was not produced" }
+          node scripts/build-release-manifest.mjs --checksums-only --artifacts-dir artifacts
+
+      - name: Upload release assets
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@v7
         with:
-          name: lyree-x-windows
+          name: lyree-x-release
+          path: artifacts/*
+          if-no-files-found: error
+
+      # ---- Manual dispatch on a branch (unsigned smoke build) -------------
+
+      - name: Build unsigned app-only installer (manual dispatch only)
+        if: startsWith(github.ref, 'refs/tags/v') == false
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path .release | Out-Null
+          '{"bundle":{"createUpdaterArtifacts":false}}' | Set-Content -Encoding utf8 .release/unsigned.json
+          npm run tauri build -- --config .release/unsigned.json
+
+      - name: Collect unsigned smoke-build installer
+        if: startsWith(github.ref, 'refs/tags/v') == false
+        shell: pwsh
+        run: |
+          $version = "${{ needs.preflight.outputs.version }}"
+          $built = "target/release/bundle/nsis/Lyree X_${version}_x64-setup.exe"
+          if (-not (Test-Path -LiteralPath $built)) { throw "Installer not found: $built" }
+          New-Item -ItemType Directory -Force -Path artifacts | Out-Null
+          Copy-Item -LiteralPath $built -Destination "artifacts/LyreeX_DevSetup_${version}.exe"
+          Get-ChildItem artifacts | Select-Object Name, Length
+
+      - name: Upload smoke-build installer
+        if: startsWith(github.ref, 'refs/tags/v') == false
+        uses: actions/upload-artifact@v7
+        with:
+          name: lyree-x-dev-build
           path: artifacts/*
           if-no-files-found: error
 
   draft-release:
     name: Draft GitHub release
     runs-on: ubuntu-latest
-    needs: build
+    needs: [preflight, build]
     if: startsWith(github.ref, 'refs/tags/v')
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: lyree-x-windows
+          name: lyree-x-release
           path: artifacts
-      - name: Create draft release
+      - name: Verify release assets
+        run: |
+          set -euo pipefail
+          ls -l artifacts
+          test -f artifacts/latest.json
+          test -f artifacts/latest.json.sig
+          test -f artifacts/SHA256SUMS.txt
+          test -f artifacts/release-notes.md
+          test -f artifacts/THIRD_PARTY_NOTICES.md
+          ls artifacts/LyreeX_Setup_*.exe
+          ls artifacts/LyreeX_Update_*.exe
+      - name: Create draft release (never publishes)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" artifacts/* \
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error::Release $TAG already exists. Tags are immutable; bump the version instead."
+            exit 1
+          fi
+          gh release create "$TAG" artifacts/* \
             --draft \
-            --title "Lyree X ${GITHUB_REF_NAME}" \
-            --notes "Draft release. Not visible to the in-app updater until manually published."
+            --title "Lyree X $TAG" \
+            --notes-file artifacts/release-notes.md \
+            --repo "$GITHUB_REPOSITORY"
+          echo "Draft release $TAG created. Publish manually only after clean-VM QA and explicit approval."
+          gh release view "$TAG" --json isDraft,url --repo "$GITHUB_REPOSITORY"

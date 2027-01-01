@@ -4,9 +4,11 @@ Lyree X itself is licensed under **AGPL-3.0-or-later** (see `LICENSE`).
 
 This file lists the third-party components bundled with or used by Lyree X.
 The final release installer must ship the exact license texts and copyright
-notices for every bundled binary, font, model and library. Until the installer
-includes those files, this document plus the generated dependency notices are a
-release blocker (see `docs/LICENSING.md` and `docs/SECURITY_AUDIT.md`).
+notices for every bundled binary, font, model and library. This document is
+bundled into the installer as `notices/THIRD_PARTY_NOTICES.md` and attached to
+every GitHub Release; the remaining installer text gaps (OFL font texts and the
+generated dependency notices) are tracked in `docs/LICENSING.md`,
+`docs/SECURITY_AUDIT.md` and `docs/RELEASE.md`.
 
 ## Bundled binaries
 
@@ -18,13 +20,23 @@ release blocker (see `docs/LICENSING.md` and `docs/SECURITY_AUDIT.md`).
   `--enable-gpl`**. Hardware encoding uses NVENC / Media Foundation; hardware
   decoding uses D3D11VA / DXVA2 / CUDA where available.
 - FFmpeg is invoked as a separate sidecar executable. It is not statically or
-  dynamically linked into the Lyree X binary.
+  dynamically linked into the Lyree X binary. The full installer places the
+  binaries in `%LOCALAPPDATA%\Lyree X\ffmpeg\`; app-only updates never replace
+  them.
+- The exact build is pinned by URL and SHA-256 in the release workflow
+  (`LYREE_FFMPEG_LGPL_URL`, `LYREE_FFMPEG_LGPL_SHA256`), staged by
+  `scripts/stage-release-resources.mjs` and recorded in
+  `src-tauri/resources-full/.staged.json`. The LGPL license text from that
+  archive is bundled as `notices/FFmpeg-LICENSE.txt`.
 - **Source offer:** the Corresponding Source for the bundled FFmpeg/ffprobe
   build (exact version, configure flags and any patches) is available from the
   Lyree X source repository and build scripts at the matching release tag, or
   on written request to the maintainer, for at least three years from the
   release date of the binary. The LGPL license text and FFmpeg's
-  `COPYING.LGPLv2.1` / `COPYING.LGPLv3` must be included in the installer.
+  `COPYING.LGPLv2.1` / `COPYING.LGPLv3` must be included in the installer. The
+  full text of the offer and relinking notes is in
+  `docs/licenses/FFmpeg-SOURCE-OFFER.md`, bundled as
+  `notices/FFmpeg-SOURCE-OFFER.md`.
 - FFmpeg project: <https://ffmpeg.org> — licensing: <https://ffmpeg.org/legal.html>
 
 ### Microsoft Edge WebView2 Runtime
@@ -47,6 +59,9 @@ release blocker (see `docs/LICENSING.md` and `docs/SECURITY_AUDIT.md`).
   UI. Bundled model weights (Stage 11 installer): distributed under the upstream
   model license. **Open item:** confirm the exact model license and include its
   notice before bundling. Model files are never committed to git.
+- The full installer targets `%LOCALAPPDATA%\Lyree X\models\ggml-small.bin`
+  (`src-tauri/tauri.full.conf.json`); app-only update packages exclude
+  `models/` so in-app updates never replace or delete the model.
 
 ## Fonts — SIL Open Font License 1.1
 
@@ -64,14 +79,16 @@ Bundled via `@fontsource` npm packages (packaging MIT):
 
 OFL-1.1 permits bundling and redistribution; the copyright notice and OFL
 license text must accompany the font files in the installer. Do not sell the
-fonts by themselves.
+fonts by themselves. Font files are compiled into the frontend bundle by Vite,
+so they ship inside the app in both the full installer and the app-only update
+package.
 
 ## JavaScript / UI libraries
 
 - **React 19**, **React DOM** — MIT.
 - **Radix UI** (`@radix-ui/react-dialog` and transitive primitives) — MIT.
 - **lucide-react** icons — ISC.
-- **@tauri-apps/api**, **@tauri-apps/plugin-dialog**, **@tauri-apps/cli** — MIT / Apache-2.0.
+- **@tauri-apps/api**, **@tauri-apps/plugin-dialog**, **@tauri-apps/plugin-updater** (2.14.x), **@tauri-apps/cli** — MIT / Apache-2.0.
 - **mediabunny** (`1.66.8`) — **MPL-2.0** (file-level weak copyleft; used for WebCodecs MP4 muxing and frame-accurate media decoding in the export path). Source: <https://github.com/Vanilagy/mediabunny>.
 - **@fontsource/*** — MIT packaging (fonts under OFL-1.1 above).
 - Full list pinned in `package-lock.json`; production dependency licenses are
@@ -80,6 +97,10 @@ fonts by themselves.
 ## Rust crates
 
 - **Tauri 2** (`tauri`, `tauri-build`, `wry`, `tao`, `tauri-plugin-dialog`, ...) — MIT / Apache-2.0.
+- **tauri-plugin-updater** (2.14.x) — MIT / Apache-2.0; in-app updates: minisign
+  signature verification, `latest.json` check, NSIS update install. Its
+  transitive crates (reqwest, rustls, ring, zip, tar, flate2, minisign-verify,
+  semver, time, ...) are permissively licensed and pinned in `Cargo.lock`.
 - **serde**, **serde_json** — MIT / Apache-2.0. **thiserror** — MIT / Apache-2.0.
 - **rustfft** — MIT / Apache-2.0.
 - Full list pinned in `Cargo.lock`; enforced by `cargo deny` with `deny.toml`
@@ -103,8 +124,27 @@ fonts by themselves.
 - Adding an LGPL/GPL Rust crate requires an explicit decision and a documented
   exception in `deny.toml` (and a `THIRD_PARTY_NOTICES.md` update).
 
+## Installer and release assets
+
+- **Full installer** (`LyreeX_Setup_<version>.exe`, built with
+  `src-tauri/tauri.full.conf.json`): app, WebView2 offline installer, VC++
+  runtime DLLs, bundled fonts, LGPL FFmpeg/ffprobe (`ffmpeg\`), Whisper model
+  (`models\ggml-small.bin`), `notices\THIRD_PARTY_NOTICES.md`,
+  `notices\LICENSE.txt`, `notices\FFmpeg-SOURCE-OFFER.md`,
+  `notices\FFmpeg-LICENSE.txt`.
+- **App-only update package** (`LyreeX_Update_<version>.exe`): app, frontend
+  bundle (fonts included), notices; **no** `ffmpeg\` and **no** `models\`.
+  In-app updates verify its minisign signature before running the silent NSIS
+  installer and never replace the Whisper model.
+- `latest.json`, `latest.json.sig`, `SHA256SUMS.txt` and this file are attached
+  to every GitHub Release. The updater private key, its password and any
+  Authenticode certificate are stored only in GitHub Secrets and are never
+  committed to the repository.
+
 ## License texts to bundle in the installer
 
 Before the first public release the installer must include `LICENSE` (AGPL-3.0),
-the FFmpeg LGPL license text and source offer, the OFL-1.1 text for each bundled
-font, and the generated third-party notices file for Rust/npm dependencies.
+the FFmpeg LGPL license text and source offer (both mapped in
+`src-tauri/tauri.conf.json` / `tauri.full.conf.json`), the OFL-1.1 text for each
+bundled font (**open item** — bundle the `@fontsource` license files), and the
+generated third-party notices file for Rust/npm dependencies.

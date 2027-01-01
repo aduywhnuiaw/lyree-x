@@ -68,6 +68,18 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
 
+## Packaging and release checks
+
+```powershell
+node scripts/release-preflight.mjs
+node --test scripts/release-scripts.test.mjs
+npx.cmd tauri info
+```
+
+Signing, resource staging and the draft release workflow are documented in
+[`docs/RELEASE.md`](RELEASE.md); the in-app updater and rollback in
+[`docs/UPDATE.md`](UPDATE.md).
+
 ## Clean VM QA
 
 Installer and update stages require clean Windows 10/11 VMs with no Node, Rust, FFmpeg or WebView2 installed. See `docs/planning/RELEASE.md`.

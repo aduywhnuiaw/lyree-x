@@ -1,0 +1,14 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "resources": {
+      "../THIRD_PARTY_NOTICES.md": "notices/THIRD_PARTY_NOTICES.md",
+      "../LICENSE": "notices/LICENSE.txt",
+      "../docs/licenses/FFmpeg-SOURCE-OFFER.md": "notices/FFmpeg-SOURCE-OFFER.md",
+      "resources-full/ffmpeg/ffmpeg.exe": "ffmpeg/ffmpeg.exe",
+      "resources-full/ffmpeg/ffprobe.exe": "ffmpeg/ffprobe.exe",
+      "resources-full/ffmpeg/LICENSE.txt": "notices/FFmpeg-LICENSE.txt",
+      "resources-full/models/ggml-small.bin": "models/ggml-small.bin"
+    }
+  }
+}

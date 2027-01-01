@@ -47,6 +47,19 @@ jobs:
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
 
+  packaging:
+    name: Release config
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: node scripts/release-preflight.mjs
+      - run: node --test scripts/release-scripts.test.mjs
+
   tauri-build:
     name: Tauri compile
     runs-on: windows-latest

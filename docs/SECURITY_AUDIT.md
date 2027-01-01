@@ -168,3 +168,107 @@ were added to the repository.
 6. Rotation: no secrets were found in tracked files or history, so no rotation
    is required from this audit; rotate immediately if any real key was ever
    stored outside the scanned repository.
+
+## Stages 11–12 updater integration follow-up (2027-01-02)
+
+The packaging/updater branch (`chore/release-packaging`) was rebased onto this
+audit (`3d9c4d3`). The security baseline is preserved and extended as follows:
+
+- **CSP unchanged.** `app.security.csp`, `devCsp` and `freezePrototype` are
+  identical to the audit values. The updater performs HTTP requests from Rust
+  (`tauri-plugin-updater`), not from the webview, and the frontend talks to the
+  plugin over Tauri IPC only, which the existing `connect-src 'self' ipc:
+  http://ipc.localhost` already allows. No `connect-src` relaxation was needed.
+- **Capabilities stay least-privilege.** The 9 explicit permissions above are
+  kept and only two updater permissions are added:
+  `updater:allow-check` and `updater:allow-download-and-install`. No `:default`
+  permission set is used (`scripts/check-licenses.mjs` enforces this).
+- **Dependencies.** Added `tauri-plugin-updater = "2.14"` (Rust) and
+  `@tauri-apps/plugin-updater ^2.14.1` (npm), both MIT OR Apache-2.0, with
+  pinned `Cargo.lock` / `package-lock.json`. A metadata audit of every external
+  crate in the resolved graph (472 packages) found 0 missing licenses and 0
+  expressions outside the `deny.toml` allow list; transitive updater crates
+  (reqwest, rustls/ring, zip, tar, minisign-verify, time, semver, ...) are
+  permissively licensed. `cargo deny` / `cargo audit` were not installed on the
+  integration machine; CI job `dependency-policy` runs them on the PR.
+  `node scripts/check-licenses.mjs` passes 40/40 checks.
+- **Updater trust model.** Updates are signed with a Tauri minisign keypair;
+  only the base64 public key is injected at release build time from
+  `TAURI_UPDATER_PUBKEY` (the repository keeps a placeholder that is detected
+  at runtime). `requireSignedVersion: true` binds the package signature to the
+  announced version. The private key and password live only in GitHub Secrets;
+  `*.key`, `*.pem`, `*.pfx`, `*.sig`, `artifacts/` and `.release/` are ignored.
+  Only published stable releases are reachable (`releases/latest`); the
+  workflow creates draft releases only.
+- **Workflows.** `ci.yml` keeps all baseline jobs and adds a `packaging`
+  ("Release config") job using `actions/checkout@v7` with
+  `persist-credentials: false` and `actions/setup-node@v7`. `release.yml` uses
+  workflow-level and build-job `permissions: contents: read`; only the
+  `draft-release` job has `contents: write`; actions are updated to
+  `checkout@v7`, `setup-node@v7`, `upload-artifact@v7`, `download-artifact@v8`.
+- **Runtime smoke under the strict CSP.** A debug bundle built after the
+  rebase (`tauri build --debug --no-bundle`, embedded frontend) launches on
+  WebView2: the UI renders (React + Radix inline styles work under
+  `style-src 'unsafe-inline'`; no eval/remote scripts needed), the
+  `updater_info` invoke returns `{configured:false, currentVersion:"0.0.1"}`,
+  and Settings shows `v0.0.1` + the unconfigured notice with no console
+  errors. Full manual CSP QA of media/audio/dialogs remains a QA item.
+- **Remaining gaps** from the list above that this branch closes partially:
+  signing keypair/secrets, `latest.json`/signatures/checksums in the draft
+  release and installer notices/FFmpeg license/source offer are now wired in
+  config and workflow, but still require real secrets/assets and clean-VM QA
+  before publishing. OFL font license texts in the installer and the Whisper
+  model license confirmation remain open.
+
+### Stage 5–10 + final integration (rebased onto `origin/main` `6ae4710`)
+
+The packaging branch was rebased onto main (`6ae4710`: lyric timing, text
+studio, `lyree-whisper`/Whisper, Pulse, manual editing depth,
+export/mediabunny, audio improvements `#30`, and UI/a11y polish `#31` —
+`ContextPanels` rail switching, keyboard navigation, focus rings, Escape
+handling, Russian labels and the shared `useDialogReturnFocus` helper). The
+security baseline is kept on top of all new features:
+
+- **Settings rail + dialog focus (polish #31):** the Settings rail section now
+  renders the real updater `SettingsPanel` inside the polish context-panel
+  switch (active highlight, `aria-current="page"` and update dot preserved);
+  `UpdateDialog` uses `useDialogReturnFocus(open, '[data-nav="settings"]')` so
+  focus returns to the opener or the Settings rail button, and Escape/outside
+  click remain blocked while a download/install is running. Polish CSS focus
+  rings apply to the update/settings controls (`update-*`/`settings-*` block
+  appended after polish rules).
+
+- **CSP / freezePrototype unchanged** from the audit values. Export uses
+  WebCodecs/mediabunny in the webview with a `blob:` worker (already allowed
+  by `worker-src 'self' blob:`), inline styles (`style-src 'self'
+  'unsafe-inline'`), the asset protocol and IPC — no CSP relaxation was added.
+- **Capabilities**: main's minimal explicit permission list plus only
+  `updater:allow-check` + `updater:allow-download-and-install`. Stage 10 export
+  needs no extra ACL permissions (commands are Rust-side; save dialogs use
+  `dialog:allow-save`; progress uses the existing event-listen permissions).
+- **Dependencies**: `Cargo.lock` regenerated with `cargo metadata` (491
+  packages, 486 external); metadata license audit shows 0 missing licenses and
+  0 expressions outside `deny.toml`'s allow list (includes `whisper-rs` /
+  `whisper-rs-sys` Unlicense and the updater's reqwest/rustls/zip/tar crates).
+  `npm install` regenerated `package-lock.json` (mediabunny MPL-2.0,
+  `@fontsource/*` OFL-1.1 assets, `@tauri-apps/plugin-updater` MIT/Apache-2.0);
+  `node scripts/check-licenses.mjs` passes 40/40 checks.
+- **Workflows**: `ci.yml` keeps all baseline jobs (plus the `packaging`
+  "Release config" job); `#29` CodeQL workflow is untouched; `release.yml`
+  remains least-privilege (workflow `contents: read`, `contents: write` only on
+  `draft-release`) and draft-only.
+- **Update deferral wired into export**: `ExportQueue.runJob` and
+  `ExportDialog.exportTextOverlay` hold `beginRenderActivity("export")` for the
+  duration of the job and release it in `finally`; `queue.test.ts` covers
+  success, failure and cancellation.
+- **Runtime smoke**: debug bundle built from the final combined branch
+  (`6ae4710` + packaging/updater, `tauri build --debug --no-bundle`, embedded
+  frontend) launches on WebView2 under the strict production CSP;
+  `updater_info` returns `{configured:false, currentVersion:"0.0.1"}`, the
+  Settings rail button is active with `aria-current="page"` and shows the real
+  `SettingsPanel` (unconfigured notice), and the polished Stage 5–10 shell
+  renders with no console errors. Test suites: 336 frontend tests (27 files),
+  88 Rust tests.
+- **Not re-verified**: real `cargo deny` / `cargo audit` on the combined graph
+  (binaries unavailable locally; CI `dependency-policy` runs them), GitHub
+  Actions runs, full NSIS builds/signing and clean-VM QA.
