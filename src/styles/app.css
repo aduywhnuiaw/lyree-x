@@ -124,7 +124,7 @@ button:disabled {
 
 .app-shell {
   display: grid;
-  grid-template-rows: 48px minmax(0, 1fr) 300px;
+  grid-template-rows: 48px minmax(0, 1fr) clamp(300px, calc(100dvh - 540px), 360px);
   height: 100dvh;
   background:
     radial-gradient(1200px 500px at 50% -20%, rgba(195, 201, 209, 0.022), transparent 70%),
@@ -5607,3 +5607,708 @@ input[type="color"].tx-color::-webkit-color-swatch {
   opacity: 0.8;
   pointer-events: none;
 }
+
+/* Stage 9 - manual editing depth */
+
+.tl-timeline {
+  position: relative;
+}
+
+.tl-toolbar {
+  gap: 4px;
+  padding: 0 8px;
+}
+
+.tl-toolbar .timeline-status {
+  flex-shrink: 0;
+  gap: 8px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.tl-toolbar .timeline-status .mono {
+  white-space: nowrap;
+}
+
+.tl-body {
+  overflow-y: auto;
+  align-content: start;
+}
+
+.tl-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* FX / overlay lane */
+
+.tl-fx-label {
+  display: flex;
+  align-items: center;
+  padding: 0 6px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border-soft);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent);
+}
+
+.tl-fx-toggles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  width: 100%;
+}
+
+.tl-fx-toggle {
+  height: 16px;
+  padding: 0 4px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tl-fx-toggle:hover {
+  border-color: var(--steel);
+  color: var(--text);
+}
+
+.tl-fx-toggle.active {
+  border-color: rgba(163, 184, 108, 0.5);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.tl-fx-lane {
+  overflow: hidden;
+  border-bottom: 1px solid var(--border);
+  background-color: #121417;
+}
+
+.tl-effect-block {
+  position: absolute;
+  top: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  height: 30px;
+  padding: 0 6px;
+  overflow: hidden;
+  border: 1px solid rgba(195, 201, 209, 0.32);
+  border-radius: 3px;
+  background: rgba(195, 201, 209, 0.09);
+  color: var(--steel);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tl-effect-block:hover {
+  border-color: var(--text);
+}
+
+.tl-effect-block.off {
+  border-style: dashed;
+  opacity: 0.4;
+}
+
+.tl-effect-block.compact {
+  padding: 0 4px;
+  font-size: 7.5px;
+  line-height: 1;
+}
+
+.tl-effect-block.tl-fx-light-leak {
+  border-color: rgba(201, 164, 94, 0.45);
+  background: rgba(201, 164, 94, 0.11);
+  color: var(--warning);
+}
+
+.tl-effect-block.tl-fx-glitch {
+  border-color: rgba(163, 184, 108, 0.42);
+  background: rgba(163, 184, 108, 0.09);
+  color: var(--accent);
+}
+
+.tl-effect-intensity {
+  font-size: 8px;
+  opacity: 0.75;
+}
+
+/* Transition blocks replace the plain overlap placeholder when a transition is stored */
+
+.tl-transition {
+  position: absolute;
+  top: 4px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  overflow: hidden;
+  border: 1px solid rgba(201, 164, 94, 0.65);
+  border-radius: 2px;
+  background: repeating-linear-gradient(
+    135deg,
+    rgba(201, 164, 94, 0.18) 0 5px,
+    rgba(201, 164, 94, 0.06) 5px 10px
+  );
+  color: var(--warning);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.03em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tl-transition:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Clip badges and grouping */
+
+.tl-clip-badges {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  z-index: 2;
+  display: flex;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.tl-clip-badge {
+  padding: 0 3px;
+  border: 1px solid rgba(0, 0, 0, 0.4);
+  border-radius: 2px;
+  background: rgba(8, 9, 11, 0.72);
+  color: var(--steel);
+  font-size: 7.5px;
+  line-height: 1.35;
+}
+
+.tl-clip.grouped {
+  box-shadow: inset 3px 0 0 rgba(195, 201, 209, 0.45);
+}
+
+.tl-clip.grouped.selected {
+  box-shadow:
+    inset 3px 0 0 rgba(195, 201, 209, 0.6),
+    0 0 0 1px rgba(163, 184, 108, 0.35);
+}
+
+.tl-clip.has-transition::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 8px;
+  height: 8px;
+  background: linear-gradient(225deg, var(--warning) 0 50%, transparent 50%);
+  opacity: 0.85;
+  content: "";
+  pointer-events: none;
+}
+
+/* Track height resize handle */
+
+.tl-track-label {
+  position: relative;
+  overflow: hidden;
+}
+
+.tl-track-resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  cursor: ns-resize;
+}
+
+.tl-track-resize:hover,
+.tl-track-resize:active {
+  background: rgba(163, 184, 108, 0.45);
+}
+
+/* In/out points and loop region */
+
+.tl-loop-region {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  border-top: 2px solid rgba(163, 184, 108, 0.4);
+  background: rgba(163, 184, 108, 0.07);
+  pointer-events: none;
+}
+
+.tl-loop-region.active {
+  border-top-color: var(--accent);
+  background: rgba(163, 184, 108, 0.12);
+}
+
+.tl-inout {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 1px;
+  pointer-events: none;
+}
+
+.tl-inout.in {
+  background: var(--steel);
+}
+
+.tl-inout.out {
+  background: var(--warning);
+}
+
+.tl-inout-flag {
+  position: absolute;
+  top: 1px;
+  left: 2px;
+  padding: 0 2px;
+  border: 1px solid currentColor;
+  border-radius: 1px;
+  background: #0c0e10;
+  font-size: 7px;
+  line-height: 1.4;
+}
+
+.tl-inout.in .tl-inout-flag {
+  color: var(--steel);
+}
+
+.tl-inout.out .tl-inout-flag {
+  color: var(--warning);
+}
+
+.tl-inout-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 5;
+  width: 1px;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.tl-inout-line.in {
+  background: var(--steel);
+}
+
+.tl-inout-line.out {
+  background: var(--warning);
+}
+
+/* New tool cursors */
+
+.tl-timeline.tool-slip .tl-clip {
+  cursor: ew-resize;
+}
+
+.tl-timeline.tool-ripple .tl-trim {
+  background: rgba(163, 184, 108, 0.35);
+  opacity: 1;
+}
+
+/* Edit menu */
+
+.tl-edit-group {
+  gap: 2px;
+}
+
+.tl-edit-group .tool-pill.active {
+  border-color: rgba(163, 184, 108, 0.45);
+  color: var(--accent);
+}
+
+.tl-edit-menu {
+  position: fixed;
+  z-index: 171;
+  width: 296px;
+  max-height: min(540px, calc(100dvh - 80px));
+  padding: 4px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: linear-gradient(180deg, #1a1c20, #141518);
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  animation: tl-menu-in 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.tl-edit-menu .tl-menu-item {
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.tl-edit-menu .tl-menu-item span {
+  flex: 1;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tl-edit-menu .tl-menu-item:disabled {
+  opacity: 0.35;
+}
+
+.tl-edit-menu kbd {
+  flex-shrink: 0;
+  padding: 1px 4px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: #121417;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  line-height: 1.4;
+}
+
+/* Clip inspector */
+
+.tl-inspector {
+  position: absolute;
+  top: 41px;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  width: 292px;
+  border-left: 1px solid var(--border);
+  background: linear-gradient(180deg, #1a1d21 0%, #141619 100%);
+  box-shadow: -16px 0 34px rgba(0, 0, 0, 0.45);
+  animation: tl-menu-in 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.tl-insp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 10px 8px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tl-insp-title {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.tl-insp-eyebrow {
+  color: var(--muted);
+  font-size: 8.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tl-insp-name {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tl-insp-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  padding: 8px 10px 12px;
+  overflow-y: auto;
+}
+
+.tl-insp-empty {
+  padding: 18px 14px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.tl-insp-note {
+  margin: 2px 0;
+  color: var(--muted);
+  font-size: 9.5px;
+  line-height: 1.4;
+}
+
+.tl-insp-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 0 10px;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.tl-insp-section:last-of-type {
+  border-bottom: 0;
+}
+
+.tl-insp-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tl-insp-reset {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: 9px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.tl-insp-reset:hover {
+  color: var(--accent);
+}
+
+.tl-insp-grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.tl-insp-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.tl-insp-field input,
+.tl-insp-field select {
+  width: 86px;
+  height: 24px;
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: var(--panel-soft);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  outline: none;
+}
+
+.tl-insp-field input:focus,
+.tl-insp-field select:focus {
+  border-color: var(--steel);
+}
+
+.tl-insp-field input:disabled,
+.tl-insp-field select:disabled {
+  opacity: 0.4;
+}
+
+.tl-insp-grid2 .tl-insp-field input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+}
+
+.tl-insp-value {
+  width: 86px;
+  overflow: hidden;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tl-insp-range {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.tl-insp-range-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.tl-insp-range-head .mono {
+  color: var(--text);
+  font-size: 9.5px;
+}
+
+.tl-insp-range input[type="range"] {
+  width: 100%;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.tl-insp-range input[type="range"]:disabled {
+  opacity: 0.35;
+}
+
+.tl-insp-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+  font-size: 10.5px;
+}
+
+.tl-insp-check input {
+  accent-color: var(--accent);
+}
+
+.tl-insp-check .muted {
+  margin-left: auto;
+  font-size: 8.5px;
+}
+
+.tl-insp-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 10px;
+}
+
+.tl-insp-btn {
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 10px;
+}
+
+.tl-insp-btn:hover {
+  border-color: var(--steel);
+}
+
+.tl-insp-btn:disabled {
+  opacity: 0.4;
+}
+
+/* Keyboard shortcuts dialog */
+
+.tl-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 180;
+  display: grid;
+  place-items: center;
+  background: rgba(5, 6, 7, 0.62);
+}
+
+.tl-shortcuts {
+  width: min(760px, calc(100vw - 80px));
+  max-height: min(640px, calc(100dvh - 80px));
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: linear-gradient(180deg, #1b1e22, #141619);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  animation: tl-menu-in 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.tl-shortcuts-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tl-shortcuts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 22px;
+  padding: 14px 16px 18px;
+}
+
+.tl-shortcuts-group h4 {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tl-shortcut-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 3px 0;
+  color: var(--text);
+  font-size: 10.5px;
+}
+
+.tl-shortcut-row kbd {
+  flex-shrink: 0;
+  padding: 1px 5px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: #121417;
+  color: var(--steel);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  white-space: nowrap;
+}
+
+/* Pulse lane keeps its own row without collapsing margins into the lanes below,
+   and the timeline grows (drawing height from the preview/lyrics split) while
+   the automation lane is visible. */
+.tl-pulse-row {
+  display: flow-root;
+}
+
+.app-shell:has(.tl-pulse-row) {
+  grid-template-rows: 48px minmax(0, 1fr) clamp(300px, calc(100dvh - 500px), 400px);
+}
+
+.app-shell:has(.tl-pulse-row) .lyr-panel {
+  height: clamp(220px, 25vh, 236px);
+}
+
+
