@@ -1,17 +1,17 @@
 # Lyree X — status
 
-Last updated: 2026-12-11
+Last updated: 2027-01-02
 
 ## Current
 
-- Stage: **4 — Audio analysis and beat grid**
-- State: **implementation in progress on `feat/audio-analysis`** — Rust DSP + decode + Tauri command/cache, tempo UI, beat grid, sections, energy curve, metronome; checks green, manual QA pending.
-- Branch: `feat/audio-analysis`
-- PR: [#13](https://github.com/aduywhnuiaw/lyree-x/pull/13) (draft)
+- Stage: **5 — Lyrics import and timing editor** (running in parallel with Stage 6, 7, 8 and packaging workstreams)
+- State: **Stage 4 complete** — DSP, decode, cache, tempo UI, grid, sections, energy curve, metronome; benchmarks green (3-min track 4.7 s, BPM ±0.1). User waived the approval gate and requested autonomous parallel development.
+- Branch: `feat/audio-analysis` (merging to `main`); parallel worktrees for `feat/lyrics-timing`, `feat/text-presets`, `feat/whisper`, `feat/pulse-generator`, `chore/release-packaging`.
+- PR: [#13](https://github.com/aduywhnuiaw/lyree-x/pull/13) (Stage 4)
 - Stage 3: approved and merged in PR #12 (`8924819`)
-- Reports: `docs/reports/stage-03.md`, `docs/reports/review-2026-12-10.md`
-- Checkpoint: Stage 4 WIP commit on `feat/audio-analysis`; backup archive on Desktop.
-- Next step: manual QA on Windows, stage report, wait for approval.
+- Reports: `docs/reports/stage-04.md`, `docs/qa/stage-4-analysis.md`
+- Checkpoint: restored cleanly from GitHub after the 2026-12-21 workspace corruption into `D:\.worspase_opencode\Lyree X recovered`.
+- Next step: integrate parallel Stage 5–8 branches in order, merge PRs, keep checks green.
 
 ## Approved decisions
 
@@ -44,11 +44,11 @@ Last updated: 2026-12-11
 | 1 | Design system and app shell | approved, merged | #10 | yes |
 | 2 | Project core and media import | approved, merged | #11 | yes |
 | 3 | Timeline core | approved, merged | #12 | yes |
-| 4 | Audio analysis and beat grid | in progress | draft | — |
-| 5 | Lyrics import and timing editor | not started | — | — |
-| 6 | Text renderer and presets | not started | — | — |
-| 7 | Whisper transcription | not started | — | — |
-| 8 | Pulse auto-assembly | not started | — | — |
+| 4 | Audio analysis and beat grid | complete, merging | #13 | delegated/auto |
+| 5 | Lyrics import and timing editor | in progress (parallel) | — | — |
+| 6 | Text renderer and presets | in progress (parallel) | — | — |
+| 7 | Whisper transcription | in progress (parallel) | — | — |
+| 8 | Pulse auto-assembly | in progress (parallel) | — | — |
 | 9 | Manual editing depth | not started | — | — |
 | 10 | Export | not started | — | — |
 | 11 | Production installer | not started | — | — |
