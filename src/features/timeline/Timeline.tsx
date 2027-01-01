@@ -1,6 +1,7 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import {
   Activity,
+  ArrowLeftRight,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -11,8 +12,10 @@ import {
   Eye,
   EyeOff,
   Flag,
+  Layers,
   Magnet,
   MousePointer2,
+  MoveHorizontal,
   Music2,
   Pause,
   Play,
@@ -25,6 +28,7 @@ import {
   Undo2,
   Volume2,
   VolumeX,
+  X,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
@@ -46,7 +50,6 @@ import {
 import {
   emptyLyrics,
   lyricId,
-  normalizeLyrics,
   reconcileLine,
   rescaleLyricLineById,
   roundMs as roundMsValue,
@@ -67,33 +70,92 @@ import {
   publishTimelinePlayhead,
   publishTimelinePlaying,
 } from "../text/bridge";
+import { ClipInspector } from "./ClipInspector";
 import {
+  addMarkerAt,
+  alignClips,
+  analysisSectionsInTimeline,
+  clearInOutPoints,
+  clipSpeed,
+  defaultOverlayRange,
+  deleteClips,
+  expandSelectionWithGroups,
+  fitToSection,
+  groupClips,
+  inOutRange,
+  layoutOverlayEffects,
+  maxClipDuration,
+  maxTransitionOverlap,
+  nextClipOnTrack,
+  normalizeClip,
+  normalizeTimelineDoc,
+  overlapRegions,
+  overlayKindEnabled,
+  quantizeClips,
+  regroupClips,
+  removeMarkerById,
+  removeOverlayEffect,
+  resetClipEffects,
+  rippleDelete,
+  rippleTrimClip,
+  selectionRange,
+  setClipEffects,
+  setClipVolume,
+  setInPoint,
+  setLoopRegion,
+  setLoopRegionFromContext,
+  setOutPoint,
+  setOverlayEffect,
+  setTrackHeight,
+  slipClips,
+  splitClipAt as splitClipParts,
+  toggleOverlayKind,
+  ungroupClips,
+  unlinkClipLink,
+  updateClipTransition,
+  validLoopRegion,
+  type ClipEffectsPatch,
+} from "./operations";
+import {
+  FX_LANE_HEIGHT,
   LANE_HEIGHT,
+  MAX_TRACK_HEIGHT,
+  MIN_TRACK_HEIGHT,
+  OVERLAY_KINDS,
   RULER_HEIGHT,
   SNAP_MODES,
+  TRANSITION_TYPES,
   type Clip,
   type MediaLike,
+  type OverlayKind,
   type SnapMode,
   type TimelineDoc,
   type TimelineSettings,
   type Track,
+  type Transition,
   barDuration,
   beatDuration,
   contentDuration,
-  defaultSettings,
-  defaultTracks,
   emptyDoc,
   gridStart,
   maxEnd,
   newId,
-  overlapsOnTrack,
   snapStep,
   snapTime,
   stressDoc,
+  totalTracksHeight,
+  trackHeight,
+  trackOffsets,
 } from "./types";
 
-type Tool = "select" | "blade";
-type DragMode = "move" | "trim-start" | "trim-end";
+type Tool = "select" | "blade" | "slip" | "ripple";
+type DragMode =
+  | "move"
+  | "trim-start"
+  | "trim-end"
+  | "slip"
+  | "ripple-trim-start"
+  | "ripple-trim-end";
 
 type ClipDrag = {
   mode: DragMode;
@@ -103,6 +165,7 @@ type ClipDrag = {
   originals: Clip[];
   primary: Clip;
   changed: boolean;
+  rawDelta: number;
 };
 
 type MarqueeRect = { x: number; y: number; width: number; height: number };
@@ -229,36 +292,131 @@ const Waveform = memo(function Waveform({ peaks }: { peaks?: number[] }) {
   );
 });
 
+const TRANSITION_LABELS: Record<string, string> = Object.fromEntries(
+  TRANSITION_TYPES.map((type) => [type.value, type.label]),
+);
+
+const SHORTCUT_GROUPS: { title: string; items: { keys: string; label: string }[] }[] = [
+  {
+    title: "Транспорт",
+    items: [
+      { keys: "Space", label: "Играть / пауза" },
+      { keys: "← / →", label: "Шаг на кадр" },
+      { keys: "Home / End", label: "В начало / в конец" },
+    ],
+  },
+  {
+    title: "Инструменты",
+    items: [
+      { keys: "V", label: "Выделение" },
+      { keys: "B", label: "Ножницы (blade)" },
+      { keys: "Y", label: "Слип (Slip)" },
+      { keys: "U", label: "Ripple-трим" },
+      { keys: "Shift + край клипа", label: "Ripple-трим без смены инструмента" },
+      { keys: "Alt при перетаскивании", label: "Отключить привязку" },
+    ],
+  },
+  {
+    title: "Правка",
+    items: [
+      { keys: "S", label: "Разрезать на плейхеде" },
+      { keys: "M", label: "Добавить маркер" },
+      { keys: "Delete", label: "Удалить" },
+      { keys: "Shift + Delete", label: "Ripple delete" },
+      { keys: "Ctrl + Z / Ctrl + Shift + Z", label: "Отменить / повторить" },
+      { keys: "Ctrl + A", label: "Выделить всё" },
+      { keys: "Ctrl + C / X / V", label: "Копировать / вырезать / вставить" },
+      { keys: "Ctrl + D", label: "Дублировать" },
+      { keys: "Ctrl + G / Ctrl + Shift + G", label: "Группировать / разгруппировать" },
+      { keys: "Esc", label: "Снять выделение / закрыть" },
+    ],
+  },
+  {
+    title: "Регионы и выравнивание",
+    items: [
+      { keys: "I / O", label: "In / Out на плейхеде" },
+      { keys: "Shift + I / Shift + O", label: "Очистить In/Out" },
+      { keys: "R", label: "Loop region из In/Out или выделения" },
+      { keys: "Shift + R", label: "Очистить loop region" },
+      { keys: "Q", label: "Квантовать выделение по сетке" },
+      { keys: "F", label: "Вписать выделение в секцию" },
+      { keys: "?", label: "Эта справка" },
+    ],
+  },
+];
+
 type ClipViewProps = {
   clip: Clip;
   zoom: number;
+  height: number;
   selected: boolean;
   locked: boolean;
   onPointerDown: (event: React.PointerEvent<HTMLElement>, clip: Clip, mode: DragMode) => void;
   onContextMenu: (event: React.MouseEvent<HTMLElement>, clip: Clip) => void;
+  onDoubleClick: (clip: Clip) => void;
 };
 
 const ClipView = memo(function ClipView({
   clip,
   zoom,
+  height,
   selected,
   locked,
   onPointerDown,
   onContextMenu,
+  onDoubleClick,
 }: ClipViewProps) {
   const width = Math.max(6, clip.duration * zoom);
+  const fx = clip.effects;
+  const badges: string[] = [];
+  if (fx) {
+    if (Math.abs((fx.speed ?? 1) - 1) > 0.000001) {
+      badges.push(`${Number((fx.speed ?? 1).toFixed(2))}x`);
+    }
+    if (fx.reverse) {
+      badges.push("REV");
+    }
+    if ((fx.opacity ?? 1) < 0.999) {
+      badges.push(`${Math.round((fx.opacity ?? 1) * 100)}%`);
+    }
+    if ((fx.blendMode ?? "normal") !== "normal") {
+      badges.push("BLEND");
+    }
+    const color = fx.color;
+    if (
+      color &&
+      (color.brightness !== 0 || color.contrast !== 0 || color.saturation !== 0 || color.tint !== 0)
+    ) {
+      badges.push("CC");
+    }
+    const transform = fx.transform;
+    if (
+      transform &&
+      (transform.x !== 0 || transform.y !== 0 || transform.scale !== 1 || transform.rotation !== 0)
+    ) {
+      badges.push("FX");
+    }
+  }
   return (
     <div
-      className={`tl-clip ${clip.kind} ${selected ? "selected" : ""} ${locked ? "locked" : ""} ${clip.lyricLineId ? "lyric-linked" : ""}`}
-      style={{ left: clip.start * zoom, width }}
+      className={`tl-clip ${clip.kind} ${selected ? "selected" : ""} ${locked ? "locked" : ""} ${
+        clip.lyricLineId ? "lyric-linked" : ""
+      } ${clip.groupId ? "grouped" : ""} ${clip.transition ? "has-transition" : ""}`}
+      style={{ left: clip.start * zoom, width, height }}
       title={clip.lyricLineId ? "Связан со строкой текста" : undefined}
       data-clip-id={clip.id}
       data-media-id={clip.mediaId ?? ""}
       data-start={clip.start}
       data-duration={clip.duration}
+      data-offset={clip.offset}
       data-track={clip.trackId}
+      data-group={clip.groupId ?? ""}
       onPointerDown={(event) => onPointerDown(event, clip, "move")}
       onContextMenu={(event) => onContextMenu(event, clip)}
+      onDoubleClick={(event) => {
+        event.stopPropagation();
+        onDoubleClick(clip);
+      }}
     >
       {clip.kind === "video" && clip.filmstrip && clip.filmstrip.length > 0 ? (
         <div className="tl-filmstrip">
@@ -285,6 +443,15 @@ const ClipView = memo(function ClipView({
       {clip.kind === "audio" && <Waveform peaks={clip.waveform} />}
       {clip.kind === "text" && <span className="tl-clip-text">{clip.text || clip.name}</span>}
       {clip.kind !== "text" && <span className="tl-clip-label">{clip.name}</span>}
+      {badges.length > 0 && (
+        <div className="tl-clip-badges">
+          {badges.map((badge) => (
+            <span className="tl-clip-badge mono" key={badge}>
+              {badge}
+            </span>
+          ))}
+        </div>
+      )}
 
       <span
         className="tl-trim tl-trim-left"
@@ -359,6 +526,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
   const docRef = useRef(doc);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const selectedRef = useRef(selected);
+  const [primaryClipId, setPrimaryClipId] = useState<string | null>(null);
   const [playhead, setPlayheadState] = useState(0);
   const playheadRef = useRef(0);
   const [selectedLineId, setSelectedLineId] = useState<string | null>(null);
@@ -390,6 +558,9 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
   const [tempoMenuPos, setTempoMenuPos] = useState<{ left: number; top: number } | null>(
     null,
   );
+  const [editMenu, setEditMenu] = useState<{ x: number; y: number } | null>(null);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const tempoMenuRef = useRef<HTMLDivElement | null>(null);
   const tempoButtonRef = useRef<HTMLButtonElement | null>(null);
   const tempoPopoverRef = useRef<HTMLDivElement | null>(null);
@@ -408,6 +579,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
   const activeAudioClipRef = useRef<string | null>(null);
   const persistEnabledRef = useRef(true);
   const loadTokenRef = useRef(0);
+  const liveEditRef = useRef<TimelineDoc | null>(null);
   const clipPointerRef = useRef<
     (event: React.PointerEvent<HTMLElement>, clip: Clip, mode: DragMode) => void
   >(() => undefined);
@@ -428,6 +600,11 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     },
     [],
   );
+  const clipDoubleRef = useRef<(clip: Clip) => void>(() => undefined);
+  clipDoubleRef.current = openClipProperties;
+  const stableClipDoubleClick = useCallback((clip: Clip) => {
+    clipDoubleRef.current(clip);
+  }, []);
 
   const zoom = doc.settings.zoom;
   const width = contentDuration(doc) * zoom;
@@ -591,6 +768,22 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     };
   }, []);
 
+  useEffect(() => {
+    const onPointerUp = () => {
+      if (liveEditRef.current) {
+        endLiveEdit();
+      }
+    };
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
+    return () => {
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
+    };
+    // Live edit helpers read refs only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   function setPlayheadSafe(value: number) {
     const next = Math.max(0, value);
     playheadRef.current = next;
@@ -606,24 +799,17 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
   }
 
   function loadDoc(next: TimelineDoc) {
-    const normalized: TimelineDoc = {
-      ...next,
-      markers: next.markers ?? [],
-      tracks: next.tracks?.length ? next.tracks : defaultTracks(),
-      settings: { ...defaultSettings(), ...(next.settings ?? {}) },
-      clips: (next.clips ?? []).map((clip) =>
-        clip.kind === "image" ? { ...clip, sourceDuration: undefined } : clip,
-      ),
-      lyrics: normalizeLyrics(next.lyrics),
-    };
+    const normalized = normalizeTimelineDoc(next);
     docRef.current = normalized;
     setDocState(normalized);
     pastRef.current = [];
     futureRef.current = [];
+    liveEditRef.current = null;
     setHistoryVersion((value) => value + 1);
     const emptySelection = new Set<string>();
     selectedRef.current = emptySelection;
     setSelected(emptySelection);
+    setPrimaryClipId(null);
     selectedLineIdRef.current = null;
     setSelectedLineId(null);
     loopRangeRef.current = null;
@@ -653,6 +839,23 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     futureRef.current = [];
     setHistoryVersion((value) => value + 1);
     void persistDoc(docRef.current);
+  }
+
+  function beginLiveEdit() {
+    if (!liveEditRef.current) {
+      liveEditRef.current = docRef.current;
+    }
+  }
+
+  function endLiveEdit() {
+    const original = liveEditRef.current;
+    liveEditRef.current = null;
+    if (!original) {
+      return;
+    }
+    if (docRef.current !== original) {
+      finishDrag(original);
+    }
   }
 
   function undo() {
@@ -748,17 +951,19 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
           }
           seen.add(line.id);
           const text = line.text || line.words.map((word) => word.text).join(" ");
-          clips.push({
-            id: newId("text"),
-            trackId: track.id,
-            kind: "text",
-            name: text,
-            text,
-            start: round(line.start),
-            duration: Math.max(MIN_CLIP, round(line.end - line.start)),
-            offset: 0,
-            lyricLineId: line.id,
-          });
+          clips.push(
+            normalizeClip({
+              id: newId("text"),
+              trackId: track.id,
+              kind: "text",
+              name: text,
+              text,
+              start: round(line.start),
+              duration: Math.max(MIN_CLIP, round(line.end - line.start)),
+              offset: 0,
+              lyricLineId: line.id,
+            }),
+          );
           changed = true;
         }
       }
@@ -855,7 +1060,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       item.kind !== "image" && item.duration !== null && item.duration > 0
         ? item.duration
         : undefined;
-    const clip: Clip = {
+    const clip: Clip = normalizeClip({
       id: newId(item.kind),
       trackId: track.id,
       kind: item.kind,
@@ -869,11 +1074,9 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       thumbnail: item.thumbnail,
       filmstrip: item.filmstrip,
       waveform: item.waveform,
-    };
+    });
     commit({ ...current, clips: [...current.clips, clip] });
-    const selection = new Set([clip.id]);
-    selectedRef.current = selection;
-    setSelected(selection);
+    applySelection(new Set([clip.id]), clip.id);
   }
 
   function toggleTrack(trackId: string, key: "muted" | "solo" | "locked" | "hidden") {
@@ -1029,13 +1232,50 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     }
   }
 
+  function applySelection(next: Set<string>, preferredPrimary?: string | null) {
+    selectedRef.current = next;
+    setSelected(next);
+    setPrimaryClipId((current) => {
+      if (preferredPrimary && next.has(preferredPrimary)) {
+        return preferredPrimary;
+      }
+      if (current && next.has(current)) {
+        return current;
+      }
+      const first = next.values().next().value;
+      return typeof first === "string" ? first : null;
+    });
+  }
+
+  function setSelectionIds(
+    ids: Iterable<string>,
+    expandGroups = true,
+    preferredPrimary?: string | null,
+  ): Set<string> {
+    const base = new Set(ids);
+    const next = expandGroups
+      ? expandSelectionWithGroups(docRef.current, base)
+      : base;
+    applySelection(next, preferredPrimary ?? base.values().next().value ?? null);
+    return next;
+  }
+
+  function clearSelection() {
+    applySelection(new Set<string>(), null);
+  }
+
+  function openClipProperties(clip: Clip) {
+    setSelectionIds([clip.id], true, clip.id);
+    setInspectorOpen(true);
+  }
+
   function openClipMenu(event: React.MouseEvent<HTMLElement>, clip: Clip) {
     event.preventDefault();
     event.stopPropagation();
     if (!selectedRef.current.has(clip.id)) {
-      const selection = new Set([clip.id]);
-      selectedRef.current = selection;
-      setSelected(selection);
+      setSelectionIds([clip.id], true, clip.id);
+    } else {
+      setPrimaryClipId(clip.id);
     }
     setContextMenu({
       kind: "clip",
@@ -1100,9 +1340,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
   function menuCopyClip() {
     const clip = contextClip();
     if (clip) {
-      const selection = new Set([clip.id]);
-      selectedRef.current = selection;
-      setSelected(selection);
+      applySelection(new Set([clip.id]), clip.id);
       copySelected();
     }
     closeContextMenu();
@@ -1111,9 +1349,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
   function menuCutClip() {
     const clip = contextClip();
     if (clip) {
-      const selection = new Set([clip.id]);
-      selectedRef.current = selection;
-      setSelected(selection);
+      applySelection(new Set([clip.id]), clip.id);
       cutSelected();
     }
     closeContextMenu();
@@ -1139,18 +1375,14 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
   }
 
   function menuClearSelection() {
-    const emptySelection = new Set<string>();
-    selectedRef.current = emptySelection;
-    setSelected(emptySelection);
+    clearSelection();
     closeContextMenu();
   }
 
   function menuDuplicateClip() {
     const clip = contextClip();
     if (clip) {
-      const selection = new Set([clip.id]);
-      selectedRef.current = selection;
-      setSelected(selection);
+      applySelection(new Set([clip.id]), clip.id);
       duplicateSelected();
     }
     closeContextMenu();
@@ -1159,10 +1391,17 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
   function menuDeleteClip() {
     const clip = contextClip();
     if (clip) {
-      const selection = new Set([clip.id]);
-      selectedRef.current = selection;
-      setSelected(selection);
+      applySelection(new Set([clip.id]), clip.id);
       deleteSelected();
+    }
+    closeContextMenu();
+  }
+
+  function menuRippleDeleteClip() {
+    const clip = contextClip();
+    if (clip) {
+      setSelectionIds([clip.id]);
+      rippleDeleteSelected();
     }
     closeContextMenu();
   }
@@ -1223,39 +1462,23 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
   }
 
   function selectAll() {
-    const selection = new Set(docRef.current.clips.map((clip) => clip.id));
-    selectedRef.current = selection;
-    setSelected(selection);
+    setSelectionIds(docRef.current.clips.map((clip) => clip.id));
   }
 
   function addMarker(at?: number) {
     const current = docRef.current;
-    const time = round(at ?? playheadRef.current);
-    if (current.markers.some((marker) => Math.abs(marker.time - time) < 0.01)) {
-      return;
+    const next = addMarkerAt(current, at ?? playheadRef.current);
+    if (next !== current) {
+      commit(next);
     }
-    const nextNumber =
-      current.markers.reduce((max, item) => {
-        const number = Number.parseInt(item.label.replace(/\D/g, ""), 10);
-        return Number.isFinite(number) ? Math.max(max, number) : max;
-      }, 0) + 1;
-    const marker = {
-      id: newId("marker"),
-      time,
-      label: `M${nextNumber}`,
-    };
-    commit({
-      ...current,
-      markers: [...current.markers, marker].sort((a, b) => a.time - b.time),
-    });
   }
 
   function removeMarker(id: string) {
     const current = docRef.current;
-    commit({
-      ...current,
-      markers: current.markers.filter((marker) => marker.id !== id),
-    });
+    const next = removeMarkerById(current, id);
+    if (next !== current) {
+      commit(next);
+    }
   }
 
   function clipIsLocked(current: TimelineDoc, clip: Clip): boolean {
@@ -1266,25 +1489,193 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
   }
 
   function deleteSelected() {
-    const ids = selectedRef.current;
-    if (ids.size === 0) {
-      return;
-    }
     const current = docRef.current;
-    const remaining = current.clips.filter(
-      (clip) => !ids.has(clip.id) || clipIsLocked(current, clip),
-    );
-    if (remaining.length === current.clips.length) {
+    if (selectedRef.current.size === 0) {
       return;
     }
-    commit({ ...current, clips: remaining });
-    const emptySelection = new Set<string>();
-    selectedRef.current = emptySelection;
-    setSelected(emptySelection);
+    const next = deleteClips(current, selectedRef.current);
+    if (next === current) {
+      return;
+    }
+    commit(next);
+    clearSelection();
+  }
+
+  function rippleDeleteSelected() {
+    const current = docRef.current;
+    if (selectedRef.current.size === 0) {
+      return;
+    }
+    const next = rippleDelete(current, selectedRef.current);
+    if (next === current) {
+      return;
+    }
+    commit(next);
+    clearSelection();
+  }
+
+  function groupSelected() {
+    const current = docRef.current;
+    const next = groupClips(current, selectedRef.current);
+    if (next !== current) {
+      commit(next);
+    }
+  }
+
+  function ungroupSelected() {
+    const current = docRef.current;
+    const next = ungroupClips(current, selectedRef.current);
+    if (next !== current) {
+      commit(next);
+    }
+  }
+
+  function quantizeSelected() {
+    const current = docRef.current;
+    if (selectedRef.current.size === 0) {
+      return;
+    }
+    const next = quantizeClips(current, selectedRef.current);
+    if (next !== current) {
+      commit(next);
+    }
+  }
+
+  function alignSelected(mode: "left" | "right" | "playhead") {
+    const current = docRef.current;
+    if (selectedRef.current.size === 0) {
+      return;
+    }
+    const next = alignClips(current, selectedRef.current, mode, playheadRef.current);
+    if (next !== current) {
+      commit(next);
+    }
+  }
+
+  function fitSelectedToSection() {
+    const current = docRef.current;
+    if (selectedRef.current.size === 0) {
+      return;
+    }
+    const next = fitToSection(current, selectedRef.current, playheadRef.current);
+    if (next !== current) {
+      commit(next);
+    }
+  }
+
+  function setInAtPlayhead() {
+    const current = docRef.current;
+    const next = setInPoint(current, playheadRef.current);
+    if (next !== current) {
+      commit(next);
+    }
+  }
+
+  function setOutAtPlayhead() {
+    const current = docRef.current;
+    const next = setOutPoint(current, playheadRef.current);
+    if (next !== current) {
+      commit(next);
+    }
+  }
+
+  function clearInOut() {
+    const current = docRef.current;
+    const next = clearInOutPoints(current);
+    if (next !== current) {
+      commit(next);
+    }
+  }
+
+  function setLoopFromContext() {
+    const current = docRef.current;
+    const next = setLoopRegionFromContext(current, selectedRef.current);
+    if (next !== current) {
+      commit(next);
+    }
+  }
+
+  function clearLoopRegion() {
+    const current = docRef.current;
+    const next = setLoopRegion(current, null);
+    if (next !== current) {
+      commit(next);
+    }
+  }
+
+  function handleToggleOverlay(kind: OverlayKind) {
+    const current = docRef.current;
+    const range = defaultOverlayRange(current, playheadRef.current, selectedRef.current);
+    const next = toggleOverlayKind(current, kind, range);
+    if (next !== current) {
+      commit(next);
+    }
+  }
+
+  function handleToggleEffectBlock(id: string) {
+    const current = docRef.current;
+    const effect = (current.effects ?? []).find((item) => item.id === id);
+    if (!effect) {
+      return;
+    }
+    const next = setOverlayEffect(current, id, { enabled: !effect.enabled });
+    if (next !== current) {
+      commit(next);
+    }
+  }
+
+  function handleDeleteEffectBlock(id: string) {
+    const current = docRef.current;
+    const next = removeOverlayEffect(current, id);
+    if (next !== current) {
+      commit(next);
+    }
+  }
+
+  function previewClipEffects(clipId: string, patch: ClipEffectsPatch) {
+    const next = setClipEffects(docRef.current, clipId, patch);
+    if (next !== docRef.current) {
+      previewDoc(next);
+    }
+  }
+
+  function commitClipEffects(clipId: string, patch: ClipEffectsPatch) {
+    const next = setClipEffects(docRef.current, clipId, patch);
+    if (next !== docRef.current) {
+      commit(next);
+    }
+  }
+
+  function commitResetClipEffects(clipId: string) {
+    const next = resetClipEffects(docRef.current, clipId);
+    if (next !== docRef.current) {
+      commit(next);
+    }
+  }
+
+  function previewClipVolume(clipId: string, volume: number) {
+    const next = setClipVolume(docRef.current, clipId, volume);
+    if (next !== docRef.current) {
+      previewDoc(next);
+    }
+  }
+
+  function commitClipTransition(clipId: string, patch: Partial<Transition> | null) {
+    const next = updateClipTransition(docRef.current, clipId, patch);
+    if (next !== docRef.current) {
+      commit(next);
+    }
+  }
+
+  function previewTransitionOverlap(clipId: string, overlap: number) {
+    const next = updateClipTransition(docRef.current, clipId, { overlap });
+    if (next !== docRef.current) {
+      previewDoc(next);
+    }
   }
 
   function copySelected() {
-    const ids = selectedRef.current;
+    const ids = expandSelectionWithGroups(docRef.current, selectedRef.current);
     const source = docRef.current.clips.filter((clip) => ids.has(clip.id));
     if (source.length === 0) {
       return;
@@ -1294,7 +1685,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
   }
 
   function cutSelected() {
-    const ids = selectedRef.current;
+    const ids = expandSelectionWithGroups(docRef.current, selectedRef.current);
     const source = docRef.current.clips.filter((clip) => ids.has(clip.id));
     if (source.length === 0) {
       return;
@@ -1315,7 +1706,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     const target = trackId
       ? current.tracks.find((track) => track.id === trackId)
       : undefined;
-    const copies: Clip[] = [];
+    const rawCopies: Clip[] = [];
 
     for (const clip of source) {
       const expectedKind =
@@ -1333,66 +1724,53 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       if (!track) {
         continue;
       }
-      copies.push({
-        ...clip,
+      rawCopies.push({
+        ...unlinkClipLink(clip),
         id: newId(clip.kind),
         trackId: track.id,
         start: round(targetTime + (clip.start - minStart)),
-        lyricLineId: undefined,
         locked: false,
       });
     }
 
-    if (copies.length === 0) {
+    if (rawCopies.length === 0) {
       return;
     }
+    const copies = regroupClips(rawCopies);
     commit({ ...current, clips: [...current.clips, ...copies] });
-    const selection = new Set(copies.map((clip) => clip.id));
-    selectedRef.current = selection;
-    setSelected(selection);
+    applySelection(new Set(copies.map((clip) => clip.id)), copies[0]?.id ?? null);
   }
 
   function duplicateSelected() {
-    const ids = selectedRef.current;
     const current = docRef.current;
+    const ids = expandSelectionWithGroups(current, selectedRef.current);
     const source = current.clips.filter(
       (clip) => ids.has(clip.id) && !clipIsLocked(current, clip),
     );
     if (source.length === 0) {
       return;
     }
-    const copies = source.map((clip) => ({
-      ...clip,
-      id: newId(clip.kind),
-      start: round(clip.start + clip.duration + 0.05),
-      lyricLineId: undefined,
-      locked: false,
-    }));
+    const copies = regroupClips(
+      source.map((clip) => ({
+        ...unlinkClipLink(clip),
+        id: newId(clip.kind),
+        start: round(clip.start + clip.duration + 0.05),
+        locked: false,
+      })),
+    );
     commit({ ...docRef.current, clips: [...docRef.current.clips, ...copies] });
-    const selection = new Set(copies.map((clip) => clip.id));
-    selectedRef.current = selection;
-    setSelected(selection);
+    applySelection(new Set(copies.map((clip) => clip.id)), copies[0]?.id ?? null);
   }
 
   function splitClipAt(clip: Clip, time: number): boolean {
-    const end = clip.start + clip.duration;
-    if (time <= clip.start + 0.04 || time >= end - 0.04) {
+    const parts = splitClipParts(clip, time);
+    if (!parts) {
       return false;
     }
-    const leftDuration = time - clip.start;
-    const left: Clip = { ...clip, duration: leftDuration };
-    const right: Clip = {
-      ...clip,
-      id: newId(clip.kind),
-      start: time,
-      duration: end - time,
-      offset: clip.offset + leftDuration,
-      lyricLineId: undefined,
-    };
     const next: TimelineDoc = {
       ...docRef.current,
       clips: docRef.current.clips.flatMap((candidate) =>
-        candidate.id === clip.id ? [left, right] : [candidate],
+        candidate.id === clip.id ? parts : [candidate],
       ),
     };
     commit(next);
@@ -1423,18 +1801,13 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     }
     const replacements = new Map<string, Clip[]>();
     for (const clip of targets) {
-      const leftDuration = time - clip.start;
-      replacements.set(clip.id, [
-        { ...clip, duration: leftDuration },
-        {
-          ...clip,
-          id: newId(clip.kind),
-          start: time,
-          duration: clip.start + clip.duration - time,
-          offset: clip.offset + leftDuration,
-          lyricLineId: undefined,
-        },
-      ]);
+      const parts = splitClipParts(clip, time);
+      if (parts) {
+        replacements.set(clip.id, parts);
+      }
+    }
+    if (replacements.size === 0) {
+      return;
     }
     commit({
       ...current,
@@ -1483,18 +1856,13 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
 
     const replacements = new Map<string, Clip[]>();
     for (const clip of targets) {
-      const leftDuration = time - clip.start;
-      replacements.set(clip.id, [
-        { ...clip, duration: leftDuration },
-        {
-          ...clip,
-          id: newId(clip.kind),
-          start: time,
-          duration: clip.start + clip.duration - time,
-          offset: clip.offset + leftDuration,
-          lyricLineId: undefined,
-        },
-      ]);
+      const parts = splitClipParts(clip, time);
+      if (parts) {
+        replacements.set(clip.id, parts);
+      }
+    }
+    if (replacements.size === 0) {
+      return;
     }
     const next: TimelineDoc = {
       ...current,
@@ -1527,8 +1895,11 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     }
     activeAudioClipRef.current = clip.id;
     audio.src = convertFileSrc(clip.path);
+    audio.volume = Math.min(1, Math.max(0, clip.volume ?? 1));
+    audio.playbackRate = clipSpeed(clip);
     try {
-      audio.currentTime = clip.offset + Math.max(0, position - clip.start);
+      audio.currentTime =
+        clip.offset + Math.max(0, position - clip.start) * clipSpeed(clip);
     } catch {
       // The element may still be loading; the playback tick retries.
     }
@@ -1541,8 +1912,22 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       setPlaying(false);
       return;
     }
-    if (playheadRef.current >= Math.max(0.5, maxEnd(docRef.current)) - 0.02) {
-      setPlayheadSafe(0);
+    const current = docRef.current;
+    const lyricRange = loopRangeRef.current;
+    const loopRange =
+      !lyricRange && current.settings.loop ? validLoopRegion(current) : null;
+    if (
+      !lyricRange &&
+      loopRange &&
+      (playheadRef.current < loopRange.start - 0.001 ||
+        playheadRef.current >= loopRange.end - 0.001)
+    ) {
+      setPlayheadSafe(loopRange.start);
+    } else if (
+      !lyricRange &&
+      playheadRef.current >= Math.max(0.5, maxEnd(current)) - 0.02
+    ) {
+      setPlayheadSafe(loopRange ? loopRange.start : 0);
     }
     startAudioAt(playheadRef.current);
     setPlaying(true);
@@ -1561,10 +1946,13 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
   }
 
   function audioTrackFor(current: TimelineDoc): Track | undefined {
-    const solos = current.tracks.some((track) => track.kind === "audio" && track.solo);
-    return current.tracks.find(
-      (track) => track.kind === "audio" && !track.muted && (!solos || track.solo),
-    );
+    const audioTracks = current.tracks.filter((track) => track.kind === "audio");
+    const musicTracks = audioTracks.filter((track) => track.role !== "sfx");
+    const solos = audioTracks.some((track) => track.solo);
+    const pick = (pool: Track[]) =>
+      pool.find((track) => !track.muted && (!solos || track.solo));
+    const mainPool = musicTracks.length > 0 ? musicTracks : audioTracks;
+    return pick(mainPool) ?? (musicTracks.length > 0 ? pick(audioTracks) : undefined);
   }
 
   function followPlayhead(position: number) {
@@ -1598,19 +1986,24 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       const audio = audioRef.current;
 
       if (clip?.path && audio) {
+        const speed = clipSpeed(clip);
+        audio.volume = Math.min(1, Math.max(0, clip.volume ?? 1));
         if (activeClipId !== clip.id) {
           activeClipId = clip.id;
           activeAudioClipRef.current = clip.id;
           audio.src = convertFileSrc(clip.path);
+          audio.playbackRate = speed;
           try {
-            audio.currentTime = clip.offset + Math.max(0, position - clip.start);
+            audio.currentTime =
+              clip.offset + Math.max(0, position - clip.start) * speed;
           } catch {
             // Metadata may not be ready yet; the next tick retries via play state.
           }
           void audio.play().catch(() => undefined);
         }
         if (!audio.paused && Number.isFinite(audio.currentTime)) {
-          position = clip.start + Math.max(0, audio.currentTime - clip.offset);
+          audio.playbackRate = speed;
+          position = clip.start + Math.max(0, audio.currentTime - clip.offset) / speed;
         } else {
           position += (now - last) / 1000;
         }
@@ -1635,6 +2028,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       }
 
       const activeRange = loopRangeRef.current;
+      const regionRange = current.settings.loop ? validLoopRegion(current) : null;
       if (activeRange && activeRange.end > activeRange.start + 0.01) {
         if (position >= activeRange.end) {
           position = activeRange.start;
@@ -1642,9 +2036,9 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
           activeAudioClipRef.current = null;
           audio?.pause();
         }
-      } else if (position >= end) {
+      } else if (position >= (regionRange ? regionRange.end : end)) {
         if (current.settings.loop) {
-          position = 0;
+          position = regionRange ? regionRange.start : 0;
           activeClipId = null;
           activeAudioClipRef.current = null;
           audio?.pause();
@@ -1707,9 +2101,24 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
         event.preventDefault();
         return;
       }
+      if (shortcutsOpen) {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          setShortcutsOpen(false);
+        } else if (event.key === "?" || (event.shiftKey && event.code === "Slash")) {
+          event.preventDefault();
+          setShortcutsOpen(false);
+        }
+        return;
+      }
       if (event.key === "Escape" && contextMenu) {
         event.preventDefault();
         setContextMenu(null);
+        return;
+      }
+      if (event.key === "Escape" && editMenu) {
+        event.preventDefault();
+        setEditMenu(null);
         return;
       }
       if (event.key === " ") {
@@ -1725,7 +2134,10 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       const has = (letter: string) =>
         code === `Key${letter}` || key === letter.toLowerCase();
 
-      if (mod && has("Z") && !event.shiftKey) {
+      if (!mod && (event.key === "?" || (event.shiftKey && code === "Slash"))) {
+        event.preventDefault();
+        setShortcutsOpen(true);
+      } else if (mod && has("Z") && !event.shiftKey) {
         event.preventDefault();
         undo();
       } else if ((mod && has("Z") && event.shiftKey) || (mod && has("Y"))) {
@@ -1746,9 +2158,20 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       } else if (mod && has("D")) {
         event.preventDefault();
         duplicateSelected();
+      } else if (mod && has("G")) {
+        event.preventDefault();
+        if (event.shiftKey) {
+          ungroupSelected();
+        } else {
+          groupSelected();
+        }
       } else if (event.key === "Delete" || event.key === "Backspace") {
         event.preventDefault();
-        deleteSelected();
+        if (event.shiftKey) {
+          rippleDeleteSelected();
+        } else {
+          deleteSelected();
+        }
       } else if (has("M") && !mod) {
         event.preventDefault();
         addMarker();
@@ -1759,6 +2182,43 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
         setTool("blade");
       } else if (has("V") && !mod) {
         setTool("select");
+      } else if (has("Y") && !mod) {
+        setTool("slip");
+      } else if (has("U") && !mod) {
+        setTool("ripple");
+      } else if (has("I") && !mod) {
+        event.preventDefault();
+        if (event.shiftKey) {
+          clearInOut();
+        } else {
+          setInAtPlayhead();
+        }
+      } else if (has("O") && !mod) {
+        event.preventDefault();
+        if (event.shiftKey) {
+          clearInOut();
+        } else {
+          setOutAtPlayhead();
+        }
+      } else if (has("R") && !mod) {
+        event.preventDefault();
+        if (event.shiftKey) {
+          clearLoopRegion();
+        } else {
+          setLoopFromContext();
+        }
+      } else if (has("Q") && !mod) {
+        event.preventDefault();
+        quantizeSelected();
+      } else if (has("F") && !mod) {
+        event.preventDefault();
+        fitSelectedToSection();
+      } else if (event.key === "Home") {
+        event.preventDefault();
+        setPlayheadSafe(0);
+      } else if (event.key === "End") {
+        event.preventDefault();
+        setPlayheadSafe(maxEnd(docRef.current));
       } else if (event.key === "ArrowLeft") {
         event.preventDefault();
         stepFrame(-1);
@@ -1766,16 +2226,14 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
         event.preventDefault();
         stepFrame(1);
       } else if (event.key === "Escape") {
-        const emptySelection = new Set<string>();
-        selectedRef.current = emptySelection;
-        setSelected(emptySelection);
+        clearSelection();
       }
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing, contextMenu]);
+  }, [playing, contextMenu, editMenu, shortcutsOpen]);
 
   useEffect(() => {
     const onProject = (event: Event) => {
@@ -2007,9 +2465,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
         const clip = lineId
           ? current.clips.find((candidate) => candidate.lyricLineId === lineId)
           : undefined;
-        const selection = clip ? new Set([clip.id]) : new Set<string>();
-        selectedRef.current = selection;
-        setSelected(selection);
+        applySelection(new Set(clip ? [clip.id] : []), clip?.id ?? null);
       },
       seek: (time) => {
         setPlayheadSafe(Math.max(0, time));
@@ -2233,6 +2689,43 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     const activeZoom = originalDoc.settings.zoom;
     const selectedIds = new Set(state.originals.map((clip) => clip.id));
 
+    if (mode === "slip") {
+      setSnapGuide(null);
+      if (Math.abs(dx) < 0.00001) {
+        return null;
+      }
+      const next = slipClips(originalDoc, selectedIds, dx, { expandGroups: false });
+      return next === originalDoc ? null : next;
+    }
+
+    if (mode === "ripple-trim-start" || mode === "ripple-trim-end") {
+      const edge = mode === "ripple-trim-start" ? "start" : "end";
+      const edgeRef = edge === "start" ? primary.start : primary.start + primary.duration;
+      const rawEdge = edgeRef + dx;
+      if (!alt) {
+        const guide = snapTime(originalDoc, rawEdge, {
+          pxPerSecond: activeZoom,
+          excludeClipId: primary.id,
+          playhead: playheadRef.current,
+          markers: originalDoc.markers.map((marker) => marker.time),
+        });
+        const dragged = snapTime(originalDoc, rawEdge, {
+          pxPerSecond: activeZoom,
+          excludeClipId: primary.id,
+          playhead: playheadRef.current,
+          markers: originalDoc.markers.map((marker) => marker.time),
+          forceGrid: false,
+          gridThresholdPx: 6,
+        });
+        setSnapGuide(originalDoc.settings.snap === "off" ? null : guide);
+        const next = rippleTrimClip(originalDoc, primary.id, edge, dragged - edgeRef);
+        return next === originalDoc ? null : next;
+      }
+      setSnapGuide(null);
+      const next = rippleTrimClip(originalDoc, primary.id, edge, dx);
+      return next === originalDoc ? null : next;
+    }
+
     if (mode === "move") {
       let start = primary.start + dx;
       const minStart = Math.min(...state.originals.map((clip) => clip.start));
@@ -2293,8 +2786,9 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
 
     const end = primary.start + primary.duration;
     const timeRound = primary.lyricLineId ? roundMsValue : round;
+    const speed = clipSpeed(primary);
     if (mode === "trim-start") {
-      const minStart = Math.max(0, primary.start - primary.offset);
+      const minStart = Math.max(0, primary.start - primary.offset / speed);
       let start = clamp(primary.start + dx, minStart, end - MIN_CLIP);
       let guide: number | null = null;
       if (!alt) {
@@ -2331,7 +2825,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                 ...clip,
                 start: clipStart,
                 duration: clipDuration,
-                offset: round(primary.offset + (start - primary.start)),
+                offset: round(primary.offset + (start - primary.start) * speed),
               }
             : clip,
         ),
@@ -2341,10 +2835,11 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       };
     }
 
-    const sourceLimit = primary.kind === "image" ? undefined : primary.sourceDuration;
+    const maxDuration = maxClipDuration(primary);
+    const maxEnd = Number.isFinite(maxDuration) ? primary.start + maxDuration : Number.POSITIVE_INFINITY;
     let nextEnd = end + dx;
-    if (sourceLimit !== undefined) {
-      nextEnd = Math.min(nextEnd, primary.start + sourceLimit - primary.offset);
+    if (Number.isFinite(maxDuration)) {
+      nextEnd = Math.min(nextEnd, maxEnd);
     }
     nextEnd = Math.max(primary.start + MIN_CLIP, nextEnd);
     let guideEnd: number | null = null;
@@ -2355,8 +2850,8 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
         playhead: playheadRef.current,
         markers: originalDoc.markers.map((marker) => marker.time),
       });
-      if (sourceLimit !== undefined) {
-        guideEnd = Math.min(guideEnd, primary.start + sourceLimit - primary.offset);
+      if (Number.isFinite(maxDuration)) {
+        guideEnd = Math.min(guideEnd, maxEnd);
       }
       guideEnd = Math.max(primary.start + MIN_CLIP, guideEnd);
       nextEnd = snapTime(originalDoc, nextEnd, {
@@ -2368,8 +2863,8 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
         gridThresholdPx: 6,
       });
     }
-    if (sourceLimit !== undefined) {
-      nextEnd = Math.min(nextEnd, primary.start + sourceLimit - primary.offset);
+    if (Number.isFinite(maxDuration)) {
+      nextEnd = Math.min(nextEnd, maxEnd);
     }
     nextEnd = Math.max(primary.start + MIN_CLIP, nextEnd);
     setSnapGuide(originalDoc.settings.snap === "off" ? null : guideEnd);
@@ -2390,6 +2885,13 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
 
   /** Snap the final drag position to the grid/edge/marker target. */
   function snapReleased(active: ClipDrag, current: TimelineDoc): TimelineDoc {
+    if (
+      active.mode === "slip" ||
+      active.mode === "ripple-trim-start" ||
+      active.mode === "ripple-trim-end"
+    ) {
+      return current;
+    }
     if (current.settings.snap === "off") {
       return current;
     }
@@ -2437,7 +2939,8 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     const timeRound = primary.lyricLineId ? roundMsValue : round;
     if (active.mode === "trim-start") {
       const end = primary.start + primary.duration;
-      const minStart = Math.max(0, primary.start - primary.offset);
+      const speed = clipSpeed(primary);
+      const minStart = Math.max(0, primary.start - primary.offset / speed);
       const target = clamp(
         snapTime(current, primary.start, options),
         minStart,
@@ -2458,7 +2961,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                 ...clip,
                 start: clipStart,
                 duration: clipDuration,
-                offset: round(primary.offset + (target - primary.start)),
+                offset: round(primary.offset + (target - primary.start) * speed),
               }
             : clip,
         ),
@@ -2468,10 +2971,10 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       };
     }
 
-    const sourceLimit = primary.kind === "image" ? undefined : primary.sourceDuration;
+    const maxDuration = maxClipDuration(primary);
     let target = snapTime(current, primary.start + primary.duration, options);
-    if (sourceLimit !== undefined) {
-      target = Math.min(target, primary.start + sourceLimit - primary.offset);
+    if (Number.isFinite(maxDuration)) {
+      target = Math.min(target, primary.start + maxDuration);
     }
     target = Math.max(primary.start + MIN_CLIP, target);
     if (Math.abs(target - (primary.start + primary.duration)) < 0.000001) {
@@ -2542,41 +3045,62 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     event.preventDefault();
     event.stopPropagation();
 
+    let effectiveMode: DragMode = mode;
+    if (mode === "move" && tool === "slip") {
+      effectiveMode = "slip";
+    }
+    if (mode === "trim-start" && (tool === "ripple" || event.shiftKey)) {
+      effectiveMode = "ripple-trim-start";
+    }
+    if (mode === "trim-end" && (tool === "ripple" || event.shiftKey)) {
+      effectiveMode = "ripple-trim-end";
+    }
+
+    const groupSet = expandSelectionWithGroups(docRef.current, [clip.id]);
+
     if (event.shiftKey && mode === "move") {
       const next = new Set(selectedRef.current);
-      if (next.has(clip.id)) {
-        next.delete(clip.id);
-      } else {
-        next.add(clip.id);
+      const hadClip = next.has(clip.id);
+      for (const id of groupSet) {
+        if (hadClip) {
+          next.delete(id);
+        } else {
+          next.add(id);
+        }
       }
-      selectedRef.current = next;
-      setSelected(next);
+      applySelection(next, hadClip ? null : clip.id);
       return;
     }
 
     let selection = selectedRef.current;
-    if (!selection.has(clip.id)) {
-      selection = mode === "move" && event.shiftKey ? selection : new Set([clip.id]);
-      selectedRef.current = selection;
-      setSelected(selection);
-    }
-    if (mode !== "move") {
+    if (effectiveMode === "move" || effectiveMode === "slip") {
+      if (!selection.has(clip.id)) {
+        selection = groupSet;
+      } else if (clip.groupId) {
+        selection = expandSelectionWithGroups(docRef.current, selection);
+      }
+    } else {
       selection = new Set([clip.id]);
-      selectedRef.current = selection;
-      setSelected(selection);
+    }
+    if (selection !== selectedRef.current) {
+      applySelection(selection, clip.id);
+    } else {
+      setPrimaryClipId(clip.id);
     }
 
     const originals = docRef.current.clips.filter(
       (candidate) => selection.has(candidate.id) && !clipIsLocked(docRef.current, candidate),
     );
+    const usesSelection = effectiveMode === "move" || effectiveMode === "slip";
     const state: ClipDrag = {
-      mode,
+      mode: effectiveMode,
       clipId: clip.id,
       startX: event.clientX,
       originalDoc: docRef.current,
-      originals: mode === "move" ? originals : [clip],
+      originals: usesSelection ? originals : [clip],
       primary: clip,
       changed: false,
+      rawDelta: 0,
     };
     dragRef.current = state;
     setDragActive(true);
@@ -2599,6 +3123,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
         return;
       }
       const dx = (moveEvent.clientX - active.startX) / active.originalDoc.settings.zoom;
+      active.rawDelta = dx;
       const next = buildDragDoc(active, dx, moveEvent.altKey);
       if (next) {
         previewDoc(next);
@@ -2627,6 +3152,40 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
         return;
       }
       const alt = upEvent instanceof PointerEvent ? upEvent.altKey : false;
+      if (
+        active.mode === "ripple-trim-start" ||
+        active.mode === "ripple-trim-end"
+      ) {
+        const edge = active.mode === "ripple-trim-start" ? "start" : "end";
+        const base = active.originalDoc;
+        const baseClip = base.clips.find((candidate) => candidate.id === active.primary.id);
+        if (!baseClip) {
+          previewDoc(active.originalDoc);
+          return;
+        }
+        let finalDoc: TimelineDoc;
+        if (alt) {
+          finalDoc = docRef.current;
+        } else {
+          const edgeRef =
+            edge === "start" ? baseClip.start : baseClip.start + baseClip.duration;
+          const rawEdge = edgeRef + active.rawDelta;
+          const snapped = snapTime(base, rawEdge, {
+            pxPerSecond: base.settings.zoom,
+            excludeClipId: baseClip.id,
+            playhead: playheadRef.current,
+            markers: base.markers.map((marker) => marker.time),
+          });
+          finalDoc = rippleTrimClip(base, baseClip.id, edge, snapped - edgeRef);
+        }
+        if (sameClips(finalDoc, active.originalDoc)) {
+          previewDoc(active.originalDoc);
+          return;
+        }
+        previewDoc(finalDoc);
+        finishDrag(active.originalDoc);
+        return;
+      }
       const released = alt ? docRef.current : snapReleased(active, docRef.current);
       if (sameClips(released, active.originalDoc)) {
         // A short drag that snaps back to the start is not an edit.
@@ -2735,16 +3294,18 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       const selectionRect = normalizeMarquee(active);
       const current = docRef.current;
       const next = new Set<string>();
+      const marqueeTrackTops = trackOffsets(current.tracks);
       for (const clip of current.clips) {
         const trackIndex = current.tracks.findIndex((track) => track.id === clip.trackId);
         if (trackIndex < 0 || current.tracks[trackIndex].hidden) {
           continue;
         }
+        const laneHeight = trackHeight(current.tracks[trackIndex]);
         const clipRect = {
           x: clip.start * current.settings.zoom,
-          y: trackIndex * LANE_HEIGHT,
+          y: FX_LANE_HEIGHT + (marqueeTrackTops[trackIndex] ?? 0),
           width: clip.duration * current.settings.zoom,
-          height: LANE_HEIGHT,
+          height: laneHeight,
         };
         if (
           clipRect.x < selectionRect.x + selectionRect.width &&
@@ -2755,8 +3316,8 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
           next.add(clip.id);
         }
       }
-      selectedRef.current = next;
-      setSelected(next);
+      const expanded = expandSelectionWithGroups(current, next);
+      applySelection(expanded);
     };
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
@@ -2778,6 +3339,67 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
         scroll.scrollLeft = Math.max(0, anchor * next - scroll.clientWidth * 0.35);
       }
     });
+  }
+
+  function beginTrackResize(event: React.PointerEvent<HTMLElement>, trackId: string) {
+    if (event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    const original = docRef.current;
+    const track = original.tracks.find((candidate) => candidate.id === trackId);
+    if (!track) {
+      return;
+    }
+    const startY = event.clientY;
+    const startHeight = trackHeight(track);
+    let changed = false;
+    const onMove = (moveEvent: PointerEvent) => {
+      const height = clamp(
+        Math.round(startHeight + (moveEvent.clientY - startY)),
+        MIN_TRACK_HEIGHT,
+        MAX_TRACK_HEIGHT,
+      );
+      if (height === startHeight) {
+        if (changed) {
+          previewDoc(original);
+          changed = false;
+        }
+        return;
+      }
+      previewDoc(setTrackHeight(original, trackId, height));
+      changed = true;
+    };
+    const cleanup = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      window.removeEventListener("blur", onUp);
+    };
+    const onUp = () => {
+      cleanup();
+      if (!changed) {
+        return;
+      }
+      const finalDoc = docRef.current;
+      if (finalDoc === original) {
+        return;
+      }
+      finishDrag(original);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    window.addEventListener("blur", onUp);
+  }
+
+  function resetTrackHeight(trackId: string) {
+    const current = docRef.current;
+    const next = setTrackHeight(current, trackId, LANE_HEIGHT);
+    if (next !== current) {
+      commit(next);
+    }
   }
 
   const rulerMarks = useMemo(() => {
@@ -2804,6 +3426,11 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     backgroundPosition: `${gridOffsetPx}px 0, ${gridOffsetPx}px 0`,
   };
 
+  const trackTops = useMemo(() => trackOffsets(doc.tracks), [doc.tracks]);
+  const tracksHeight = useMemo(() => totalTracksHeight(doc.tracks), [doc.tracks]);
+  const timelineSections = useMemo(() => analysisSectionsInTimeline(doc), [doc]);
+  const fxLayout = useMemo(() => layoutOverlayEffects(doc.effects ?? []), [doc.effects]);
+
   const analysisClip = useMemo(
     () => doc.clips.find((clip) => clip.id === doc.analysisClipId),
     [doc.clips, doc.analysisClipId],
@@ -2814,6 +3441,8 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     if (!analysis || !analysisClip || analysisClip.kind !== "audio") {
       return null;
     }
+    const laneTrack = doc.tracks.find((track) => track.id === analysisClip.trackId);
+    const laneHeight = laneTrack ? trackHeight(laneTrack) : LANE_HEIGHT;
     const origin = analysisClip.start - analysisClip.offset;
     const clipEnd = analysisClip.start + analysisClip.duration;
     const sections = analysis.sections.flatMap((section, index) => {
@@ -2842,7 +3471,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       )
       .map((frame) => ({
         x: (origin + frame.time) * zoom,
-        y: LANE_HEIGHT - 3 - frame.rms * (LANE_HEIGHT - 11),
+        y: laneHeight - 3 - frame.rms * Math.max(8, laneHeight - 11),
       }));
     const line = points
       .map(
@@ -2854,7 +3483,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     const last = points[points.length - 1];
     const area =
       points.length > 1
-        ? `${line} L${last.x.toFixed(1)} ${LANE_HEIGHT} L${first.x.toFixed(1)} ${LANE_HEIGHT} Z`
+        ? `${line} L${last.x.toFixed(1)} ${laneHeight} L${first.x.toFixed(1)} ${laneHeight} Z`
         : "";
 
     return {
@@ -2862,9 +3491,10 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       sections,
       line,
       area,
+      laneHeight,
       width: Math.max(width, 640),
     };
-  }, [analysisClip, doc.analysis, width, zoom]);
+  }, [analysisClip, doc.analysis, doc.tracks, width, zoom]);
 
   const pulseOverlay = useMemo(() => {
     const pulse = doc.pulse;
@@ -2918,6 +3548,33 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
   const mediaDropIndex = mediaDrag?.trackId
     ? doc.tracks.findIndex((track) => track.id === mediaDrag.trackId)
     : -1;
+  const mediaDropTop = FX_LANE_HEIGHT + (trackTops[mediaDropIndex] ?? 0);
+  const mediaDropHeight =
+    mediaDropIndex >= 0 ? trackHeight(doc.tracks[mediaDropIndex]) : LANE_HEIGHT;
+  const bladeIndex = bladeHover
+    ? doc.tracks.findIndex((track) => track.id === bladeHover.trackId)
+    : -1;
+  const bladeTop =
+    RULER_HEIGHT +
+    (pulseOverlay ? PULSE_LANE_HEIGHT : 0) +
+    FX_LANE_HEIGHT +
+    (trackTops[bladeIndex] ?? 0);
+  const bladeHeight =
+    bladeIndex >= 0 ? trackHeight(doc.tracks[bladeIndex]) : LANE_HEIGHT;
+  const selectedClips = useMemo(
+    () => doc.clips.filter((clip) => selected.has(clip.id)),
+    [doc.clips, selected],
+  );
+  const primaryClip =
+    doc.clips.find((clip) => clip.id === primaryClipId && selected.has(clip.id)) ??
+    selectedClips[0];
+  const primaryNextClip = primaryClip ? nextClipOnTrack(doc, primaryClip) : undefined;
+  const primaryMaxOverlap = primaryClip ? maxTransitionOverlap(doc, primaryClip.id) : 0;
+  const hasSelection = selected.size > 0;
+  const selectionHasGroup = selectedClips.some((clip) => Boolean(clip.groupId));
+  const hasInOut = (doc.inPoint ?? null) !== null || (doc.outPoint ?? null) !== null;
+  const canLoopFromContext =
+    inOutRange(doc) !== null || selectionRange(doc, selected) !== null;
   const menuClip =
     contextMenu?.kind === "clip"
       ? doc.clips.find((clip) => clip.id === contextMenu.clipId)
@@ -2944,9 +3601,13 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
   const menuPosition = contextMenu
     ? {
         left: Math.min(contextMenu.x, Math.max(8, window.innerWidth - 224)),
-        top: Math.min(contextMenu.y, Math.max(8, window.innerHeight - 240)),
+        top: Math.min(contextMenu.y, Math.max(8, window.innerHeight - 340)),
       }
     : { left: 0, top: 0 };
+  const editMenuAction = (action: () => void) => {
+    setEditMenu(null);
+    action();
+  };
 
   return (
     <section className={`timeline tl-timeline tool-${tool} ${dragActive ? "dragging" : ""}`}>
@@ -2986,6 +3647,24 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
             onClick={() => setTool("blade")}
           >
             <Scissors size={16} />
+          </button>
+          <button
+            className={`icon-button ${tool === "slip" ? "active" : ""}`}
+            type="button"
+            aria-label="Слип"
+            title="Слип: сдвиг содержимого клипа без изменения позиции (Y)"
+            onClick={() => setTool("slip")}
+          >
+            <MoveHorizontal size={16} />
+          </button>
+          <button
+            className={`icon-button ${tool === "ripple" ? "active" : ""}`}
+            type="button"
+            aria-label="Ripple-трим"
+            title="Ripple-трим: тяни края клипа, следующие клипы сдвигаются (U)"
+            onClick={() => setTool("ripple")}
+          >
+            <ArrowLeftRight size={16} />
           </button>
           <button
             className="icon-button"
@@ -3043,6 +3722,28 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
               ))}
             </select>
           </label>
+        </div>
+
+        <div className="tool-group tl-edit-group">
+          <button
+            className={`tool-pill ${editMenu ? "active" : ""}`}
+            type="button"
+            aria-label="Меню правки"
+            title="Правка, регионы, выравнивание"
+            onClick={(event) => {
+              if (editMenu) {
+                setEditMenu(null);
+                return;
+              }
+              const rect = event.currentTarget.getBoundingClientRect();
+              setEditMenu({
+                x: Math.min(rect.left, Math.max(8, window.innerWidth - 300)),
+                y: rect.bottom + 4,
+              });
+            }}
+          >
+            <Layers size={14} /> Edit
+          </button>
         </div>
 
         <div className="tool-group tl-zoom-group">
@@ -3363,12 +4064,32 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
               </div>
             </div>
           )}
+          <div className="tl-fx-label" style={{ height: FX_LANE_HEIGHT }}>
+            <div className="tl-fx-toggles" role="group" aria-label="Оверлейные эффекты">
+              {OVERLAY_KINDS.map((kind) => {
+                const active = overlayKindEnabled(doc, kind.value);
+                return (
+                  <button
+                    key={kind.value}
+                    type="button"
+                    className={`tl-fx-toggle tl-fx-${kind.value} ${active ? "active" : ""}`}
+                    aria-pressed={active}
+                    aria-label={kind.title}
+                    title={`${kind.title}: ${active ? "вкл" : "выкл"} — клик переключает эффект`}
+                    onClick={() => handleToggleOverlay(kind.value)}
+                  >
+                    {kind.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           {doc.tracks.map((track) => {
             const trackClips = doc.clips.filter((clip) => clip.trackId === track.id);
             return (
               <div
                 className={`tl-track-label ${track.hidden ? "hidden" : ""}`}
-                style={{ height: LANE_HEIGHT }}
+                style={{ height: trackHeight(track) }}
                 key={track.id}
               >
                 <span className={`tl-track-color tl-track-${track.kind}`} />
@@ -3410,6 +4131,17 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                     {track.hidden ? <EyeOff size={11} /> : <Eye size={11} />}
                   </button>
                 </div>
+                <div
+                  className="tl-track-resize"
+                  role="separator"
+                  aria-label={`Высота дорожки ${track.name}`}
+                  title="Потяни, чтобы изменить высоту дорожки; двойной клик — сброс"
+                  onPointerDown={(event) => beginTrackResize(event, track.id)}
+                  onDoubleClick={(event) => {
+                    event.stopPropagation();
+                    resetTrackHeight(track.id);
+                  }}
+                />
               </div>
             );
           })}
@@ -3423,7 +4155,8 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
               height:
                 RULER_HEIGHT +
                 (pulseOverlay ? PULSE_LANE_HEIGHT : 0) +
-                doc.tracks.length * LANE_HEIGHT,
+                FX_LANE_HEIGHT +
+                tracksHeight,
             }}
           >
             <div className="tl-ruler" onPointerDown={beginScrub}>
@@ -3433,6 +4166,34 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                   <span className="tl-ruler-time mono">{formatTimecode(mark.time, false)}</span>
                 </div>
               ))}
+              {doc.loopRegion && (
+                <div
+                  className={`tl-loop-region ${doc.settings.loop ? "active" : ""}`}
+                  style={{
+                    left: doc.loopRegion.start * zoom,
+                    width: Math.max(2, (doc.loopRegion.end - doc.loopRegion.start) * zoom),
+                  }}
+                  title={`Loop region: ${formatTimecode(doc.loopRegion.start)} – ${formatTimecode(doc.loopRegion.end)}`}
+                />
+              )}
+              {doc.inPoint !== null && doc.inPoint !== undefined && (
+                <div
+                  className="tl-inout in"
+                  style={{ left: doc.inPoint * zoom }}
+                  title={`In: ${formatTimecode(doc.inPoint)}`}
+                >
+                  <span className="tl-inout-flag mono">IN</span>
+                </div>
+              )}
+              {doc.outPoint !== null && doc.outPoint !== undefined && (
+                <div
+                  className="tl-inout out"
+                  style={{ left: doc.outPoint * zoom }}
+                  title={`Out: ${formatTimecode(doc.outPoint)}`}
+                >
+                  <span className="tl-inout-flag mono">OUT</span>
+                </div>
+              )}
               {doc.markers.map((marker) => (
                 <button
                   className="tl-marker"
@@ -3487,21 +4248,80 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
             <div
               className="tl-lanes"
               ref={lanesRef}
-              style={{ height: doc.tracks.length * LANE_HEIGHT }}
+              style={{ height: FX_LANE_HEIGHT + tracksHeight }}
               onPointerMove={handleLaneMove}
               onPointerLeave={() => setBladeHover(null)}
               onContextMenu={openLaneMenu}
             >
-              {doc.tracks.map((track) => {
+              <div
+                className="tl-lane tl-fx-lane"
+                style={{ height: FX_LANE_HEIGHT, ...laneBackground }}
+                onPointerDown={(event) => {
+                  if (event.button !== 0) {
+                    return;
+                  }
+                  event.stopPropagation();
+                  setPlaying(false);
+                  setPlayheadSafe(timeFromClientX(event.clientX, event.altKey));
+                }}
+              >
+                {(doc.effects ?? []).map((effect) => {
+                  const row = fxLayout.rowsById[effect.id] ?? 0;
+                  const rowGap = 2;
+                  const pad = 2;
+                  const blockHeight = Math.max(
+                    4,
+                    (FX_LANE_HEIGHT - pad * 2 - (fxLayout.rows - 1) * rowGap) / fxLayout.rows,
+                  );
+                  return (
+                    <button
+                      key={effect.id}
+                      type="button"
+                      className={`tl-effect-block tl-fx-${effect.kind} ${
+                        effect.enabled ? "" : "off"
+                      } ${blockHeight < 20 ? "compact" : ""}`}
+                      style={{
+                        left: effect.start * zoom,
+                        width: Math.max(12, effect.duration * zoom),
+                        top: pad + row * (blockHeight + rowGap),
+                        height: blockHeight,
+                      }}
+                      title={`${effect.kind}: ${formatTimecode(effect.start)}–${formatTimecode(
+                        effect.start + effect.duration,
+                      )} · ${effect.enabled ? "вкл" : "выкл"} · клик — переключить, двойной клик — удалить`}
+                      onPointerDown={(event) => event.stopPropagation()}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        handleToggleEffectBlock(effect.id);
+                      }}
+                      onDoubleClick={(event) => {
+                        event.stopPropagation();
+                        handleDeleteEffectBlock(effect.id);
+                      }}
+                    >
+                      <span>{effect.kind}</span>
+                      {blockHeight >= 20 && (
+                        <span className="mono tl-effect-intensity">
+                          {Math.round(effect.intensity * 100)}%
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+              {doc.tracks.map((track, trackIndex) => {
                 const trackClips = doc.clips.filter((clip) => clip.trackId === track.id);
+                const laneHeight = trackHeight(track);
+                const laneTop = FX_LANE_HEIGHT + (trackTops[trackIndex] ?? 0);
                 return (
                   <div
                     key={track.id}
                     data-track-id={track.id}
+                    data-lane-top={laneTop}
                     className={`tl-lane tl-${track.kind} ${
                       mediaDrag?.trackId === track.id ? "drop-target" : ""
                     }`}
-                    style={{ height: LANE_HEIGHT, ...laneBackground }}
+                    style={{ height: laneHeight, ...laneBackground }}
                     onPointerDown={beginLanePointer}
                   >
                     {!track.hidden &&
@@ -3510,26 +4330,55 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                           key={clip.id}
                           clip={clip}
                           zoom={zoom}
+                          height={Math.max(12, laneHeight - 8)}
                           selected={selected.has(clip.id)}
                           locked={track.locked || !!clip.locked}
                           onPointerDown={stableClipPointer}
                           onContextMenu={stableClipContextMenu}
+                          onDoubleClick={stableClipDoubleClick}
                         />
                       ))}
                     {!track.hidden &&
-                      overlapsOnTrack(trackClips).map((region, index) => (
-                        <div
-                          className="tl-overlap"
-                          key={`${track.id}-overlap-${index}`}
-                          style={{
-                            left: region.start * zoom,
-                            width: Math.max(3, (region.end - region.start) * zoom),
-                          }}
-                          title="Transition placeholder"
-                        >
-                          ×
-                        </div>
-                      ))}
+                      overlapRegions(trackClips).map((region, index) =>
+                        region.transition ? (
+                          <button
+                            type="button"
+                            className={`tl-transition tl-transition-${region.transition.type}`}
+                            key={`${track.id}-transition-${index}`}
+                            style={{
+                              left: region.start * zoom,
+                              width: Math.max(8, (region.end - region.start) * zoom),
+                              height: Math.max(12, laneHeight - 8),
+                            }}
+                            title={`Переход: ${
+                              TRANSITION_LABELS[region.transition.type] ?? region.transition.type
+                            } · ${region.transition.duration.toFixed(2)} с`}
+                            onPointerDown={(event) => event.stopPropagation()}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setSelectionIds([region.fromClipId], false);
+                              setInspectorOpen(true);
+                            }}
+                          >
+                            <span>
+                              {TRANSITION_LABELS[region.transition.type] ?? region.transition.type}
+                            </span>
+                          </button>
+                        ) : (
+                          <div
+                            className="tl-overlap"
+                            key={`${track.id}-overlap-${index}`}
+                            style={{
+                              left: region.start * zoom,
+                              width: Math.max(3, (region.end - region.start) * zoom),
+                              height: Math.max(12, laneHeight - 8),
+                            }}
+                            title="Перекрытие без перехода — выбери клип и задай переход в инспекторе"
+                          >
+                            ×
+                          </div>
+                        ),
+                      )}
                     {!track.hidden &&
                       analysisOverlay &&
                       analysisOverlay.trackId === track.id && (
@@ -3553,7 +4402,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                             <svg
                               className="tl-energy-curve"
                               width={analysisOverlay.width}
-                              height={LANE_HEIGHT}
+                              height={analysisOverlay.laneHeight}
                             >
                               <path
                                 className="tl-energy-area"
@@ -3580,10 +4429,17 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                   className="tl-drop-line"
                   style={{
                     left: mediaDrag.time * zoom,
-                    top: mediaDropIndex * LANE_HEIGHT,
-                    height: LANE_HEIGHT,
+                    top: mediaDropTop,
+                    height: mediaDropHeight,
                   }}
                 />
+              )}
+
+              {doc.inPoint !== null && doc.inPoint !== undefined && (
+                <div className="tl-inout-line in" style={{ left: doc.inPoint * zoom }} />
+              )}
+              {doc.outPoint !== null && doc.outPoint !== undefined && (
+                <div className="tl-inout-line out" style={{ left: doc.outPoint * zoom }} />
               )}
 
               {doc.clips.length === 0 && (
@@ -3614,11 +4470,8 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                 className="tl-blade-line"
                 style={{
                   left: bladeHover.time * zoom,
-                  top:
-                    RULER_HEIGHT +
-                    (pulseOverlay ? PULSE_LANE_HEIGHT : 0) +
-                    bladeHover.index * LANE_HEIGHT,
-                  height: LANE_HEIGHT,
+                  top: bladeTop,
+                  height: bladeHeight,
                 }}
               >
                 <svg
@@ -3644,6 +4497,243 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
           </div>
         </div>
       </div>
+
+      {inspectorOpen && (
+        <ClipInspector
+          key={primaryClip?.id ?? "none"}
+          clip={primaryClip}
+          nextClip={primaryNextClip}
+          maxOverlap={primaryMaxOverlap}
+          selectedCount={selectedClips.length}
+          onClose={() => setInspectorOpen(false)}
+          onBeginLive={beginLiveEdit}
+          onEndLive={endLiveEdit}
+          onEffectsPreview={(patch) => {
+            if (primaryClip) {
+              previewClipEffects(primaryClip.id, patch);
+            }
+          }}
+          onEffectsCommit={(patch) => {
+            if (primaryClip) {
+              commitClipEffects(primaryClip.id, patch);
+            }
+          }}
+          onResetEffects={() => {
+            if (primaryClip) {
+              commitResetClipEffects(primaryClip.id);
+            }
+          }}
+          onVolumePreview={(value) => {
+            if (primaryClip) {
+              previewClipVolume(primaryClip.id, value);
+            }
+          }}
+          onTransition={(patch) => {
+            if (primaryClip) {
+              commitClipTransition(primaryClip.id, patch);
+            }
+          }}
+          onOverlapPreview={(overlap) => {
+            if (primaryClip) {
+              previewTransitionOverlap(primaryClip.id, overlap);
+            }
+          }}
+        />
+      )}
+
+      {editMenu && (
+        <>
+          <div
+            className="tl-menu-backdrop"
+            onMouseDown={() => setEditMenu(null)}
+            onContextMenu={(event) => event.preventDefault()}
+          />
+          <div
+            className="tl-edit-menu"
+            role="menu"
+            aria-label="Меню правки"
+            style={{
+              left: Math.min(editMenu.x, Math.max(8, window.innerWidth - 300)),
+              top: Math.min(editMenu.y, Math.max(8, window.innerHeight - 540)),
+            }}
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <div className="file-menu-caption">Edit</div>
+            <button
+              className="tl-menu-item"
+              type="button"
+              onClick={() => editMenuAction(() => setInspectorOpen((open) => !open))}
+            >
+              <span>{inspectorOpen ? "Hide clip inspector" : "Show clip inspector"}</span>
+            </button>
+            <div className="tl-menu-sep" />
+            <button
+              className="tl-menu-item"
+              type="button"
+              disabled={!hasSelection}
+              onClick={() => editMenuAction(rippleDeleteSelected)}
+            >
+              <span>Ripple delete</span>
+              <kbd>Shift+Del</kbd>
+            </button>
+            <button
+              className="tl-menu-item"
+              type="button"
+              disabled={selectedClips.length < 2}
+              onClick={() => editMenuAction(groupSelected)}
+            >
+              <span>Group</span>
+              <kbd>Ctrl+G</kbd>
+            </button>
+            <button
+              className="tl-menu-item"
+              type="button"
+              disabled={!selectionHasGroup}
+              onClick={() => editMenuAction(ungroupSelected)}
+            >
+              <span>Ungroup</span>
+              <kbd>Ctrl+Shift+G</kbd>
+            </button>
+            <div className="tl-menu-sep" />
+            <button
+              className="tl-menu-item"
+              type="button"
+              disabled={!hasSelection || doc.settings.snap === "off"}
+              onClick={() => editMenuAction(quantizeSelected)}
+            >
+              <span>Quantize to grid</span>
+              <kbd>Q</kbd>
+            </button>
+            <button
+              className="tl-menu-item"
+              type="button"
+              disabled={selectedClips.length < 2}
+              onClick={() => editMenuAction(() => alignSelected("left"))}
+            >
+              <span>Align left</span>
+            </button>
+            <button
+              className="tl-menu-item"
+              type="button"
+              disabled={selectedClips.length < 2}
+              onClick={() => editMenuAction(() => alignSelected("right"))}
+            >
+              <span>Align right</span>
+            </button>
+            <button
+              className="tl-menu-item"
+              type="button"
+              disabled={!hasSelection}
+              onClick={() => editMenuAction(() => alignSelected("playhead"))}
+            >
+              <span>Align to playhead</span>
+            </button>
+            <button
+              className="tl-menu-item"
+              type="button"
+              disabled={!hasSelection || timelineSections.length === 0}
+              onClick={() => editMenuAction(fitSelectedToSection)}
+            >
+              <span>Fit to section</span>
+              <kbd>F</kbd>
+            </button>
+            <div className="tl-menu-sep" />
+            <button
+              className="tl-menu-item"
+              type="button"
+              onClick={() => editMenuAction(setInAtPlayhead)}
+            >
+              <span>Set In at playhead</span>
+              <kbd>I</kbd>
+            </button>
+            <button
+              className="tl-menu-item"
+              type="button"
+              onClick={() => editMenuAction(setOutAtPlayhead)}
+            >
+              <span>Set Out at playhead</span>
+              <kbd>O</kbd>
+            </button>
+            <button
+              className="tl-menu-item"
+              type="button"
+              disabled={!hasInOut}
+              onClick={() => editMenuAction(clearInOut)}
+            >
+              <span>Clear In/Out</span>
+              <kbd>Shift+I/O</kbd>
+            </button>
+            <button
+              className="tl-menu-item"
+              type="button"
+              disabled={!canLoopFromContext}
+              onClick={() => editMenuAction(setLoopFromContext)}
+            >
+              <span>Loop region from In/Out or selection</span>
+              <kbd>R</kbd>
+            </button>
+            <button
+              className="tl-menu-item"
+              type="button"
+              disabled={!doc.loopRegion}
+              onClick={() => editMenuAction(clearLoopRegion)}
+            >
+              <span>Clear loop region</span>
+              <kbd>Shift+R</kbd>
+            </button>
+            <div className="tl-menu-sep" />
+            <button
+              className="tl-menu-item"
+              type="button"
+              onClick={() => editMenuAction(() => setShortcutsOpen(true))}
+            >
+              <span>Keyboard shortcuts</span>
+              <kbd>?</kbd>
+            </button>
+          </div>
+        </>
+      )}
+
+      {shortcutsOpen && (
+        <div
+          className="tl-dialog-backdrop"
+          role="presentation"
+          onMouseDown={() => setShortcutsOpen(false)}
+        >
+          <div
+            className="tl-shortcuts"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Горячие клавиши"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <div className="tl-shortcuts-head">
+              <span>Горячие клавиши</span>
+              <button
+                type="button"
+                className="icon-button"
+                aria-label="Закрыть справку"
+                onClick={() => setShortcutsOpen(false)}
+              >
+                <X size={14} />
+              </button>
+            </div>
+            <div className="tl-shortcuts-grid">
+              {SHORTCUT_GROUPS.map((group) => (
+                <section className="tl-shortcuts-group" key={group.title}>
+                  <h4>{group.title}</h4>
+                  {group.items.map((item) => (
+                    <div className="tl-shortcut-row" key={`${item.keys}-${item.label}`}>
+                      <kbd>{item.keys}</kbd>
+                      <span>{item.label}</span>
+                    </div>
+                  ))}
+                </section>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {contextMenu && (
         <>
@@ -3678,6 +4768,14 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                 >
                   Duplicate
                 </button>
+                <button
+                  className="tl-menu-item"
+                  type="button"
+                  disabled={menuLocked}
+                  onClick={menuRippleDeleteClip}
+                >
+                  Ripple delete
+                </button>
                 <div className="tl-menu-sep" />
                 <button
                   className="tl-menu-item"
@@ -3688,7 +4786,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                   Split at playhead
                 </button>
                 <button
-                  className="tl-menu-item danger"
+                  className="tl-menu-item"
                   type="button"
                   disabled={menuLocked}
                   onClick={menuDeleteClip}
@@ -3699,6 +4797,40 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                 <button className="tl-menu-item" type="button" onClick={menuToggleClipOnlyLock}>
                   {menuClip?.locked ? "Unlock clip" : "Lock clip"}
                 </button>
+                <button
+                  className="tl-menu-item"
+                  type="button"
+                  onClick={() => {
+                    openClipProperties(menuClip ?? docRef.current.clips[0]);
+                    closeContextMenu();
+                  }}
+                  disabled={!menuClip}
+                >
+                  Clip properties…
+                </button>
+                <button
+                  className="tl-menu-item"
+                  type="button"
+                  disabled={selectedClips.length < 2}
+                  onClick={() => {
+                    groupSelected();
+                    closeContextMenu();
+                  }}
+                >
+                  Group selection
+                </button>
+                <button
+                  className="tl-menu-item"
+                  type="button"
+                  disabled={!selectionHasGroup}
+                  onClick={() => {
+                    ungroupSelected();
+                    closeContextMenu();
+                  }}
+                >
+                  Ungroup
+                </button>
+                <div className="tl-menu-sep" />
                 <button className="tl-menu-item" type="button" onClick={menuToggleClipLock}>
                   {menuTrack?.locked ? "Unlock track" : "Lock track"}
                 </button>

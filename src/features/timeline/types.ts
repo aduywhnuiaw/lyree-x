@@ -8,6 +8,79 @@ import type {
 
 export type TrackKind = "text" | "video" | "audio";
 export type ClipKind = "text" | "video" | "image" | "audio";
+export type TrackRole = "music" | "sfx";
+
+export type TransitionType =
+  | "crossfade"
+  | "dip-black"
+  | "dip-white"
+  | "glitch"
+  | "slide"
+  | "zoom"
+  | "whip";
+
+export type Transition = {
+  type: TransitionType;
+  /** Visible blend length in seconds, always <= overlap. */
+  duration: number;
+  /** Overlap with the following clip on the same track, seconds. */
+  overlap: number;
+};
+
+export type BlendMode =
+  | "normal"
+  | "multiply"
+  | "screen"
+  | "overlay"
+  | "soft-light"
+  | "lighten"
+  | "darken"
+  | "add";
+
+export type ClipTransform = {
+  /** Horizontal offset in frame widths, -1..1. */
+  x: number;
+  /** Vertical offset in frame heights, -1..1. */
+  y: number;
+  /** Uniform scale, 0.1..4. */
+  scale: number;
+  /** Rotation in degrees, -180..180. */
+  rotation: number;
+};
+
+export type ClipColor = {
+  /** -100..100, 0 is neutral. */
+  brightness: number;
+  contrast: number;
+  saturation: number;
+  /** -100..100, negative = green, positive = magenta. */
+  tint: number;
+};
+
+export type ClipEffects = {
+  /** 0..1, default 1. */
+  opacity: number;
+  blendMode: BlendMode;
+  transform: ClipTransform;
+  color: ClipColor;
+  /** Playback rate multiplier, 0.25..4, default 1. */
+  speed: number;
+  reverse: boolean;
+};
+
+export type OverlayKind = "grain" | "light-leak" | "vhs" | "glitch";
+
+export type TimelineEffect = {
+  id: string;
+  kind: OverlayKind;
+  start: number;
+  duration: number;
+  /** 0..1, default 0.5. */
+  intensity: number;
+  enabled: boolean;
+};
+
+export type TimeRange = { start: number; end: number };
 
 export type SnapMode =
   | "bar"
@@ -28,6 +101,10 @@ export type Track = {
   solo: boolean;
   locked: boolean;
   hidden: boolean;
+  /** Audio tracks: main music lane or the SFX lane. */
+  role?: TrackRole;
+  /** Lane height in px; clamped to MIN/MAX_TRACK_HEIGHT. Defaults to LANE_HEIGHT. */
+  height?: number;
 };
 
 export type Clip = {
@@ -55,6 +132,14 @@ export type Clip = {
   textStyle?: string;
   /** Per-clip Pulse lock: preserved by regeneration and non-editable manually. */
   locked?: boolean;
+  /** Per-clip transform, opacity, blend, speed, reverse and color basics. */
+  effects?: ClipEffects;
+  /** Audio gain, 0..2, default 1. */
+  volume?: number;
+  /** Clips sharing a group id select, move and ripple as one unit. */
+  groupId?: string;
+  /** Transition from this clip into the following clip on the same track. */
+  transition?: Transition;
 };
 
 export type TimelineSettings = {
@@ -123,6 +208,14 @@ export type TimelineDoc = {
   generate?: GenerateSettings;
   /** Optional explicit lyric lines with word timings (defensive fallback). */
   lyricLines?: LyricLine[];
+  /** Timed overlay effects rendered in the FX lane. */
+  effects?: TimelineEffect[];
+  /** In point on the ruler, seconds, or null. */
+  inPoint?: number | null;
+  /** Out point on the ruler, seconds, or null. */
+  outPoint?: number | null;
+  /** Loop playback range, seconds, or null for the whole timeline. */
+  loopRegion?: TimeRange | null;
 };
 
 export type MediaLike = {
@@ -137,7 +230,36 @@ export type MediaLike = {
 };
 
 export const LANE_HEIGHT = 56;
+export const MIN_TRACK_HEIGHT = 36;
+export const MAX_TRACK_HEIGHT = 160;
+export const FX_LANE_HEIGHT = 40;
 export const RULER_HEIGHT = 34;
+export const MIN_CLIP_DURATION = 0.1;
+export const BLEND_MODES: { value: BlendMode; label: string }[] = [
+  { value: "normal", label: "Normal" },
+  { value: "multiply", label: "Multiply" },
+  { value: "screen", label: "Screen" },
+  { value: "overlay", label: "Overlay" },
+  { value: "soft-light", label: "Soft light" },
+  { value: "lighten", label: "Lighten" },
+  { value: "darken", label: "Darken" },
+  { value: "add", label: "Add" },
+];
+export const TRANSITION_TYPES: { value: TransitionType; label: string }[] = [
+  { value: "crossfade", label: "Crossfade" },
+  { value: "dip-black", label: "Dip to black" },
+  { value: "dip-white", label: "Dip to white" },
+  { value: "glitch", label: "Glitch" },
+  { value: "slide", label: "Slide" },
+  { value: "zoom", label: "Zoom" },
+  { value: "whip", label: "Whip pan" },
+];
+export const OVERLAY_KINDS: { value: OverlayKind; label: string; title: string }[] = [
+  { value: "grain", label: "Grain", title: "Зерно" },
+  { value: "light-leak", label: "Leak", title: "Световой засвет" },
+  { value: "vhs", label: "VHS", title: "VHS" },
+  { value: "glitch", label: "Glitch", title: "Глитч" },
+];
 export const SNAP_MODES: { value: SnapMode; label: string }[] = [
   { value: "bar", label: "Bar" },
   { value: "1/2", label: "1/2" },
@@ -168,11 +290,23 @@ export function defaultSettings(): TimelineSettings {
   };
 }
 
+export function defaultClipEffects(): ClipEffects {
+  return {
+    opacity: 1,
+    blendMode: "normal",
+    transform: { x: 0, y: 0, scale: 1, rotation: 0 },
+    color: { brightness: 0, contrast: 0, saturation: 0, tint: 0 },
+    speed: 1,
+    reverse: false,
+  };
+}
+
 export function defaultTracks(): Track[] {
   return [
-    { id: "text", name: "Text", kind: "text", muted: false, solo: false, locked: false, hidden: false },
-    { id: "video", name: "Video", kind: "video", muted: false, solo: false, locked: false, hidden: false },
-    { id: "audio", name: "Audio", kind: "audio", muted: false, solo: false, locked: false, hidden: false },
+    { id: "text", name: "Text", kind: "text", muted: false, solo: false, locked: false, hidden: false, height: LANE_HEIGHT },
+    { id: "video", name: "Video", kind: "video", muted: false, solo: false, locked: false, hidden: false, height: LANE_HEIGHT },
+    { id: "audio", name: "Audio", kind: "audio", role: "music", muted: false, solo: false, locked: false, hidden: false, height: LANE_HEIGHT },
+    { id: "sfx", name: "SFX", kind: "audio", role: "sfx", muted: false, solo: false, locked: false, hidden: false, height: LANE_HEIGHT },
   ];
 }
 
@@ -184,6 +318,10 @@ export function emptyDoc(): TimelineDoc {
     markers: [],
     settings: defaultSettings(),
     lyrics: emptyLyrics(),
+    effects: [],
+    inPoint: null,
+    outPoint: null,
+    loopRegion: null,
   };
 }
 
@@ -354,13 +492,39 @@ export function overlapsOnTrack(clips: Clip[]): { start: number; end: number }[]
   return regions;
 }
 
-/** Dev-only stress fixture for the 100-clip / 60 fps acceptance run. */
+/** Clamp a track height to the supported range; invalid values fall back to LANE_HEIGHT. */
+export function trackHeight(track: Pick<Track, "height">): number {
+  const raw = track.height;
+  if (typeof raw !== "number" || !Number.isFinite(raw)) {
+    return LANE_HEIGHT;
+  }
+  return Math.min(MAX_TRACK_HEIGHT, Math.max(MIN_TRACK_HEIGHT, Math.round(raw)));
+}
+
+/** Top offset of each track inside the lanes stack (excludes FX lane). */
+export function trackOffsets(tracks: Track[]): number[] {
+  const offsets: number[] = [];
+  let top = 0;
+  for (const track of tracks) {
+    offsets.push(top);
+    top += trackHeight(track);
+  }
+  return offsets;
+}
+
+export function totalTracksHeight(tracks: Track[]): number {
+  return tracks.reduce((sum, track) => sum + trackHeight(track), 0);
+}
+
+/** Dev-only stress fixture for the 100/200-clip acceptance runs. */
 export function stressDoc(count = 100): TimelineDoc {
   const doc = emptyDoc();
   const tracks = doc.tracks;
   for (let index = 0; index < count; index += 1) {
     const track = tracks[index % tracks.length];
     const kind: ClipKind = track.kind === "audio" ? "audio" : track.kind === "text" ? "text" : "video";
+    const row = Math.floor(index / tracks.length);
+    const groupId = row % 10 < 2 ? `stress-group-${Math.floor(row / 10)}` : undefined;
     doc.clips.push({
       id: newId("stress"),
       trackId: track.id,
@@ -370,8 +534,14 @@ export function stressDoc(count = 100): TimelineDoc {
       start: Math.floor(index / tracks.length) * 1.6,
       duration: 1.4,
       offset: 0,
+      sourceDuration: track.kind === "text" ? undefined : 4,
+      groupId,
     });
   }
+  doc.effects = [
+    { id: "stress-fx-grain", kind: "grain", start: 0, duration: Math.max(4, count * 0.4), intensity: 0.4, enabled: true },
+    { id: "stress-fx-vhs", kind: "vhs", start: 2, duration: Math.max(2, count * 0.2), intensity: 0.3, enabled: true },
+  ];
   doc.settings.zoom = 24;
   return doc;
 }
