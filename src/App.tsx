@@ -26,6 +26,9 @@ import { GeneratePanel } from "./features/generate/GeneratePanel";
 import { LyricsPanel } from "./features/lyrics/LyricsPanel";
 import { MediaPanel } from "./features/media/MediaPanel";
 import { SpikePanel } from "./features/spike/SpikePanel";
+import { TextInspector } from "./features/text/TextInspector";
+import { TextPreview } from "./features/text/TextPreview";
+import { flushTextStudioSaves, useResolution } from "./features/text/textStore";
 import { Timeline } from "./features/timeline/Timeline";
 import { flushProjectSaves } from "./lib/projectStore";
 import { isTauri } from "./lib/tauri";
@@ -50,6 +53,12 @@ type ProjectSummary = {
 function projectNameFromPath(path: string): string {
   const name = path.split(/[\\/]/).pop() ?? "Untitled project";
   return name.replace(/\.lyrx$/i, "");
+}
+
+function aspectLabel(width: number, height: number): string {
+  const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+  const divisor = gcd(width, height) || 1;
+  return `${Math.round(width / divisor)}:${Math.round(height / divisor)}`;
 }
 
 const navItems = [
@@ -104,6 +113,7 @@ export default function App() {
   const [spikeOpen, setSpikeOpen] = useState(autoSpike);
   const [timingsOpen, setTimingsOpen] = useState(true);
   const [isPlaying, setIsPlaying] = useState(false);
+  const resolution = useResolution();
   const [fileMenuOpen, setFileMenuOpen] = useState(false);
   const [projectMenuOpen, setProjectMenuOpen] = useState(false);
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
@@ -128,8 +138,13 @@ export default function App() {
     }
   }
 
-  async function preserveCurrentWork(): Promise<string | null> {
+  async function flushAllSaves(): Promise<void> {
+    await flushTextStudioSaves();
     await flushProjectSaves();
+  }
+
+  async function preserveCurrentWork(): Promise<string | null> {
+    await flushAllSaves();
     const state = await invoke<{
       media?: unknown[];
       timeline?: { clips?: unknown[]; lyrics?: { lines?: unknown[] } } | null;
@@ -197,7 +212,7 @@ export default function App() {
       return;
     }
     try {
-      await flushProjectSaves();
+      await flushAllSaves();
       const state = (await invoke("load_project_state")) ?? {
         version: 1,
         media: [],
@@ -249,7 +264,7 @@ export default function App() {
       return;
     }
     try {
-      await flushProjectSaves();
+      await flushAllSaves();
       const state = (await invoke("load_project_state")) ?? {
         version: 1,
         media: [],
@@ -394,7 +409,7 @@ export default function App() {
     void getCurrentWindow()
       .onCloseRequested(async (event) => {
         event.preventDefault();
-        await flushProjectSaves();
+        await flushAllSaves();
         await getCurrentWindow().destroy();
       })
       .then((stop) => {
@@ -413,7 +428,7 @@ export default function App() {
     } else if (action === "maximize") {
       await appWindow.toggleMaximize();
     } else {
-      await flushProjectSaves();
+      await flushAllSaves();
       await appWindow.close();
     }
   }
@@ -616,19 +631,13 @@ export default function App() {
             <div className="preview-stage">
               <div className="preview-frame">
                 <div className="preview-glow" />
-              <div className="preview-hud">
-                <span className="mono">PREVIEW · 16:9</span>
-                <span className="mono">128 BPM</span>
-              </div>
-              <div className="lyric-composition">
-                <span className="lyric-white">Я ТАК</span>
-                <span className="lyric-accent">ХОЧУ</span>
-              </div>
-              <div className="safe-zone" />
-                <div className="preview-footer">
-                  <span className="mono">00:12.480 / 00:36.000</span>
-                  <span className="mono muted">Bar 7 · Chorus</span>
+                <div className="preview-hud">
+                  <span className="mono">
+                    PREVIEW · {aspectLabel(resolution.width, resolution.height)}
+                  </span>
+                  <span className="mono">128 BPM</span>
                 </div>
+                <TextPreview />
               </div>
             </div>
 
@@ -680,84 +689,7 @@ export default function App() {
             <button type="button">Settings</button>
           </div>
 
-          <div className="inspector-body">
-            <label className="field">
-              <span className="field-label">Text</span>
-              <textarea defaultValue="Я так хочу" rows={2} />
-            </label>
-
-            <div className="field-grid">
-              <label className="field">
-                <span className="field-label">Font</span>
-                <select defaultValue="Unbounded">
-                  <option>Unbounded</option>
-                  <option>Oswald</option>
-                  <option>Caveat</option>
-                </select>
-              </label>
-              <label className="field">
-                <span className="field-label">Weight</span>
-                <select defaultValue="Bold">
-                  <option>Bold</option>
-                  <option>Black</option>
-                  <option>Medium</option>
-                </select>
-              </label>
-            </div>
-
-            <div className="field-row compact-row">
-              <span className="field-label">Color</span>
-              <span className="color-swatch content-swatch" />
-            </div>
-
-            <label className="field">
-              <span className="field-row">
-                <span className="field-label">Size</span>
-                <span className="mono muted">120%</span>
-              </span>
-              <input type="range" min={70} max={160} defaultValue={120} />
-            </label>
-
-            <label className="field">
-              <span className="field-row">
-                <span className="field-label">Position X</span>
-                <span className="mono muted">50%</span>
-              </span>
-              <input type="range" min={0} max={100} defaultValue={50} />
-            </label>
-
-            <label className="field">
-              <span className="field-row">
-                <span className="field-label">Position Y</span>
-                <span className="mono muted">62%</span>
-              </span>
-              <input type="range" min={0} max={100} defaultValue={62} />
-            </label>
-
-            <label className="field">
-              <span className="field-label">Animation</span>
-              <select defaultValue="Fade in">
-                <option>Fade in</option>
-                <option>Karaoke fill</option>
-                <option>Pop</option>
-                <option>Typewriter</option>
-              </select>
-            </label>
-
-            <div className="inspector-divider" />
-
-            <div className="word-style">
-              <div>
-                <span className="field-label">Word override</span>
-                <strong>«хочу»</strong>
-              </div>
-              <span className="color-swatch content-swatch" />
-            </div>
-
-            <button className="ghost wide" type="button">
-              Apply to all lines
-            </button>
-          </div>
+          <TextInspector />
         </aside>
       </div>
 

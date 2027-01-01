@@ -1,0 +1,263 @@
+{
+  "steps": [
+    {
+      "step": "initial+preset-gallery",
+      "initial": {
+        "width": 1920,
+        "height": 1080,
+        "mode": "demo",
+        "preset": "ref-kinetic",
+        "inspector": true,
+        "canvasCss": "708px",
+        "safeZone": true
+      }
+    },
+    {
+      "step": "alignment",
+      "leftAligned": {
+        "count": 41288,
+        "minX": 954,
+        "maxX": 1918,
+        "minY": 410,
+        "maxY": 712,
+        "width": 964,
+        "height": 302
+      },
+      "centered": {
+        "count": 44541,
+        "minX": 412,
+        "maxX": 1516,
+        "minY": 410,
+        "maxY": 712,
+        "width": 1104,
+        "height": 302
+      }
+    },
+    {
+      "step": "safe-zone+wrap",
+      "safeZoneOff": 0,
+      "safeZoneOn": 1,
+      "wrappedBox": {
+        "count": 26819,
+        "minX": 386,
+        "maxX": 1532,
+        "minY": 800,
+        "maxY": 1022,
+        "width": 1146,
+        "height": 222
+      },
+      "singleLineBox": {
+        "count": 7607,
+        "minX": 260,
+        "maxX": 1660,
+        "minY": 892,
+        "maxY": 924,
+        "width": 1400,
+        "height": 32
+      }
+    },
+    {
+      "step": "preset-save-export-import",
+      "savedPreset": "custom-мой-почерк",
+      "savedOptions": [
+        "Kinetic Stack",
+        "Neon Karaoke",
+        "Editorial Serif",
+        "Broadcast Glitch",
+        "Karaoke",
+        "Clean Caption",
+        "Handwritten",
+        "Mono Typewriter",
+        "Мой почерк"
+      ],
+      "suggestedName": "мой-почерк.lyree-text.json",
+      "exportedKind": "lyree-x.text-preset",
+      "exportedVersion": 1,
+      "exportedPresetName": "Мой почерк",
+      "importedValue": "custom-import-handwriting",
+      "importStatus": "Импортирован пресет «Импорт почерка»"
+    },
+    {
+      "step": "custom-font",
+      "fontState": {
+        "value": "LXCustom_caveat_cyrillic_700_normal_3xq2oj",
+        "options": [
+          {
+            "value": "Unbounded",
+            "text": "Unbounded"
+          },
+          {
+            "value": "IBM Plex Sans",
+            "text": "IBM Plex Sans"
+          },
+          {
+            "value": "IBM Plex Mono",
+            "text": "IBM Plex Mono"
+          },
+          {
+            "value": "Oswald",
+            "text": "Oswald"
+          },
+          {
+            "value": "Caveat",
+            "text": "Caveat"
+          },
+          {
+            "value": "Playfair Display",
+            "text": "Playfair Display"
+          },
+          {
+            "value": "LXCustom_caveat_cyrillic_700_normal_3xq2oj",
+            "text": "caveat-cyrillic-700-normal"
+          }
+        ]
+      },
+      "fontStatus": "Шрифт «caveat-cyrillic-700-normal» импортирован",
+      "fontAfterDelete": "IBM Plex Sans",
+      "deleteStatus": "Шрифт «caveat-cyrillic-700-normal» удалён"
+    },
+    {
+      "step": "timeline-sync",
+      "mode": "timeline",
+      "footer": "00:09.021 / 00:10.400",
+      "meta": "Bar 5",
+      "leadOutBox": {
+        "count": 5701,
+        "minX": 708,
+        "maxX": 1214,
+        "minY": 820,
+        "maxY": 918,
+        "width": 506,
+        "height": 98
+      },
+      "afterLeadOutBox": {
+        "count": 0
+      },
+      "beforeLineBox": {
+        "count": 0
+      }
+    },
+    {
+      "step": "playback-fps",
+      "fps": {
+        "bestFps": 44.8,
+        "avgFps": 41.7,
+        "runs": [
+          44.8,
+          42.3,
+          38
+        ],
+        "before": "00:01.221 / 00:10.400",
+        "after": "00:03.199 / 00:10.400"
+      }
+    },
+    {
+      "step": "reduced-motion+multi",
+      "normalMotionBox": {
+        "count": 0
+      },
+      "reducedMotionBox": {
+        "count": 28312,
+        "minX": 402,
+        "maxX": 1520,
+        "minY": 470,
+        "maxY": 608,
+        "width": 1118,
+        "height": 138
+      },
+      "multiBox": {
+        "count": 19274,
+        "minX": 658,
+        "maxX": 1262,
+        "minY": 716,
+        "maxY": 1022,
+        "width": 604,
+        "height": 306
+      }
+    },
+    {
+      "step": "stage5-lyrics-integration",
+      "lyricMode": "timeline",
+      "lyricBox": {
+        "count": 6776,
+        "minX": 708,
+        "maxX": 1214,
+        "minY": 820,
+        "maxY": 920,
+        "width": 506,
+        "height": 100
+      },
+      "lyricOptions": [
+        "Я так хочу · 00:01",
+        "И снова в ночь · 00:06"
+      ],
+      "lyricClipText": [
+        "Я очень хочу"
+      ],
+      "editedOptions": [
+        "Я очень хочу · 00:01",
+        "И снова в ночь · 00:06"
+      ],
+      "undoneLyricClipText": [
+        "Я так хочу"
+      ]
+    },
+    {
+      "step": "clip-text-edit",
+      "editedClipText": [
+        "Новый текст"
+      ],
+      "undoneClipText": [
+        "Старый текст"
+      ]
+    },
+    {
+      "step": "renderer-bench",
+      "bench": {
+        "karaoke": {
+          "msPerFrame": 0.1977777777446641,
+          "frames": 90
+        },
+        "ref-neon": {
+          "msPerFrame": 0.24555555565489662,
+          "frames": 90
+        },
+        "ref-broadcast": {
+          "msPerFrame": 0.17777777777777778,
+          "frames": 90
+        },
+        "ref-kinetic": {
+          "msPerFrame": 0.1388888888888889,
+          "frames": 90
+        }
+      }
+    },
+    {
+      "step": "playback-fps-fresh",
+      "freshFps": {
+        "bestFps": 78,
+        "avgFps": 69.3,
+        "runs": [
+          78,
+          70.2,
+          59.7
+        ],
+        "displaySize": [
+          1440,
+          900
+        ]
+      }
+    },
+    {
+      "step": "font-persistence",
+      "persistedFont": true,
+      "loadedFaces": [
+        {
+          "family": "LXCustom_caveat_cyrillic_700_normal_3xq2oj",
+          "status": "loaded"
+        }
+      ]
+    }
+  ],
+  "consoleErrors": []
+}

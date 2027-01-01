@@ -1,0 +1,69 @@
+{
+  "kind": "lyree-x.text-preset",
+  "version": 1,
+  "exportedAt": "2027-01-01T20:54:39.747Z",
+  "preset": {
+    "id": "custom-мой-почерк",
+    "name": "Мой почерк",
+    "description": "Пользовательский пресет",
+    "category": "custom",
+    "fontFamily": "Caveat",
+    "fontWeight": 700,
+    "italic": false,
+    "fontSize": 180,
+    "uppercase": false,
+    "letterSpacing": 0,
+    "lineHeight": 0.95,
+    "fill": {
+      "color": "#f7f1e6",
+      "gradient": {
+        "enabled": false,
+        "from": "#ffffff",
+        "to": "#c9b2ec",
+        "angle": 0
+      }
+    },
+    "activeFill": {
+      "color": "#b79be0",
+      "gradient": {
+        "enabled": true,
+        "from": "#f3e8ff",
+        "to": "#8e74ae",
+        "angle": 0
+      }
+    },
+    "stroke": {
+      "enabled": false,
+      "color": "#0b0c0e",
+      "width": 3
+    },
+    "shadow": {
+      "enabled": true,
+      "color": "#000000",
+      "blur": 20,
+      "offsetX": 0,
+      "offsetY": 7,
+      "opacity": 0.5
+    },
+    "glow": {
+      "enabled": true,
+      "color": "#8e74ae",
+      "blur": 18,
+      "strength": 0.3
+    },
+    "alignment": "center",
+    "positionX": 50,
+    "positionY": 53,
+    "maxWidth": 82,
+    "rotation": -2.5,
+    "autoFit": true,
+    "lineWrap": true,
+    "animation": "bounce",
+    "animationDuration": 0.55,
+    "leadIn": 0.2,
+    "leadOut": 0.45,
+    "karaokeMode": "wipe",
+    "glitchSeed": 1,
+    "wordOverrides": []
+  }
+}

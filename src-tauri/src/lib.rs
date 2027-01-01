@@ -528,7 +528,8 @@ fn save_project_to(path: String, state: serde_json::Value) -> Result<String, Str
     Ok(path.to_string_lossy().to_string())
 }
 
-/// Write an exported lyrics file (LRC/SRT/JSON/CSV) chosen through the save dialog.
+/// Write an exported text file (lyrics LRC/SRT/JSON/CSV or a text preset)
+/// chosen through the save dialog. Shared by Stage 5 and Stage 6.
 #[tauri::command]
 fn write_text_file(path: String, contents: String) -> Result<String, String> {
     let path = PathBuf::from(&path);
@@ -628,6 +629,173 @@ async fn analyze_audio(
     Ok(analysis)
 }
 
+const MAX_TEXT_FILE_BYTES: u64 = 2 * 1024 * 1024;
+const MAX_FONT_BYTES: u64 = 24 * 1024 * 1024;
+const FONT_EXTENSIONS: [&str; 4] = ["ttf", "otf", "woff", "woff2"];
+
+/// Reads a small UTF-8 text file (text presets) picked by the user through
+/// the native dialog. Size-limited so a wrong pick cannot freeze the app.
+#[tauri::command]
+fn read_text_file(path: String) -> Result<String, String> {
+    let file = PathBuf::from(&path);
+    let metadata =
+        std::fs::metadata(&file).map_err(|error| format!("Не удалось открыть файл: {error}"))?;
+    if !metadata.is_file() {
+        return Err("Файл не найден".to_string());
+    }
+    if metadata.len() > MAX_TEXT_FILE_BYTES {
+        return Err("Файл слишком большой (лимит 2 МБ)".to_string());
+    }
+    std::fs::read_to_string(&file).map_err(|error| format!("Не удалось прочитать файл: {error}"))
+}
+
+#[derive(Debug, Clone, Serialize)]
+struct CustomFontInfo {
+    id: String,
+    family: String,
+    file_name: String,
+    path: String,
+    size: u64,
+}
+
+fn fonts_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    let dir = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|error| format!("Не удалось получить app data dir: {error}"))?
+        .join("fonts");
+    std::fs::create_dir_all(&dir)
+        .map_err(|error| format!("Не удалось создать папку шрифтов: {error}"))?;
+    Ok(dir)
+}
+
+/// Keeps letters/digits (including Cyrillic), spaces, dashes and underscores so
+/// custom font files stay human-readable in the app data folder without ever
+/// allowing path traversal.
+fn sanitize_font_stem(name: &str) -> Option<String> {
+    let stem = Path::new(name).file_stem()?.to_string_lossy();
+    let cleaned: String = stem
+        .chars()
+        .filter(|ch| ch.is_alphanumeric() || *ch == '-' || *ch == '_' || *ch == ' ')
+        .collect();
+    let trimmed = cleaned.trim().trim_matches(['-', '_', ' ']).trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    Some(trimmed.chars().take(64).collect())
+}
+
+fn font_info_from_path(path: &Path) -> Option<CustomFontInfo> {
+    let ext = path.extension()?.to_string_lossy().to_lowercase();
+    if !FONT_EXTENSIONS.contains(&ext.as_str()) {
+        return None;
+    }
+    let metadata = path.metadata().ok()?;
+    if !metadata.is_file() || metadata.len() == 0 {
+        return None;
+    }
+    let id = path.file_stem()?.to_string_lossy().to_string();
+    let file_name = path.file_name()?.to_string_lossy().to_string();
+    Some(CustomFontInfo {
+        family: id.clone(),
+        id,
+        file_name,
+        path: path.to_string_lossy().to_string(),
+        size: metadata.len(),
+    })
+}
+
+#[tauri::command]
+fn list_custom_fonts(app: tauri::AppHandle) -> Result<Vec<CustomFontInfo>, String> {
+    let dir = fonts_dir(&app)?;
+    let mut fonts = Vec::new();
+    if let Ok(entries) = std::fs::read_dir(&dir) {
+        for entry in entries.flatten() {
+            if let Some(info) = font_info_from_path(&entry.path()) {
+                fonts.push(info);
+            }
+        }
+    }
+    fonts.sort_by_key(|font| font.family.to_lowercase());
+    Ok(fonts)
+}
+
+#[tauri::command]
+fn import_custom_font(app: tauri::AppHandle, path: String) -> Result<CustomFontInfo, String> {
+    let source = PathBuf::from(&path);
+    let ext = source
+        .extension()
+        .and_then(|value| value.to_str())
+        .map(|value| value.to_lowercase())
+        .unwrap_or_default();
+    if !FONT_EXTENSIONS.contains(&ext.as_str()) {
+        return Err("Поддерживаются только TTF, OTF, WOFF и WOFF2".to_string());
+    }
+    let metadata =
+        std::fs::metadata(&source).map_err(|error| format!("Не удалось открыть шрифт: {error}"))?;
+    if !metadata.is_file() {
+        return Err("Файл шрифта не найден".to_string());
+    }
+    if metadata.len() == 0 {
+        return Err("Файл шрифта пуст".to_string());
+    }
+    if metadata.len() > MAX_FONT_BYTES {
+        return Err("Файл шрифта больше 24 МБ".to_string());
+    }
+    let family = sanitize_font_stem(
+        source
+            .file_name()
+            .and_then(|value| value.to_str())
+            .unwrap_or("Font"),
+    )
+    .ok_or_else(|| "Некорректное имя шрифта".to_string())?;
+    let dir = fonts_dir(&app)?;
+    let target = dir.join(format!("{family}.{ext}"));
+    std::fs::copy(&source, &target)
+        .map_err(|error| format!("Не удалось сохранить шрифт: {error}"))?;
+    let _ = app.asset_protocol_scope().allow_file(&target);
+    font_info_from_path(&target).ok_or_else(|| "Не удалось прочитать шрифт".to_string())
+}
+
+/// Loads a stored custom font as raw bytes (`ArrayBuffer` in JS). Used instead
+/// of an asset-protocol URL because the production CSP only allows
+/// `font-src 'self' data:`; raw binary avoids JSON array overhead as well.
+#[tauri::command]
+fn read_custom_font(app: tauri::AppHandle, id: String) -> Result<tauri::ipc::Response, String> {
+    let family =
+        sanitize_font_stem(&id).ok_or_else(|| "Некорректный идентификатор шрифта".to_string())?;
+    let dir = fonts_dir(&app)?;
+    for ext in FONT_EXTENSIONS {
+        let candidate = dir.join(format!("{family}.{ext}"));
+        if candidate.is_file() {
+            let bytes = std::fs::read(&candidate)
+                .map_err(|error| format!("Не удалось прочитать шрифт: {error}"))?;
+            return Ok(tauri::ipc::Response::new(bytes));
+        }
+    }
+    Err("Шрифт не найден".to_string())
+}
+
+#[tauri::command]
+fn delete_custom_font(app: tauri::AppHandle, id: String) -> Result<(), String> {
+    let family =
+        sanitize_font_stem(&id).ok_or_else(|| "Некорректный идентификатор шрифта".to_string())?;
+    let dir = fonts_dir(&app)?;
+    let mut removed = false;
+    for ext in FONT_EXTENSIONS {
+        let candidate = dir.join(format!("{family}.{ext}"));
+        if candidate.is_file() {
+            std::fs::remove_file(&candidate)
+                .map_err(|error| format!("Не удалось удалить шрифт: {error}"))?;
+            removed = true;
+        }
+    }
+    if !removed {
+        return Err("Шрифт не найден".to_string());
+    }
+    Ok(())
+}
+
 #[tauri::command]
 fn spike_paths(app: tauri::AppHandle) -> Result<serde_json::Value, String> {
     let cache: PathBuf = app
@@ -666,8 +834,37 @@ pub fn run() {
             load_project_from,
             projects_directory,
             list_projects,
+            read_text_file,
+            list_custom_fonts,
+            import_custom_font,
+            read_custom_font,
+            delete_custom_font,
             spike_paths
         ])
         .run(tauri::generate_context!())
         .expect("error while running Lyree X");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn font_stem_sanitizes_paths_and_keeps_cyrillic() {
+        assert_eq!(
+            sanitize_font_stem("../../evil.ttf").as_deref(),
+            Some("evil")
+        );
+        assert_eq!(
+            sanitize_font_stem("Caveat Bold.woff2").as_deref(),
+            Some("Caveat Bold")
+        );
+        assert_eq!(
+            sanitize_font_stem("Кириллица.ttf").as_deref(),
+            Some("Кириллица")
+        );
+        assert_eq!(sanitize_font_stem(""), None);
+        assert_eq!(sanitize_font_stem("___"), None);
+        assert_eq!(sanitize_font_stem(".."), None);
+    }
 }
