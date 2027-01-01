@@ -7232,3 +7232,444 @@ input[type="color"].tx-color::-webkit-color-swatch {
   pointer-events: none;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
 }
+
+/* Stage 10 — Export dialog */
+
+.export-dialog {
+  width: min(1220px, 95vw);
+  height: min(820px, 90vh);
+}
+
+.export-body {
+  display: grid;
+  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+
+.export-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  padding: 14px 16px 18px;
+  overflow-y: auto;
+  border-right: 1px solid var(--border);
+  background: linear-gradient(180deg, #181b1f 0%, #141619 100%);
+}
+
+.export-section {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.export-section:last-of-type {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.export-section h3,
+.export-queue h3 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.export-hint {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.export-muted {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.export-capabilities {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 9px;
+  border: 1px solid var(--border-soft);
+  border-radius: 3px;
+  background: var(--panel-soft);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.export-capabilities .ok {
+  color: var(--accent);
+}
+
+.export-capabilities .warn {
+  color: var(--warning);
+}
+
+.export-warning {
+  margin: 0;
+  padding: 7px 9px;
+  border: 1px solid rgba(201, 164, 94, 0.35);
+  border-radius: 3px;
+  background: rgba(201, 164, 94, 0.08);
+  color: var(--warning);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.export-errors {
+  margin: 0;
+  padding: 8px 10px 8px 24px;
+  border: 1px solid rgba(217, 106, 106, 0.4);
+  border-radius: 3px;
+  background: rgba(217, 106, 106, 0.08);
+  color: var(--danger);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.export-range-modes,
+.export-tool-row,
+.export-actions,
+.export-job-actions,
+.export-overlay-result {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.export-check {
+  margin-top: 2px;
+  font-size: 12px;
+}
+
+.export-path-row {
+  display: flex;
+  gap: 8px;
+}
+
+.export-path-row input {
+  flex: 1;
+  min-width: 0;
+  font-size: 11.5px;
+}
+
+.export-actions .primary {
+  min-width: 170px;
+}
+
+.export-actions .primary:disabled,
+.export-tool-row .ghost:disabled,
+.export-queue-head .ghost:disabled,
+.export-job-actions .ghost:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.export-queue {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 14px 16px 18px;
+  overflow-y: auto;
+  background: linear-gradient(180deg, #16191c 0%, #121417 100%);
+}
+
+.export-queue-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.export-queue-head > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.export-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 8px 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--panel-soft);
+  color: var(--steel);
+  font-size: 11.5px;
+}
+
+.export-job-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.export-job {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 11px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: linear-gradient(180deg, #1b1e23 0%, #17191d 100%);
+  box-shadow: var(--bevel);
+}
+
+.export-job.done {
+  border-color: rgba(163, 184, 108, 0.35);
+}
+
+.export-job.error {
+  border-color: rgba(217, 106, 106, 0.4);
+}
+
+.export-job-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+}
+
+.export-job-head .mono {
+  font-size: 10.5px;
+}
+
+.export-status {
+  flex: none;
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--panel-soft);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.export-status.rendering,
+.export-status.muxing,
+.export-status.preparing,
+.export-status.validating {
+  border-color: rgba(163, 184, 108, 0.35);
+  color: var(--accent);
+}
+
+.export-status.done {
+  border-color: rgba(163, 184, 108, 0.45);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.export-status.error {
+  border-color: rgba(217, 106, 106, 0.45);
+  color: var(--danger);
+}
+
+.export-status.cancelled {
+  color: var(--warning);
+}
+
+.export-job-path {
+  margin: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.export-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.export-progress-row .mono {
+  min-width: 38px;
+  text-align: right;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.export-progress {
+  flex: 1;
+  height: 7px;
+  overflow: hidden;
+  border: 1px solid var(--border-soft);
+  border-radius: 2px;
+  background: var(--panel-soft);
+}
+
+.export-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: 1px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-strong));
+  transition: width 140ms linear;
+}
+
+.export-job-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11.5px;
+}
+
+.export-error {
+  margin: 0;
+  padding: 8px 10px;
+  overflow-x: auto;
+  border: 1px solid rgba(217, 106, 106, 0.3);
+  border-radius: 3px;
+  background: rgba(217, 106, 106, 0.07);
+  color: var(--danger);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.export-result {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-top: 7px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.export-result-meta {
+  margin: 0;
+  color: var(--steel);
+  font-size: 10.5px;
+}
+
+.export-notes,
+.export-issues {
+  margin: 0;
+  padding: 6px 9px 6px 22px;
+  border: 1px solid var(--border-soft);
+  border-radius: 3px;
+  background: var(--panel-soft);
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.export-issues {
+  border-color: rgba(201, 164, 94, 0.3);
+  color: var(--warning);
+}
+
+.export-probe {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.export-verdict {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 9px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.export-verdict .mono {
+  font-weight: 400;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.export-verdict.ok {
+  border-color: rgba(163, 184, 108, 0.4);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.export-verdict.warn {
+  border-color: rgba(201, 164, 94, 0.4);
+  background: rgba(201, 164, 94, 0.08);
+  color: var(--warning);
+}
+
+.export-probe-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 12px;
+  margin: 0;
+}
+
+.export-probe-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.export-probe-grid dt {
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.export-probe-grid dd {
+  margin: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.export-side-tools .export-hint {
+  font-size: 10.5px;
+}
+
+.export-overlay-result {
+  justify-content: space-between;
+  padding: 7px 9px;
+  border: 1px solid rgba(163, 184, 108, 0.35);
+  border-radius: 3px;
+  background: var(--accent-soft);
+  font-size: 10.5px;
+  word-break: break-all;
+}
+
+@media (max-width: 1100px) {
+  .export-body {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+
+  .export-form {
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+    overflow-y: visible;
+  }
+
+  .export-queue {
+    overflow-y: visible;
+  }
+}

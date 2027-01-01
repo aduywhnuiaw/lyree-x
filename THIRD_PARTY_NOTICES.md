@@ -72,6 +72,7 @@ fonts by themselves.
 - **Radix UI** (`@radix-ui/react-dialog` and transitive primitives) — MIT.
 - **lucide-react** icons — ISC.
 - **@tauri-apps/api**, **@tauri-apps/plugin-dialog**, **@tauri-apps/cli** — MIT / Apache-2.0.
+- **mediabunny** (`1.66.8`) — **MPL-2.0** (file-level weak copyleft; used for WebCodecs MP4 muxing and frame-accurate media decoding in the export path). Source: <https://github.com/Vanilagy/mediabunny>.
 - **@fontsource/*** — MIT packaging (fonts under OFL-1.1 above).
 - Full list pinned in `package-lock.json`; production dependency licenses are
   checked by `scripts/check-licenses.mjs` (see `docs/LICENSING.md`).
@@ -92,6 +93,11 @@ fonts by themselves.
 
 - FFmpeg is an **LGPL sidecar binary**, built separately and not a Rust crate
   dependency; it is therefore not governed by `deny.toml`.
+- Export encoding defaults to **WebCodecs H.264** in WebView2 and **NVENC**
+  (`h264_nvenc` / `hevc_nvenc`) in the FFmpeg sidecar — neither requires GPL
+  codecs. `libx264` / `libx265` are only used by the developer's local FFmpeg
+  as an explicit CPU fallback when NVENC is unavailable, are surfaced in the
+  export result, and are **not** bundled in the shipped LGPL FFmpeg sidecar.
 - The Lyree X application is **AGPL-3.0-or-later**; permissive dependencies are
   compatible with it.
 - Adding an LGPL/GPL Rust crate requires an explicit decision and a documented

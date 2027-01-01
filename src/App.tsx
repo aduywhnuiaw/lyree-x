@@ -22,6 +22,7 @@ import {
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
+import { ExportDialog } from "./features/export/ExportDialog";
 import { GeneratePanel } from "./features/generate/GeneratePanel";
 import { LyricsPanel } from "./features/lyrics/LyricsPanel";
 import { MediaPanel } from "./features/media/MediaPanel";
@@ -112,6 +113,7 @@ export default function App() {
   const [activeNav, setActiveNav] = useState("generate");
   const [spikeOpen, setSpikeOpen] = useState(autoSpike);
   const [timingsOpen, setTimingsOpen] = useState(true);
+  const [exportOpen, setExportOpen] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const resolution = useResolution();
   const [fileMenuOpen, setFileMenuOpen] = useState(false);
@@ -506,6 +508,17 @@ export default function App() {
                 <button className="file-menu-item" type="button" onClick={() => void saveProjectAs()}>
                   Save as…
                 </button>
+                <button
+                  className="file-menu-item"
+                  type="button"
+                  onClick={() => {
+                    setFileMenuOpen(false);
+                    setProjectMenuOpen(false);
+                    setExportOpen(true);
+                  }}
+                >
+                  Export…
+                </button>
                 <div className="file-menu-sep" />
                 <div className="file-menu-caption">Projects</div>
                 {renderProjectItems()}
@@ -549,7 +562,7 @@ export default function App() {
           <button className="ghost compact" type="button">
             16:9 <ChevronDown size={13} />
           </button>
-          <button className="primary compact" type="button">
+          <button className="primary compact" type="button" onClick={() => setExportOpen(true)}>
             <Download size={15} /> Export
           </button>
         </div>
@@ -694,6 +707,8 @@ export default function App() {
       </div>
 
       <Timeline onOpenTimings={() => setTimingsOpen(true)} />
+
+      <ExportDialog open={exportOpen} onOpenChange={setExportOpen} projectName={projectName} />
 
       {spikeOpen && <SpikePanel onClose={() => setSpikeOpen(false)} autoRun={autoSpike} />}
     </div>

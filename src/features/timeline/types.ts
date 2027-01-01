@@ -107,6 +107,9 @@ export type Track = {
   height?: number;
 };
 
+/** Clip-local word timing alias used by the export compositor (seconds from clip start). */
+export type ClipWordTiming = TextWordTiming;
+
 export type Clip = {
   id: string;
   trackId: string;
@@ -140,6 +143,12 @@ export type Clip = {
   groupId?: string;
   /** Transition from this clip into the following clip on the same track. */
   transition?: Transition;
+  /** Legacy/export-only simple opacity (0..1); Stage 9 persists `effects.opacity`. */
+  opacity?: number;
+  /** Legacy/export-only basic transform; Stage 9 persists `effects.transform`. */
+  transform?: Partial<ClipTransform>;
+  /** Optional fit mode for video/image clips, defaults to "cover". */
+  fit?: "cover" | "contain";
 };
 
 export type TimelineSettings = {
