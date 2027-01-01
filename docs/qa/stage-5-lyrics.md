@@ -11,6 +11,8 @@ Result:
 - Functional run: **95/95 checks passed, 0 console errors, 0 page errors, baseline restored, exit code 0.**
 - Layout probe: **2 UI layout bugs found** (BUG-1 collapse chevron clipped; BUG-2 word table shows 1 word row). Application source was not modified.
 
+> **Fix update (2027-01-02, `test/stage5-qa`):** both layout bugs below are fixed in `src/styles/app.css` (CSS-only) and re-verified — see [Fix verification](#fix-verification-ui-layout-fix-2027-01-02). The `Bugs found` section is kept as the original QA record; affected screenshots were regenerated and now show the fixed layout.
+
 ## Method
 
 - **Isolated dev instance.** Another worktree's dev app (`_lyree_wt\stage7-whisper`) was running during QA and occupied ports `1420` / `9222` and the shared dev data dir `%LOCALAPPDATA%\com.lyreex.app`. To avoid collisions and touching another worktree's state, the QA worktree ran `scripts\tauri.cmd dev --config <temp override>` with:
@@ -157,7 +159,7 @@ Re-importing canonical JSON restored the base 3 lines / 9 words / 3 linked clips
 
 ## Bugs found
 
-### BUG-1 (Minor) — collapse chevron clipped outside panel header when lyrics are loaded
+### BUG-1 (Minor) — collapse chevron clipped outside panel header when lyrics are loaded — FIXED
 
 - **Symptom:** At 1440×900 with lyrics loaded, the lyrics panel header shows `Тайминги | Строки Таблица | OK Импортировано: строк 3, сл… | Импорт Клипы LRC SRT JSON CSV` and the «Свернуть» chevron is pushed beyond the panel's right edge. Only a ~6–7 px sliver stays inside the clipped panel; the button center is at x=1104.5 while the panel ends at x=1100, `elementFromPoint` at the center returns `DIV.workspace`, and a real mouse click at the center does nothing. Empty-state layout is fine (button fully visible, hit-test ok).
 - **Repro:** 1440×900 → «Импорт» → `docs/samples/stage5-lyrics.json` → «Применить». Inspect header right edge / try clicking the chevron. (Playwright's locator click still works because it scrolls the overflow-hidden panel programmatically; a real user cannot.)
@@ -167,7 +169,7 @@ Re-importing canonical JSON restored the base 3 lines / 9 words / 3 linked clips
   - Same overflow seen in the Tauri run (`panelGeometry.panelScroll`: clientWidth 724, scrollWidth 741).
 - **Likely source:** `src/styles/app.css:3778-3789` (fixed-height panel with `overflow: hidden`), `:3795-3803` (`.lyr-head` nowrap flex row), `:3886-3892` (`.lyr-head-actions` no shrink constraint), `:3919-3923` (`.lyr-collapse`); `src/features/lyrics/LyricsPanel.tsx:771-856` (title + tabs + chip + status + 6 actions + collapse in one row). Fix direction (not applied): allow the status to truncate more aggressively / reduce gaps, or keep the collapse button pinned (e.g. `flex-shrink: 0` group with `min-width: 0` status and smaller export group), or move status out of the header row.
 
-### BUG-2 (Major, usability) — word table shows only one word row at 1440×900; remaining words hidden in a 23 px scroll area
+### BUG-2 (Major, usability) — word table shows only one word row at 1440×900; remaining words hidden in a 23 px scroll area — FIXED
 
 - **Symptom:** For a 3-word line («Я так хочу»), the word timing table shows only the first word row («Я», 23 of 25 px visible). Rows «так» и «хочу» are completely outside the 23 px `.lyr-word-scroll` viewport (content 80 px) and require scrolling inside a 23 px-high area with overlay scrollbars (offsetWidth−clientWidth = 0). At the minimum window width 1440 px the editor column is only 326 px wide, so `.lyr-action-row` and `.lyr-word-tools` each wrap to two rows (47 px each), leaving 46 px for the whole word table (23 px header + 23 px body).
 - **Repro:** 1440×900 → «Импорт» → `docs/samples/stage5-lyrics.json` → «Применить». Editor shows header «СЛОВО / НАЧАЛО / КОНЕЦ» and a single word row; scroll inside the word list to reach words 2–3. All functional tests still pass because Playwright scrolls rows into view and quick entry works.
@@ -176,6 +178,79 @@ Re-importing canonical JSON restored the base 3 lines / 9 words / 3 linked clips
   - rows: «Я» visibleHeight 23 (`visibleFraction 0.92`), «так» 0 (`0`), «хочу» 0 (`0`); `mostlyVisibleRows: 1`, `fullyVisibleRows: 0`;
   - editor 326×204; action row 47 px; word tools 47 px.
 - **Likely source:** `src/styles/app.css:3778-3784` (panel height clamp 236–256 px), `:3961-3968` (`172px / minmax(0,1fr) / 194px` grid → 326 px editor), `:4061-4068` (`.lyr-editor overflow: hidden`), `:4094-4101` (wrapping action/word tool rows), `:4155-4164` (`.lyr-word-table flex: 1 1 auto; min-height: 42px`), `:4187-4191` (`.lyr-word-scroll overflow: auto`); `src/features/lyrics/LyricsPanel.tsx:951-1034` (two tool rows + word table + quick form stacked in one column). Fix direction (not applied): give the word table more vertical share (e.g. single-row compact toolbars or collapsible/overflow menu, raise panel height / collapse line list, or move quick entry into a row beside tools).
+
+## Fix verification (UI layout fix, 2027-01-02)
+
+Branch: `test/stage5-qa` (on top of `7abe9df`). Scope: CSS-only change in `src/styles/app.css`; no TSX, behavior, labels, tokens or palette changed.
+
+### What changed
+
+- **Panel height / container:** `.lyr-panel` height `clamp(236px, 29vh, 256px)` → `clamp(252px, 29vh, 256px)` and the panel is now an inline-size query container (`container-name: lyrics-panel`). At 1440×900 the panel stays **726×256**; at 1280×800 it gets 252 px instead of 232/236; at 1920×1080 it stays 256.
+- **Header (BUG-1):** `.lyr-head-actions` is `flex: 0 0 auto` (never shrinks, so the collapse chevron is always pinned inside the panel), `.lyr-status` is the only flexible header item (`flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis`) and keeps the full text in its `title` tooltip; `.lyr-tabs` fixed; gap 7→6 px. At panel ≤660 px (1280 window, panel 566 px) the «Lyrics» eyebrow is hidden and tabs/chips/action buttons/export group use compact padding and font sizes so every header control fits at 566 px.
+- **Editor columns (BUG-2):** `.lyr-lines-body` container queries: ≤900 px → `144px / minmax(0,1fr) / 170px`, gap 6, padding 6; ≤660 px → `126px / minmax(0,1fr) / 166px`, gap 5, padding 5. Editor column grows **326 → 386 px** at 1440×900 (**166 → 252 px** at 1280×800), so the word table fits its 4 columns and the toolbars fit in one line. Editor gap 4→3 px.
+- **Toolbars:** `.lyr-action-row` / `.lyr-word-tools` are single-line `nowrap` rows (`overflow-x: auto`, 22 px high, thin 4 px styled scrollbar for classic-scrollbar environments); `.lyr-mini` is compact at ≤900 px (9 px font, 4 px horizontal padding, gap 2, nudge gap 1). At ≤707 px panel width they get a 14 px right-edge fade as horizontal-scroll affordance. At 1440×900 and 1920×1080 the controls fit with **zero overflow** (`scrollWidth === clientWidth`); at 1280×800 the rows scroll horizontally instead of wrapping into two rows and consuming the word table height.
+- **Word table:** `.lyr-word-table` `min-height: 42px → 64px` (`flex: 1 1 auto`), `.lyr-word-scroll` keeps `flex: 1; min-height: 0; overflow: auto` and now measures **87 px** at 1440×900 (85 px at 1280×800) instead of 23 px.
+- **Inputs:** `input.lyr-input` sets `min-height: 0; padding: 0 6px` (the global `input:not([type="range"]) { min-height: 30px }` had been forcing quick-entry inputs to 30 px and word-row inputs to 30 px inside 25 px rows). Quick-entry row is now 24 px, word-row inputs 21 px, shift input 22 px; the right column no longer overflows at 1440/1280.
+- **Right column / empty state:** compact `.lyr-side` gap/padding/tap hint and single-line `.lyr-mini-row` (gap 1–2 px) at narrow panel widths so both cards including «Сдвиг всех» fit without scrolling at 1280 and 1440; empty-state buttons are `white-space: nowrap` and `.lyr-empty` wraps to two centered rows at 1280 instead of squeezing button text.
+
+### BUG-1 before/after at 1440×900 (loaded, `Импортировано: строк 3, слов 9`)
+
+| Metric | Before | After |
+|---|---|---|
+| Panel rect | 726×256 at (374, 334), right 1100 | 726×256 at (374, 334), right 1100 |
+| `.lyr-head` clientWidth / scrollWidth | 724 / **741** (overflow 17 px) | 724 / **724** |
+| Panel scrollWidth / clientWidth | 741 / 724 | 724 / 724 |
+| `.lyr-collapse` rect | **1092.5–1116.5** (7.5 px inside panel) | **1068–1092** (24 px inside panel) |
+| Collapse center inside panel / hit at center | `false` / `false` (`DIV.workspace`) | `true` / `true` (chevron SVG inside button) |
+| Real mouse click at collapse center | did not collapse (unreachable) | **collapses** (`is-hidden=true`), reopens via Timeline `Timings` |
+| `.lyr-status` rect | 666.1–814.6 (148.5 px, clipped) | 659.1–794.1 (135.1 px, ellipsis; full text in `title`) |
+| `.lyr-head-actions` rect | 821.6–1092 with children overflowing to 1116.5 | 800.1–1092, all children inside |
+
+### BUG-2 before/after at 1440×900 (loaded, words «Я / так / хочу»)
+
+| Metric | Before | After |
+|---|---|---|
+| `.lyr-editor` | 326×204 | **386×208** |
+| `.lyr-action-row` height | **47** (wrapped to 2 rows) | **22** (1 row) |
+| `.lyr-word-tools` height | **47** (wrapped to 2 rows) | **22** (1 row) |
+| `.lyr-word-table` height | 46 | 110 |
+| `.lyr-word-scroll` rect | top 523–546, height **23** | top 468–555, height **87** |
+| Word rows visible («Я», «так», «хочу») | 0.92 / 0 / 0 | **1 / 1 / 1** (25 px each = 75 px content) |
+| `mostlyVisibleRows` / `fullyVisibleRows` | 1 / 0 | **3 / 3** |
+| `.lyr-quick` height / quick input height | 30 / 30 | 24 / 24 |
+| Word-row input height | 30 inside 25 px row | 21 inside 25 px row |
+
+### Responsive check (headless Edge, same dev server, loaded sample)
+
+| Viewport | Panel | Editor | `.lyr-word-scroll` | Visible rows | Head client/scrollWidth | Collapse hit / real click | Toolbar horizontal overflow | Side column scrollHeight/clientHeight |
+|---|---|---|---|---|---|---|---|---|
+| 1280×800 | 566×252 | 252×206 | 85 px | 3/3 (`1,1,1`) | 564 / 564 | yes / collapses | action 130 px, tools 44 px (22 px rows scroll + fade) | 206 / 206 (fits) |
+| 1440×900 | 726×256 | 386×208 | 87 px | 3/3 (`1,1,1`) | 724 / 724 | yes / collapses | 0 / 0 | 208 / 208 (fits) |
+| 1920×1080 | 1206×256 | 806×204 | 83 px | 3/3 (`1,1,1`) | 1204 / 1204 | yes / collapses | 0 / 0 | 204 / 204 (fits) |
+
+At 1280×800 all header controls including the collapse chevron stay inside the panel (CSS-pixel rects verified, `elementFromPoint` at center returns the chevron, real mouse click collapses), all 3 word rows are fully visible, quick entry is 24 px, and both right-column cards fit. Empty state wraps its two action buttons onto a second row cleanly. At 1920×1080 all toolbars fit and 3 rows are visible with 8 px spare.
+
+### Checks run (all exit 0)
+
+- `npm.cmd run lint` — pass (`tsc --noEmit`).
+- `npm.cmd run typecheck` — pass.
+- `npm.cmd run test` — **9 files, 121 tests passed**.
+- `npm.cmd run build` — pass (vite build; only the pre-existing >500 kB chunk warning).
+- `node scripts/qa-stage5-layout.mjs` (isolated dev server `localhost:1430`, headless Edge 1440×900) — **findingsCount 0**, 0 console/page errors, empty + loaded collapse hit inside panel, regenerate evidence crops.
+- `node scripts/qa-stage5-lyrics.mjs` (isolated Tauri dev, `com.lyreex.app.qastage5`, WebView2 CDP `127.0.0.1:9333`) — **95/95 checks passed, 0 failed, 0 console errors, 0 page errors**, baseline restored, exit code 0. `panelGeometry`: panel 726×256 at (374,334), head 724×34 (scrollWidth 724), editor 386×208, wordTable 386×110, quickForm 386×24, side 170×208; hit tests `quickWord`, `quickAdd`, `tapButton`, `exportLrc`, `nudge10` all `hitSelf: true, insidePanel: true, inViewport: true`, panel `scrollWidth=clientWidth=724`, `scrollHeight=clientHeight=254`. Collapse via chevron and reopen via Timeline `Timings` passed.
+
+### Screenshots refreshed
+
+- `docs/qa/stage-5-header-clipped.png` — rewritten by `qa-stage5-layout.mjs`; path kept for script compatibility, now shows the loaded header with all actions and the collapse chevron fully inside the panel.
+- `docs/qa/stage-5-word-table-1row.png` — rewritten by `qa-stage5-layout.mjs`; path kept, now shows all 3 word rows and both single-line toolbars.
+- `docs/qa/stage-5-lyrics.png`, `stage-5-import.png`, `stage-5-import-json.png`, `stage-5-table.png`, `stage-5-linked.png` — regenerated by the passing functional run (panel layout updated).
+- `docs/qa/stage-5-lyrics-1280x800.png` — new: full 1280×800 window with loaded lyrics, 3 word rows visible, header and both side cards fitting.
+
+### Remaining risks / notes
+
+- Below ~707 px panel width (≤ ~1370 px window) toolbar rows scroll horizontally rather than wrap; at 1280×800 130 px (line actions) and 44 px (word tools) are reached by horizontal scroll, wheel/trackpad or Tab focus, with a right-edge fade as cue. All controls are usable and stay in the DOM; 1440×900 and 1920×1080 show every control with no scrolling.
+- Panel height `clamp(252px, 29vh, 256px)` gives 1280×800 a 252 px panel (preview card 170 px vs 186 px before) and leaves 1440×900 / 1920×1080 at the original 256 px.
+- Layout probe runs in headless Edge (browser mode); the real Tauri/WebView2 run confirms 1440×900 geometry and all functional checks. The original native save-dialog automation limitation is unchanged.
 
 ## Notes / limitations
 
@@ -191,7 +266,8 @@ Re-importing canonical JSON restored the base 3 lines / 9 words / 3 linked clips
 - `docs/qa/stage-5-import-json.png` — import dialog with canonical JSON preview (3 lines / 9 words).
 - `docs/qa/stage-5-table.png` — table view with 500 words (50 lines × 10), 500 rows, 50 linked clips on Text lane.
 - `docs/qa/stage-5-linked.png` — linked clip after trim: rescaled words (Бегать 00:04.125–00:05.208), clip width 3.25 s, selected line 2.
-- `docs/qa/stage-5-header-clipped.png`, `docs/qa/stage-5-word-table-1row.png` — BUG-1 / BUG-2 evidence crops.
+- `docs/qa/stage-5-header-clipped.png`, `docs/qa/stage-5-word-table-1row.png` — original BUG-1 / BUG-2 evidence crops; regenerated after the fix (filenames kept for script compatibility) and now show the fixed header / 3-row word table.
+- `docs/qa/stage-5-lyrics-1280x800.png` — 1280×800 responsive check: loaded lyrics panel with header, 3 word rows and both side cards inside the panel.
 
 ## Artifacts
 
