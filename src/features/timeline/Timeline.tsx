@@ -28,7 +28,16 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
 import { saveProjectPatch } from "../../lib/projectStore";
 import { formatTimecode } from "../../lib/time";
 import { isTauri } from "../../lib/tauri";
@@ -226,6 +235,18 @@ const SECTION_LABELS: Record<string, string> = {
   outro: "Аутро",
 };
 
+function pluralSections(count: number): string {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) {
+    return "секция";
+  }
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+    return "секции";
+  }
+  return "секций";
+}
+
 type RawAnalysis = {
   bpm: number;
   confidence: number;
@@ -274,7 +295,12 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
   const [analysisError, setAnalysisError] = useState<string | null>(null);
   const [offsetDraft, setOffsetDraft] = useState("0.000");
   const [tapCount, setTapCount] = useState(0);
+  const [tempoMenuPos, setTempoMenuPos] = useState<{ left: number; top: number } | null>(
+    null,
+  );
   const tempoMenuRef = useRef<HTMLDivElement | null>(null);
+  const tempoButtonRef = useRef<HTMLButtonElement | null>(null);
+  const tempoPopoverRef = useRef<HTMLDivElement | null>(null);
   const tapsRef = useRef<number[]>([]);
   const clickContextRef = useRef<AudioContext | null>(null);
   const clipboardRef = useRef<Clip[]>([]);
@@ -353,7 +379,11 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       return;
     }
     const onPointerDown = (event: MouseEvent) => {
-      if (!tempoMenuRef.current?.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (
+        !tempoMenuRef.current?.contains(target) &&
+        !tempoPopoverRef.current?.contains(target)
+      ) {
         setTempoMenuOpen(false);
       }
     };
@@ -369,6 +399,41 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [tempoMenuOpen]);
+
+  useLayoutEffect(() => {
+    if (!tempoMenuOpen) {
+      setTempoMenuPos(null);
+      return;
+    }
+    const place = () => {
+      const button = tempoButtonRef.current;
+      if (!button) {
+        return;
+      }
+      const rect = button.getBoundingClientRect();
+      const menu = tempoPopoverRef.current;
+      const menuWidth = menu?.offsetWidth ?? 270;
+      const menuHeight = menu?.offsetHeight ?? 380;
+      const margin = 8;
+      let left = rect.left;
+      if (left + menuWidth > window.innerWidth - margin) {
+        left = window.innerWidth - menuWidth - margin;
+      }
+      left = Math.max(margin, left);
+      let top = rect.bottom + 8;
+      if (top + menuHeight > window.innerHeight - margin) {
+        const above = rect.top - 8 - menuHeight;
+        top =
+          above >= margin
+            ? above
+            : Math.max(margin, window.innerHeight - menuHeight - margin);
+      }
+      setTempoMenuPos({ left, top });
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [tempoMenuOpen, doc.analysis, analysisError, doc.settings.beatsPerBar]);
 
   useEffect(() => {
     selectedRef.current = selected;
@@ -2458,6 +2523,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
             <Music2 size={14} /> {analysisBusy ? "Анализ…" : "Анализ"}
           </button>
           <button
+            ref={tempoButtonRef}
             className={`tool-pill tempo-pill ${tempoMenuOpen ? "active" : ""}`}
             type="button"
             onClick={() => setTempoMenuOpen((open) => !open)}
@@ -2473,8 +2539,19 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
             )}
           </button>
 
-          {tempoMenuOpen && (
-            <div className="tl-tempo-menu" role="dialog" aria-label="Темп и сетка">
+          {tempoMenuOpen &&
+            createPortal(
+              <div
+                ref={tempoPopoverRef}
+                className="tl-tempo-menu"
+                role="dialog"
+                aria-label="Темп и сетка"
+                style={{
+                  left: tempoMenuPos?.left ?? 0,
+                  top: tempoMenuPos?.top ?? 0,
+                  visibility: tempoMenuPos ? "visible" : "hidden",
+                }}
+              >
               <div className="tl-tempo-head">
                 <span>Темп и сетка</span>
                 <span className={`tl-confidence ${confidenceTone}`}>
@@ -2578,10 +2655,13 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                   Сбросить офсет
                 </button>
                 <span className="mono muted">
-                  {doc.analysis ? `${doc.analysis.sections.length} секций` : "не анализировался"}
+                  {doc.analysis
+                    ? `${doc.analysis.sections.length} ${pluralSections(doc.analysis.sections.length)}`
+                    : "не анализировался"}
                 </span>
               </div>
-            </div>
+            </div>,
+            document.body,
           )}
         </div>
 

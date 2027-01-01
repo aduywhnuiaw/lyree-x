@@ -3480,10 +3480,8 @@ input[type="range"] {
 }
 
 .tl-tempo-menu {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  z-index: 160;
+  position: fixed;
+  z-index: 180;
   width: 262px;
   padding: 10px;
   border: 1px solid var(--border);
