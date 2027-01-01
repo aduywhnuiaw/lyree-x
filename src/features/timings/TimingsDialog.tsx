@@ -10,6 +10,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { saveProjectPatch } from "../../lib/projectStore";
+import { pluralRu } from "../../lib/plural";
 import { isTauri } from "../../lib/tauri";
 import { formatTimecode, parseTimecode } from "../../lib/time";
 
@@ -460,7 +461,10 @@ export function TimingsDialog({
                   <p className="eyebrow">Line {String(lines.findIndex((line) => line.id === selected.id) + 1).padStart(2, "0")}</p>
                   <h3>{selected.text}</h3>
                 </div>
-                <span className="mono muted">{selected.words.length} words · {lineDuration}</span>
+                <span className="mono muted">
+                  {selected.words.length}{" "}
+                  {pluralRu(selected.words.length, "слово", "слова", "слов")} · {lineDuration}
+                </span>
               </div>
 
               <div className="word-table">
@@ -586,7 +590,8 @@ export function TimingsDialog({
 
           <footer className="timing-foot">
             <span className="mono muted">
-              Line {String(lines.findIndex((line) => line.id === selected.id) + 1).padStart(2, "0")} / {String(lines.length).padStart(2, "0")} · {selected.words.length} words
+              Line {String(lines.findIndex((line) => line.id === selected.id) + 1).padStart(2, "0")} / {String(lines.length).padStart(2, "0")} · {selected.words.length}{" "}
+              {pluralRu(selected.words.length, "слово", "слова", "слов")}
             </span>
             <div className="timing-foot-actions">
               <Dialog.Close asChild>

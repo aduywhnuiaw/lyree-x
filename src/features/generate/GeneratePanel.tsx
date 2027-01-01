@@ -42,6 +42,7 @@ import type {
   PulseWord,
 } from "../pulse/types";
 import { formatTimecode, parseTimecode } from "../../lib/time";
+import { pluralizeRu } from "../../lib/plural";
 import { isTauri } from "../../lib/tauri";
 
 const VARIANT_COUNT = 4;
@@ -229,6 +230,9 @@ export function GeneratePanel() {
   const [message, setMessage] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const appliedSettingsRef = useRef<GenerateSettings | null>(null);
+  const seedCancelledRef = useRef(false);
+  const seedTextRef = useRef(seedText);
+  seedTextRef.current = seedText;
 
   useEffect(() => {
     let disposed = false;
@@ -396,7 +400,12 @@ export function GeneratePanel() {
   }
 
   function commitSeedText() {
-    const parsed = Number(seedText.trim());
+    if (seedCancelledRef.current) {
+      seedCancelledRef.current = false;
+      setSeedText(String(seed));
+      return;
+    }
+    const parsed = Number(seedTextRef.current.trim());
     if (!Number.isFinite(parsed) || parsed < 0) {
       setSeedText(String(seed));
       return;
@@ -513,7 +522,7 @@ export function GeneratePanel() {
 
   const canGenerate = !busy && assets.length > 0 && !videoTrackLocked;
   const analysisLabel = doc.analysis
-    ? `${Math.round(doc.analysis.bpm)} BPM · ${sections.length} секций`
+    ? `${Math.round(doc.analysis.bpm)} BPM · ${pluralizeRu(sections.length, "секция", "секции", "секций")}`
     : `Без анализа · ${Math.round(doc.settings.bpm)} BPM`;
   const modeLabel =
     activePlan?.mode === "scenes" ? "сцены" : activePlan?.mode === "beat-slice" ? "beat-slice" : "—";
@@ -522,27 +531,35 @@ export function GeneratePanel() {
     <div className="generate-panel">
       <div className="panel-heading">
         <div>
-          <p className="eyebrow">Pulse engine</p>
-          <h2>Generate</h2>
+          <p className="eyebrow">Pulse-движок</p>
+          <h2>Генерация</h2>
         </div>
         <span className="status-dot" />
       </div>
 
       <div className="seed-row">
         <div>
-          <span className="field-label">Seed</span>
+          <span className="field-label">Сид</span>
           <input
             className="mono seed-input"
             value={seedText}
-            aria-label="Seed"
+            aria-label="Сид"
             inputMode="numeric"
-            onChange={(event) => setSeedText(event.target.value)}
+            onChange={(event) => {
+              setSeedText(event.target.value);
+              seedTextRef.current = event.target.value;
+            }}
             onBlur={commitSeedText}
             onKeyDown={(event) => {
               if (event.key === "Enter") {
+                event.preventDefault();
                 event.currentTarget.blur();
               } else if (event.key === "Escape") {
+                event.preventDefault();
+                event.stopPropagation();
+                seedCancelledRef.current = true;
                 setSeedText(String(seed));
+                seedTextRef.current = String(seed);
                 event.currentTarget.blur();
               }
             }}
@@ -552,8 +569,8 @@ export function GeneratePanel() {
           <button
             className="icon-button"
             type="button"
-            aria-label="Скопировать seed"
-            title={copied ? "Seed скопирован" : "Скопировать seed"}
+            aria-label="Скопировать сид"
+            title={copied ? "Сид скопирован" : "Скопировать сид"}
             onClick={() => void copySeed()}
           >
             {copied ? <Check size={14} /> : <Copy size={14} />}
@@ -561,8 +578,8 @@ export function GeneratePanel() {
           <button
             className="icon-button"
             type="button"
-            aria-label="Новый seed"
-            title="Новый seed"
+            aria-label="Новый сид"
+            title="Новый сид"
             onClick={newSeed}
           >
             <Sparkles size={15} />
@@ -592,7 +609,7 @@ export function GeneratePanel() {
 
       <label className="field">
         <span className="field-row">
-          <span className="field-label">Intensity</span>
+          <span className="field-label">Интенсивность</span>
           <span className="mono muted">
             {preset.label} · {Math.round(intensity * 100)}%
           </span>
@@ -694,11 +711,13 @@ export function GeneratePanel() {
         <span className="mono">{modeLabel}</span>
         <span>
           {analysisLabel}
-          {activePlan ? ` · ${activePlan.slots.length} шотов` : ""}
+          {activePlan
+            ? ` · ${pluralizeRu(activePlan.slots.length, "шот", "шота", "шотов")}`
+            : ""}
           <br />
           {formatTimecode(previewRange.start, false)}–{formatTimecode(previewRange.end, false)}
-          {assets.length === 0 ? " · добавь видео или фото в Media" : ""}
-          {videoTrackLocked ? " · дорожка Video заблокирована" : ""}
+          {assets.length === 0 ? " · добавь видео или фото в «Медиа»" : ""}
+          {videoTrackLocked ? " · дорожка «Видео» заблокирована" : ""}
         </span>
       </div>
 
@@ -708,7 +727,7 @@ export function GeneratePanel() {
         disabled={!canGenerate}
         onClick={() => void applyGenerate()}
       >
-        <Wand2 size={16} /> {busy ? "Генерация…" : "Generate draft"}
+        <Wand2 size={16} /> {busy ? "Генерация…" : "Собрать черновик"}
       </button>
 
       <div className="pulse-action-grid">
@@ -717,18 +736,18 @@ export function GeneratePanel() {
           type="button"
           disabled={!canGenerate}
           onClick={() => void reroll()}
-          title="Новый seed и пересборка структуры"
+          title="Новый сид и пересборка структуры"
         >
-          <RefreshCw size={13} /> Reroll
+          <RefreshCw size={13} /> Пересобрать
         </button>
         <button
           className="ghost pulse-action"
           type="button"
           disabled={!canGenerate}
           onClick={() => void fillGaps()}
-          title="Заполнить пустые места на video-дорожке"
+          title="Заполнить пустые места на видеодорожке"
         >
-          <Layers size={13} /> Fill gaps
+          <Layers size={13} /> Заполнить пустоты
         </button>
         <button
           className="ghost pulse-action wide-span"
@@ -737,14 +756,16 @@ export function GeneratePanel() {
           onClick={() => void regenerateSelection()}
           title="Пересобрать только выделенные видео-клипы"
         >
-          <MousePointer2 size={13} /> Regenerate selection
+          <MousePointer2 size={13} /> Пересобрать выделенное
           {selectedVideoIds.length > 0 ? ` (${selectedVideoIds.length})` : ""}
         </button>
       </div>
 
       <div className="pulse-variants-head">
-        <span className="field-label">Variants</span>
-        <span className="mono muted">{variants.length || VARIANT_COUNT} seeds</span>
+        <span className="field-label">Варианты</span>
+        <span className="mono muted">
+          {pluralizeRu(variants.length || VARIANT_COUNT, "сид", "сида", "сидов")}
+        </span>
       </div>
       <div className="pulse-variants">
         {Array.from({ length: VARIANT_COUNT }, (_, index) => {
@@ -757,13 +778,13 @@ export function GeneratePanel() {
               key={index}
               type="button"
               className={`pulse-variant ${selectedVariant === index ? "selected" : ""}`}
-              aria-label={`Вариант ${index + 1}, seed ${variantSeed}`}
+              aria-label={`Вариант ${index + 1}, сид ${variantSeed}`}
               aria-pressed={selectedVariant === index}
               onClick={() => setSelectedVariant(index)}
               title={
                 variant
-                  ? `Seed ${variantSeed} · ${variant.plan.slots.length} шотов`
-                  : `Seed ${variantSeed}`
+                  ? `Сид ${variantSeed} · ${pluralizeRu(variant.plan.slots.length, "шот", "шота", "шотов")}`
+                  : `Сид ${variantSeed}`
               }
             >
               <span className="pulse-variant-strip" aria-hidden="true">
@@ -792,11 +813,11 @@ export function GeneratePanel() {
         disabled={!canGenerate || variants.length === 0}
         onClick={() => void applyVariant(selectedVariant)}
       >
-        Применить вариант {selectedVariant + 1} · seed {nextSeed(seed, selectedVariant)}
+        Применить вариант {selectedVariant + 1} · сид {nextSeed(seed, selectedVariant)}
       </button>
 
       <div className="pulse-locks-head">
-        <span className="field-label">Locked clips</span>
+        <span className="field-label">Закреплённые клипы</span>
         <span className="mono">{lockedCount}</span>
       </div>
       <div className="pulse-lock-list">

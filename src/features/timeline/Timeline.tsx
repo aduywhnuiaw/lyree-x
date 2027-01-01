@@ -60,6 +60,8 @@ import {
 import { fromLegacyTimings } from "../lyrics/parse";
 import { saveProjectPatch } from "../../lib/projectStore";
 import { formatTimecode } from "../../lib/time";
+import { hasOpenDialog, isTypingTarget } from "../../lib/keyboard";
+import { pluralizeRu } from "../../lib/plural";
 import { isTauri } from "../../lib/tauri";
 import { publishTimelineSnapshot } from "../pulse/bridge";
 import { applyPulseAction } from "../pulse/generator";
@@ -250,20 +252,6 @@ function withUpdatedLyricLineText(
   });
 }
 
-function isTypingTarget(target: EventTarget | null): boolean {
-  const element = target as HTMLElement | null;
-  if (!element) {
-    return false;
-  }
-  const tag = element.tagName;
-  return (
-    tag === "INPUT" ||
-    tag === "TEXTAREA" ||
-    tag === "SELECT" ||
-    element.isContentEditable
-  );
-}
-
 const Waveform = memo(function Waveform({ peaks }: { peaks?: number[] }) {
   const data = useMemo(() => {
     const source =
@@ -322,7 +310,7 @@ const SHORTCUT_GROUPS: { title: string; items: { keys: string; label: string }[]
       { keys: "S", label: "Разрезать на плейхеде" },
       { keys: "M", label: "Добавить маркер" },
       { keys: "Delete", label: "Удалить" },
-      { keys: "Shift + Delete", label: "Ripple delete" },
+      { keys: "Shift + Delete", label: "Ripple-удаление" },
       { keys: "Ctrl + Z / Ctrl + Shift + Z", label: "Отменить / повторить" },
       { keys: "Ctrl + A", label: "Выделить всё" },
       { keys: "Ctrl + C / X / V", label: "Копировать / вырезать / вставить" },
@@ -336,7 +324,7 @@ const SHORTCUT_GROUPS: { title: string; items: { keys: string; label: string }[]
     items: [
       { keys: "I / O", label: "In / Out на плейхеде" },
       { keys: "Shift + I / Shift + O", label: "Очистить In/Out" },
-      { keys: "R", label: "Loop region из In/Out или выделения" },
+      { keys: "R", label: "Регион цикла из In/Out или выделения" },
       { keys: "Shift + R", label: "Очистить loop region" },
       { keys: "Q", label: "Квантовать выделение по сетке" },
       { keys: "F", label: "Вписать выделение в секцию" },
@@ -489,16 +477,24 @@ const SECTION_LABELS: Record<string, string> = {
   outro: "Аутро",
 };
 
-function pluralSections(count: number): string {
-  const mod10 = count % 10;
-  const mod100 = count % 100;
-  if (mod10 === 1 && mod100 !== 11) {
-    return "секция";
+const TRACK_NAME_RU: Record<string, string> = {
+  text: "Текст",
+  video: "Видео",
+  audio: "Аудио",
+  sfx: "SFX",
+};
+
+/** Maps legacy stored English default names to Russian for display only. */
+function trackDisplayName(track: Track): string {
+  if (
+    (track.id === "text" && track.name === "Text") ||
+    (track.id === "video" && track.name === "Video") ||
+    (track.id === "audio" && track.name === "Audio") ||
+    (track.id === "sfx" && track.name === "SFX")
+  ) {
+    return TRACK_NAME_RU[track.id] ?? track.name;
   }
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
-    return "секции";
-  }
-  return "секций";
+  return track.name;
 }
 
 type RawAnalysis = {
@@ -554,6 +550,8 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
   const [analysisBusy, setAnalysisBusy] = useState(false);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
   const [offsetDraft, setOffsetDraft] = useState("0.000");
+  const bpmCancelRef = useRef(false);
+  const offsetCancelRef = useRef(false);
   const [tapCount, setTapCount] = useState(0);
   const [tempoMenuPos, setTempoMenuPos] = useState<{ left: number; top: number } | null>(
     null,
@@ -638,6 +636,9 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setMarkerMenuOpen(false);
+        markerMenuRef.current
+          ?.querySelector<HTMLElement>(".tl-marker-list-button")
+          ?.focus();
       }
     };
     window.addEventListener("mousedown", onPointerDown);
@@ -662,9 +663,16 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       }
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setTempoMenuOpen(false);
+      if (event.key !== "Escape") {
+        return;
       }
+      // The first Escape inside the offset field reverts the field and stays
+      // in the popover; only a non-input Escape closes the popover.
+      if (isTypingTarget(event.target)) {
+        return;
+      }
+      setTempoMenuOpen(false);
+      tempoButtonRef.current?.focus();
     };
     window.addEventListener("mousedown", onPointerDown);
     window.addEventListener("keydown", onKeyDown);
@@ -708,6 +716,20 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     window.addEventListener("resize", place);
     return () => window.removeEventListener("resize", place);
   }, [tempoMenuOpen, doc.analysis, analysisError, doc.settings.beatsPerBar]);
+
+  useEffect(() => {
+    if (!tempoMenuOpen || !tempoMenuPos) {
+      return;
+    }
+    const popover = tempoPopoverRef.current;
+    if (!popover || popover.contains(document.activeElement)) {
+      return;
+    }
+    const first = popover.querySelector<HTMLElement>(
+      'button:not([disabled]), input:not([disabled]), select:not([disabled])',
+    );
+    first?.focus({ preventScroll: true });
+  }, [tempoMenuOpen, tempoMenuPos]);
 
   useEffect(() => {
     selectedRef.current = selected;
@@ -1091,6 +1113,11 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
   }
 
   function commitBpm() {
+    if (bpmCancelRef.current) {
+      bpmCancelRef.current = false;
+      setBpmDraft(String(docRef.current.settings.bpm));
+      return;
+    }
     const parsed = Number(bpmDraft);
     if (!Number.isFinite(parsed)) {
       setBpmDraft(String(docRef.current.settings.bpm));
@@ -1104,6 +1131,11 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
   }
 
   function commitOffset() {
+    if (offsetCancelRef.current) {
+      offsetCancelRef.current = false;
+      setOffsetDraft((docRef.current.settings.offset ?? 0).toFixed(3));
+      return;
+    }
     const parsed = Number(offsetDraft.replace(",", "."));
     if (!Number.isFinite(parsed) || Math.abs(parsed) > 30) {
       setOffsetDraft((docRef.current.settings.offset ?? 0).toFixed(3));
@@ -2091,16 +2123,6 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (isTypingTarget(event.target)) {
-        return;
-      }
-      if (document.querySelector('[data-state="open"][role="dialog"]')) {
-        return;
-      }
-      if (event.key === "Tab") {
-        event.preventDefault();
-        return;
-      }
       if (shortcutsOpen) {
         if (event.key === "Escape") {
           event.preventDefault();
@@ -2111,6 +2133,10 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
         }
         return;
       }
+      // Keep native Tab navigation and dialog keyboard handling intact.
+      if (event.key === "Tab" || hasOpenDialog() || isTypingTarget(event.target)) {
+        return;
+      }
       if (event.key === "Escape" && contextMenu) {
         event.preventDefault();
         setContextMenu(null);
@@ -2119,6 +2145,13 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
       if (event.key === "Escape" && editMenu) {
         event.preventDefault();
         setEditMenu(null);
+        return;
+      }
+      if (contextMenu || editMenu) {
+        return;
+      }
+      // Any other open menu (file/project/media/markers) owns its keys.
+      if (markerMenuOpen || document.querySelector('[role="menu"]')) {
         return;
       }
       if (event.key === " ") {
@@ -2233,7 +2266,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing, contextMenu, editMenu, shortcutsOpen]);
+  }, [playing, contextMenu, editMenu, shortcutsOpen, markerMenuOpen]);
 
   useEffect(() => {
     const onProject = (event: Event) => {
@@ -3729,6 +3762,8 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
             className={`tool-pill ${editMenu ? "active" : ""}`}
             type="button"
             aria-label="Меню правки"
+            aria-haspopup="menu"
+            aria-expanded={Boolean(editMenu)}
             title="Правка, регионы, выравнивание"
             onClick={(event) => {
               if (editMenu) {
@@ -3742,7 +3777,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
               });
             }}
           >
-            <Layers size={14} /> Edit
+            <Layers size={14} /> Правка
           </button>
         </div>
 
@@ -3758,20 +3793,24 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
 
         <div className="tool-group">
           <button
-            className={`tool-pill tl-toggle ${doc.settings.follow ? "active" : ""}`}
+            className={`tool-pill tl-toggle icon-toggle ${doc.settings.follow ? "active" : ""}`}
             type="button"
+            aria-label="Следовать за плейхедом"
+            aria-pressed={doc.settings.follow}
             onClick={() => updateSettings({ follow: !doc.settings.follow })}
             title="Следовать за плейхедом"
           >
-            <Crosshair size={14} /> Follow
+            <Crosshair size={14} />
           </button>
           <button
-            className={`tool-pill tl-toggle ${doc.settings.loop ? "active" : ""}`}
+            className={`tool-pill tl-toggle icon-toggle ${doc.settings.loop ? "active" : ""}`}
             type="button"
+            aria-label="Зациклить воспроизведение"
+            aria-pressed={doc.settings.loop}
             onClick={() => updateSettings({ loop: !doc.settings.loop })}
             title="Зациклить воспроизведение"
           >
-            <Repeat size={14} /> Loop
+            <Repeat size={14} />
           </button>
         </div>
 
@@ -3811,8 +3850,12 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
               onBlur={commitBpm}
               onKeyDown={(event) => {
                 if (event.key === "Enter") {
+                  event.preventDefault();
                   event.currentTarget.blur();
                 } else if (event.key === "Escape") {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  bpmCancelRef.current = true;
                   setBpmDraft(String(docRef.current.settings.bpm));
                   event.currentTarget.blur();
                 }
@@ -3821,7 +3864,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
             <span className="mono bpm-unit">BPM</span>
           </label>
           <button className="tool-pill timings-trigger" type="button" onClick={onOpenTimings}>
-            <Clock3 size={14} /> Timings
+            <Clock3 size={14} /> Тайминги
           </button>
         </div>
 
@@ -3841,9 +3884,10 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
             type="button"
             onClick={() => setTempoMenuOpen((open) => !open)}
             aria-expanded={tempoMenuOpen}
+            aria-haspopup="dialog"
             title="Темп, офсет, размер, метроном"
           >
-            <SlidersHorizontal size={14} /> Tempo
+            <SlidersHorizontal size={14} /> Темп
             {doc.analysis && (
               <span
                 className={`tl-confidence-dot ${confidenceTone}`}
@@ -3874,7 +3918,11 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                 </span>
               </div>
 
-              {analysisError && <div className="tl-tempo-error">{analysisError}</div>}
+              {analysisError && (
+                <div className="tl-tempo-error" role="alert">
+                  {analysisError}
+                </div>
+              )}
               {doc.analysis && confidenceTone !== "good" && (
                 <div className="tl-tempo-warn">
                   {confidenceTone === "warn"
@@ -3916,8 +3964,12 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                   onBlur={commitOffset}
                   onKeyDown={(event) => {
                     if (event.key === "Enter") {
+                      event.preventDefault();
                       event.currentTarget.blur();
                     } else if (event.key === "Escape") {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      offsetCancelRef.current = true;
                       setOffsetDraft((docRef.current.settings.offset ?? 0).toFixed(3));
                       event.currentTarget.blur();
                     }
@@ -3969,7 +4021,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                 </button>
                 <span className="mono muted">
                   {doc.analysis
-                    ? `${doc.analysis.sections.length} ${pluralSections(doc.analysis.sections.length)}`
+                    ? pluralizeRu(doc.analysis.sections.length, "секция", "секции", "секций")
                     : "не анализировался"}
                 </span>
               </div>
@@ -3997,6 +4049,8 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
               className="tl-marker-list-button"
               type="button"
               onClick={() => setMarkerMenuOpen((current) => !current)}
+              aria-label={`Список маркеров: ${doc.markers.length}`}
+              aria-haspopup="menu"
               aria-expanded={markerMenuOpen}
               title="Список маркеров"
             >
@@ -4006,12 +4060,17 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
             </button>
 
             {markerMenuOpen && (
-              <div className="tl-marker-menu">
+              <div
+                className="tl-marker-menu"
+                role="menu"
+                aria-label="Список маркеров"
+              >
                 <div className="tl-marker-menu-head">
-                  <span>Markers</span>
+                  <span>Маркеры</span>
                   <button
                     className="icon-button"
                     type="button"
+                    role="menuitem"
                     aria-label="Добавить маркер"
                     title="Добавить маркер на плейхеде"
                     onClick={() => addMarker()}
@@ -4020,13 +4079,14 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                   </button>
                 </div>
                 {doc.markers.length === 0 ? (
-                  <div className="tl-marker-menu-empty">No markers yet</div>
+                  <div className="tl-marker-menu-empty">Маркеров пока нет</div>
                 ) : (
                   doc.markers.map((marker) => (
                     <div className="tl-marker-row" key={marker.id}>
                       <button
                         className="tl-marker-jump"
                         type="button"
+                        role="menuitem"
                         onClick={() => {
                           setPlayheadSafe(marker.time);
                           setMarkerMenuOpen(false);
@@ -4038,6 +4098,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                       <button
                         className="tl-marker-remove"
                         type="button"
+                        role="menuitem"
                         aria-label={`Удалить маркер ${marker.label}`}
                         onClick={() => removeMarker(marker.id)}
                       >
@@ -4053,7 +4114,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
             <div
               className="tl-pulse-label"
               style={{ height: PULSE_LANE_HEIGHT }}
-              title={`Pulse automation lane · ${pulseOverlay.label}`}
+              title={`Автоматизация Pulse · ${pulseOverlay.label}`}
             >
               <span className="tl-track-color tl-track-pulse" />
               <div className="tl-track-copy">
@@ -4086,6 +4147,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
           </div>
           {doc.tracks.map((track) => {
             const trackClips = doc.clips.filter((clip) => clip.trackId === track.id);
+            const displayName = trackDisplayName(track);
             return (
               <div
                 className={`tl-track-label ${track.hidden ? "hidden" : ""}`}
@@ -4094,14 +4156,18 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
               >
                 <span className={`tl-track-color tl-track-${track.kind}`} />
                 <div className="tl-track-copy">
-                  <span className="tl-track-name">{track.name}</span>
+                  <span className="tl-track-name" title={displayName}>
+                    {displayName}
+                  </span>
                   <span className="mono tl-track-count">{trackClips.length}</span>
                 </div>
                 <div className="tl-track-controls">
                   <button
                     type="button"
                     className={`track-btn ${track.muted ? "active" : ""}`}
-                    aria-label={`Mute ${track.name}`}
+                    aria-label={`Звук: ${displayName}`}
+                    aria-pressed={track.muted}
+                    title={track.muted ? `Включить звук: ${displayName}` : `Выключить звук: ${displayName}`}
                     onClick={() => toggleTrack(track.id, "muted")}
                   >
                     M
@@ -4109,7 +4175,9 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                   <button
                     type="button"
                     className={`track-btn ${track.solo ? "active" : ""}`}
-                    aria-label={`Solo ${track.name}`}
+                    aria-label={`Соло: ${displayName}`}
+                    aria-pressed={track.solo}
+                    title={`Соло: ${displayName}`}
                     onClick={() => toggleTrack(track.id, "solo")}
                   >
                     S
@@ -4117,7 +4185,9 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                   <button
                     type="button"
                     className={`track-btn ${track.locked ? "active" : ""}`}
-                    aria-label={`Lock ${track.name}`}
+                    aria-label={`Блокировка: ${displayName}`}
+                    aria-pressed={track.locked}
+                    title={track.locked ? `Разблокировать: ${displayName}` : `Заблокировать: ${displayName}`}
                     onClick={() => toggleTrack(track.id, "locked")}
                   >
                     L
@@ -4125,7 +4195,9 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                   <button
                     type="button"
                     className={`track-btn ${track.hidden ? "active" : ""}`}
-                    aria-label={`Hide ${track.name}`}
+                    aria-label={`Видимость: ${displayName}`}
+                    aria-pressed={track.hidden}
+                    title={track.hidden ? `Показать дорожку: ${displayName}` : `Скрыть дорожку: ${displayName}`}
                     onClick={() => toggleTrack(track.id, "hidden")}
                   >
                     {track.hidden ? <EyeOff size={11} /> : <Eye size={11} />}
@@ -4134,7 +4206,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                 <div
                   className="tl-track-resize"
                   role="separator"
-                  aria-label={`Высота дорожки ${track.name}`}
+                  aria-label={`Высота дорожки ${displayName}`}
                   title="Потяни, чтобы изменить высоту дорожки; двойной клик — сброс"
                   onPointerDown={(event) => beginTrackResize(event, track.id)}
                   onDoubleClick={(event) => {
@@ -4173,14 +4245,14 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                     left: doc.loopRegion.start * zoom,
                     width: Math.max(2, (doc.loopRegion.end - doc.loopRegion.start) * zoom),
                   }}
-                  title={`Loop region: ${formatTimecode(doc.loopRegion.start)} – ${formatTimecode(doc.loopRegion.end)}`}
+                  title={`Регион цикла: ${formatTimecode(doc.loopRegion.start)} – ${formatTimecode(doc.loopRegion.end)}`}
                 />
               )}
               {doc.inPoint !== null && doc.inPoint !== undefined && (
                 <div
                   className="tl-inout in"
                   style={{ left: doc.inPoint * zoom }}
-                  title={`In: ${formatTimecode(doc.inPoint)}`}
+                  title={`Вход: ${formatTimecode(doc.inPoint)}`}
                 >
                   <span className="tl-inout-flag mono">IN</span>
                 </div>
@@ -4189,7 +4261,7 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                 <div
                   className="tl-inout out"
                   style={{ left: doc.outPoint * zoom }}
-                  title={`Out: ${formatTimecode(doc.outPoint)}`}
+                  title={`Выход: ${formatTimecode(doc.outPoint)}`}
                 >
                   <span className="tl-inout-flag mono">OUT</span>
                 </div>
@@ -4558,136 +4630,151 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
             }}
             onMouseDown={(event) => event.stopPropagation()}
           >
-            <div className="file-menu-caption">Edit</div>
+            <div className="file-menu-caption">Правка</div>
             <button
               className="tl-menu-item"
               type="button"
+              role="menuitem"
               onClick={() => editMenuAction(() => setInspectorOpen((open) => !open))}
             >
-              <span>{inspectorOpen ? "Hide clip inspector" : "Show clip inspector"}</span>
+              <span>{inspectorOpen ? "Скрыть инспектор клипа" : "Показать инспектор клипа"}</span>
             </button>
-            <div className="tl-menu-sep" />
+            <div className="tl-menu-sep" role="separator" />
             <button
               className="tl-menu-item"
               type="button"
+              role="menuitem"
               disabled={!hasSelection}
               onClick={() => editMenuAction(rippleDeleteSelected)}
             >
-              <span>Ripple delete</span>
+              <span>Ripple-удаление</span>
               <kbd>Shift+Del</kbd>
             </button>
             <button
               className="tl-menu-item"
               type="button"
+              role="menuitem"
               disabled={selectedClips.length < 2}
               onClick={() => editMenuAction(groupSelected)}
             >
-              <span>Group</span>
+              <span>Сгруппировать</span>
               <kbd>Ctrl+G</kbd>
             </button>
             <button
               className="tl-menu-item"
               type="button"
+              role="menuitem"
               disabled={!selectionHasGroup}
               onClick={() => editMenuAction(ungroupSelected)}
             >
-              <span>Ungroup</span>
+              <span>Разгруппировать</span>
               <kbd>Ctrl+Shift+G</kbd>
             </button>
-            <div className="tl-menu-sep" />
+            <div className="tl-menu-sep" role="separator" />
             <button
               className="tl-menu-item"
               type="button"
+              role="menuitem"
               disabled={!hasSelection || doc.settings.snap === "off"}
               onClick={() => editMenuAction(quantizeSelected)}
             >
-              <span>Quantize to grid</span>
+              <span>Квантовать по сетке</span>
               <kbd>Q</kbd>
             </button>
             <button
               className="tl-menu-item"
               type="button"
+              role="menuitem"
               disabled={selectedClips.length < 2}
               onClick={() => editMenuAction(() => alignSelected("left"))}
             >
-              <span>Align left</span>
+              <span>Выровнять по левому краю</span>
             </button>
             <button
               className="tl-menu-item"
               type="button"
+              role="menuitem"
               disabled={selectedClips.length < 2}
               onClick={() => editMenuAction(() => alignSelected("right"))}
             >
-              <span>Align right</span>
+              <span>Выровнять по правому краю</span>
             </button>
             <button
               className="tl-menu-item"
               type="button"
+              role="menuitem"
               disabled={!hasSelection}
               onClick={() => editMenuAction(() => alignSelected("playhead"))}
             >
-              <span>Align to playhead</span>
+              <span>Выровнять по плейхеду</span>
             </button>
             <button
               className="tl-menu-item"
               type="button"
+              role="menuitem"
               disabled={!hasSelection || timelineSections.length === 0}
               onClick={() => editMenuAction(fitSelectedToSection)}
             >
-              <span>Fit to section</span>
+              <span>Вписать в секцию</span>
               <kbd>F</kbd>
             </button>
-            <div className="tl-menu-sep" />
+            <div className="tl-menu-sep" role="separator" />
             <button
               className="tl-menu-item"
               type="button"
+              role="menuitem"
               onClick={() => editMenuAction(setInAtPlayhead)}
             >
-              <span>Set In at playhead</span>
+              <span>Точка входа на плейхеде</span>
               <kbd>I</kbd>
             </button>
             <button
               className="tl-menu-item"
               type="button"
+              role="menuitem"
               onClick={() => editMenuAction(setOutAtPlayhead)}
             >
-              <span>Set Out at playhead</span>
+              <span>Точка выхода на плейхеде</span>
               <kbd>O</kbd>
             </button>
             <button
               className="tl-menu-item"
               type="button"
+              role="menuitem"
               disabled={!hasInOut}
               onClick={() => editMenuAction(clearInOut)}
             >
-              <span>Clear In/Out</span>
+              <span>Очистить вход/выход</span>
               <kbd>Shift+I/O</kbd>
             </button>
             <button
               className="tl-menu-item"
               type="button"
+              role="menuitem"
               disabled={!canLoopFromContext}
               onClick={() => editMenuAction(setLoopFromContext)}
             >
-              <span>Loop region from In/Out or selection</span>
+              <span>Регион цикла из входа/выхода или выделения</span>
               <kbd>R</kbd>
             </button>
             <button
               className="tl-menu-item"
               type="button"
+              role="menuitem"
               disabled={!doc.loopRegion}
               onClick={() => editMenuAction(clearLoopRegion)}
             >
-              <span>Clear loop region</span>
+              <span>Очистить регион цикла</span>
               <kbd>Shift+R</kbd>
             </button>
-            <div className="tl-menu-sep" />
+            <div className="tl-menu-sep" role="separator" />
             <button
               className="tl-menu-item"
               type="button"
+              role="menuitem"
               onClick={() => editMenuAction(() => setShortcutsOpen(true))}
             >
-              <span>Keyboard shortcuts</span>
+              <span>Горячие клавиши</span>
               <kbd>?</kbd>
             </button>
           </div>
@@ -4744,104 +4831,129 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
           />
           <div
             className="tl-context-menu"
+            role="menu"
+            aria-label={contextMenu.kind === "clip" ? "Меню клипа" : contextMenu.kind === "marker" ? "Меню маркера" : "Меню дорожки"}
             style={menuPosition}
             onMouseDown={(event) => event.stopPropagation()}
           >
             {contextMenu.kind === "clip" ? (
               <>
-                <button className="tl-menu-item" type="button" onClick={menuCopyClip}>
-                  Copy
+                <button className="tl-menu-item" type="button" role="menuitem" onClick={menuCopyClip}>
+                  Копировать
                 </button>
                 <button
                   className="tl-menu-item"
                   type="button"
+                  role="menuitem"
                   disabled={menuLocked}
                   onClick={menuCutClip}
                 >
-                  Cut
+                  Вырезать
                 </button>
                 <button
                   className="tl-menu-item"
                   type="button"
+                  role="menuitem"
                   disabled={menuLocked}
                   onClick={menuDuplicateClip}
                 >
-                  Duplicate
+                  Дублировать
                 </button>
                 <button
                   className="tl-menu-item"
                   type="button"
+                  role="menuitem"
                   disabled={menuLocked}
                   onClick={menuRippleDeleteClip}
                 >
-                  Ripple delete
+                  Ripple-удаление
                 </button>
-                <div className="tl-menu-sep" />
+                <div className="tl-menu-sep" role="separator" />
                 <button
                   className="tl-menu-item"
                   type="button"
+                  role="menuitem"
                   disabled={!menuCanSplit}
                   onClick={menuSplitClip}
                 >
-                  Split at playhead
+                  Разрезать на плейхеде
                 </button>
                 <button
                   className="tl-menu-item"
                   type="button"
+                  role="menuitem"
                   disabled={menuLocked}
                   onClick={menuDeleteClip}
                 >
-                  Delete
+                  Удалить
                 </button>
-                <div className="tl-menu-sep" />
-                <button className="tl-menu-item" type="button" onClick={menuToggleClipOnlyLock}>
-                  {menuClip?.locked ? "Unlock clip" : "Lock clip"}
+                <div className="tl-menu-sep" role="separator" />
+                <button
+                  className="tl-menu-item"
+                  type="button"
+                  role="menuitem"
+                  onClick={menuToggleClipOnlyLock}
+                >
+                  {menuClip?.locked ? "Разблокировать клип" : "Заблокировать клип"}
                 </button>
                 <button
                   className="tl-menu-item"
                   type="button"
+                  role="menuitem"
                   onClick={() => {
                     openClipProperties(menuClip ?? docRef.current.clips[0]);
                     closeContextMenu();
                   }}
                   disabled={!menuClip}
                 >
-                  Clip properties…
+                  Свойства клипа…
                 </button>
                 <button
                   className="tl-menu-item"
                   type="button"
+                  role="menuitem"
                   disabled={selectedClips.length < 2}
                   onClick={() => {
                     groupSelected();
                     closeContextMenu();
                   }}
                 >
-                  Group selection
+                  Сгруппировать выделенное
                 </button>
                 <button
                   className="tl-menu-item"
                   type="button"
+                  role="menuitem"
                   disabled={!selectionHasGroup}
                   onClick={() => {
                     ungroupSelected();
                     closeContextMenu();
                   }}
                 >
-                  Ungroup
+                  Разгруппировать
                 </button>
-                <div className="tl-menu-sep" />
-                <button className="tl-menu-item" type="button" onClick={menuToggleClipLock}>
-                  {menuTrack?.locked ? "Unlock track" : "Lock track"}
+                <div className="tl-menu-sep" role="separator" />
+                <button
+                  className="tl-menu-item"
+                  type="button"
+                  role="menuitem"
+                  onClick={menuToggleClipLock}
+                >
+                  {menuTrack?.locked ? "Разблокировать дорожку" : "Заблокировать дорожку"}
                 </button>
               </>
             ) : contextMenu.kind === "marker" ? (
               <>
-                <button className="tl-menu-item" type="button" onClick={menuJumpMarker}>
-                  Jump to {menuMarker?.label ?? "marker"}
+                <button className="tl-menu-item" type="button" role="menuitem" onClick={menuJumpMarker}>
+                  Перейти к {menuMarker?.label ?? "маркеру"}
                 </button>
-                <button className="tl-menu-item danger" type="button" onClick={menuDeleteMarker}>
-                  Delete marker
+                <button
+                  className="tl-menu-item danger"
+                  type="button"
+                  role="menuitem"
+                  onClick={menuDeleteMarker}
+                >
+                  Удалить маркер
                 </button>
               </>
             ) : (
@@ -4852,20 +4964,31 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
                 <button
                   className="tl-menu-item"
                   type="button"
+                  role="menuitem"
                   disabled={menuPasteDisabled}
                   onClick={menuPasteHere}
                 >
-                  Paste here
+                  Вставить сюда
                 </button>
-                <button className="tl-menu-item" type="button" onClick={menuAddMarkerHere}>
-                  Add marker here
+                <button
+                  className="tl-menu-item"
+                  type="button"
+                  role="menuitem"
+                  onClick={menuAddMarkerHere}
+                >
+                  Добавить маркер сюда
                 </button>
-                <div className="tl-menu-sep" />
-                <button className="tl-menu-item" type="button" onClick={menuSelectAll}>
-                  Select all
+                <div className="tl-menu-sep" role="separator" />
+                <button className="tl-menu-item" type="button" role="menuitem" onClick={menuSelectAll}>
+                  Выделить всё
                 </button>
-                <button className="tl-menu-item" type="button" onClick={menuClearSelection}>
-                  Clear selection
+                <button
+                  className="tl-menu-item"
+                  type="button"
+                  role="menuitem"
+                  onClick={menuClearSelection}
+                >
+                  Снять выделение
                 </button>
               </>
             )}

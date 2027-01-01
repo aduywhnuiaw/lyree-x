@@ -3,6 +3,7 @@ import { Check, FileText, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { LyricLine, LyricsDoc } from "./model";
 import { formatTimecode } from "../../lib/time";
+import { useDialogReturnFocus } from "../../lib/dialogFocus";
 import {
   CSV_ROLE_LABELS,
   JSON_EXAMPLE,
@@ -60,6 +61,10 @@ export function LyricsImportDialog({ open, onOpenChange, fps, onApply }: Props) 
   const [csvPreview, setCsvPreview] = useState<CsvPreview | null>(null);
   const [createClips, setCreateClips] = useState(true);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const onCloseAutoFocus = useDialogReturnFocus(
+    open,
+    '.lyr-head-actions .lyr-btn[title^="Импорт"]',
+  );
 
   useEffect(() => {
     if (!open) {
@@ -181,7 +186,10 @@ export function LyricsImportDialog({ open, onOpenChange, fps, onApply }: Props) 
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="timing-overlay" />
-        <Dialog.Content className="timing-dialog lyr-import-dialog">
+        <Dialog.Content
+          className="timing-dialog lyr-import-dialog"
+          onCloseAutoFocus={onCloseAutoFocus}
+        >
           <header className="timing-head">
             <div>
               <p className="eyebrow">Импорт</p>

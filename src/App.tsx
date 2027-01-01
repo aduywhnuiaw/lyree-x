@@ -26,6 +26,13 @@ import { ExportDialog } from "./features/export/ExportDialog";
 import { GeneratePanel } from "./features/generate/GeneratePanel";
 import { LyricsPanel } from "./features/lyrics/LyricsPanel";
 import { MediaPanel } from "./features/media/MediaPanel";
+import {
+  EffectsContextPanel,
+  LyricsContextPanel,
+  PresetsContextPanel,
+  SettingsContextPanel,
+  TextContextPanel,
+} from "./features/shell/ContextPanels";
 import { SpikePanel } from "./features/spike/SpikePanel";
 import { TextInspector } from "./features/text/TextInspector";
 import { TextPreview } from "./features/text/TextPreview";
@@ -35,14 +42,14 @@ import { flushProjectSaves } from "./lib/projectStore";
 import { isTauri } from "./lib/tauri";
 
 const menuItems = [
-  "FILE",
-  "EDIT",
-  "ADD",
-  "PATTERNS",
-  "VIEW",
-  "OPTIONS",
-  "TOOLS",
-  "HELP",
+  "Файл",
+  "Правка",
+  "Добавить",
+  "Паттерны",
+  "Вид",
+  "Опции",
+  "Инструменты",
+  "Справка",
 ] as const;
 
 type ProjectSummary = {
@@ -52,7 +59,7 @@ type ProjectSummary = {
 };
 
 function projectNameFromPath(path: string): string {
-  const name = path.split(/[\\/]/).pop() ?? "Untitled project";
+  const name = path.split(/[\\/]/).pop() ?? "Без названия";
   return name.replace(/\.lyrx$/i, "");
 }
 
@@ -63,14 +70,17 @@ function aspectLabel(width: number, height: number): string {
 }
 
 const navItems = [
-  { id: "generate", label: "Generate", icon: Wand2 },
-  { id: "media", label: "Media", icon: FolderOpen },
-  { id: "lyrics", label: "Lyrics", icon: Music2 },
-  { id: "text", label: "Text", icon: Type },
-  { id: "effects", label: "Effects", icon: Sparkles },
-  { id: "presets", label: "Presets", icon: SlidersHorizontal },
-  { id: "settings", label: "Settings", icon: Settings },
+  { id: "generate", label: "Генерация", icon: Wand2 },
+  { id: "media", label: "Медиа", icon: FolderOpen },
+  { id: "lyrics", label: "Тайминги", icon: Music2 },
+  { id: "text", label: "Текст", icon: Type },
+  { id: "effects", label: "Эффекты", icon: Sparkles },
+  { id: "presets", label: "Пресеты", icon: SlidersHorizontal },
+  { id: "settings", label: "Настройки", icon: Settings },
 ] as const;
+
+type NavId = (typeof navItems)[number]["id"];
+type InspectorTab = "text" | "effects" | "settings";
 
 const autoSpike =
   typeof window !== "undefined" &&
@@ -110,7 +120,8 @@ function FadingName({ text, className }: { text: string; className: string }) {
 }
 
 export default function App() {
-  const [activeNav, setActiveNav] = useState("generate");
+  const [activeNav, setActiveNav] = useState<NavId>("generate");
+  const [inspectorTab, setInspectorTab] = useState<InspectorTab>("text");
   const [spikeOpen, setSpikeOpen] = useState(autoSpike);
   const [timingsOpen, setTimingsOpen] = useState(true);
   const [exportOpen, setExportOpen] = useState(false);
@@ -120,11 +131,16 @@ export default function App() {
   const [projectMenuOpen, setProjectMenuOpen] = useState(false);
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [projectsDir, setProjectsDir] = useState("");
-  const [projectName, setProjectName] = useState("Untitled project");
+  const [projectName, setProjectName] = useState("Без названия");
   const [currentProjectPath, setCurrentProjectPath] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const fileMenuRef = useRef<HTMLDivElement | null>(null);
   const projectMenuRef = useRef<HTMLDivElement | null>(null);
+  const fileMenuElRef = useRef<HTMLDivElement | null>(null);
+  const projectMenuElRef = useRef<HTMLDivElement | null>(null);
+  const fileMenuButtonRef = useRef<HTMLButtonElement | null>(null);
+  const projectChipRef = useRef<HTMLButtonElement | null>(null);
+  const exportButtonRef = useRef<HTMLButtonElement | null>(null);
 
   async function refreshProjects() {
     if (!isTauri()) {
@@ -196,7 +212,7 @@ export default function App() {
     const source = await openDialog({
       title: "Открыть проект",
       multiple: false,
-      filters: [{ name: "Lyree X project", extensions: ["lyrx"] }],
+      filters: [{ name: "Проект Lyree X", extensions: ["lyrx"] }],
     });
     if (source) {
       await openProjectPath(Array.isArray(source) ? source[0] : source);
@@ -208,7 +224,7 @@ export default function App() {
     const target = await saveDialog({
       title: "Сохранить проект",
       defaultPath: projectsDir ? `${projectsDir}\\${safeName}.lyrx` : `${safeName}.lyrx`,
-      filters: [{ name: "Lyree X project", extensions: ["lyrx"] }],
+      filters: [{ name: "Проект Lyree X", extensions: ["lyrx"] }],
     });
     if (!target) {
       return;
@@ -247,7 +263,7 @@ export default function App() {
       };
       await invoke("save_project_state", { state: empty });
       window.dispatchEvent(new CustomEvent("lyree:project-loaded", { detail: empty }));
-      setProjectName("Untitled project");
+      setProjectName("Без названия");
       setCurrentProjectPath(null);
       setFileMenuOpen(false);
       setProjectMenuOpen(false);
@@ -311,8 +327,15 @@ export default function App() {
     };
     const handleKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        const hadFileMenu = fileMenuOpen;
+        const hadProjectMenu = projectMenuOpen;
         setFileMenuOpen(false);
         setProjectMenuOpen(false);
+        if (hadFileMenu) {
+          fileMenuButtonRef.current?.focus();
+        } else if (hadProjectMenu) {
+          projectChipRef.current?.focus();
+        }
       }
     };
     window.addEventListener("mousedown", handlePointer);
@@ -322,6 +345,43 @@ export default function App() {
       window.removeEventListener("keydown", handleKey);
     };
   }, [fileMenuOpen, projectMenuOpen]);
+
+  useEffect(() => {
+    const menu = fileMenuOpen ? fileMenuElRef.current : projectMenuElRef.current;
+    if (!menu) {
+      return;
+    }
+    const first = menu.querySelector<HTMLElement>(
+      '[role="menuitem"]:not([disabled])',
+    );
+    first?.focus();
+  }, [fileMenuOpen, projectMenuOpen]);
+
+  function handleMenuKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    const items = Array.from(
+      event.currentTarget.querySelectorAll<HTMLElement>(
+        '[role="menuitem"]:not([disabled])',
+      ),
+    );
+    if (items.length === 0) {
+      return;
+    }
+    const current = items.indexOf(document.activeElement as HTMLElement);
+    let next = current;
+    if (event.key === "ArrowDown") {
+      next = current < 0 ? 0 : (current + 1) % items.length;
+    } else if (event.key === "ArrowUp") {
+      next = current <= 0 ? items.length - 1 : current - 1;
+    } else if (event.key === "Home") {
+      next = 0;
+    } else if (event.key === "End") {
+      next = items.length - 1;
+    } else {
+      return;
+    }
+    event.preventDefault();
+    items[next]?.focus();
+  }
 
   useEffect(() => {
     void refreshProjects();
@@ -360,50 +420,6 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (
-        target?.closest(
-          'input, textarea, select, [contenteditable="true"]',
-        )
-      ) {
-        return;
-      }
-      const active = document.activeElement as HTMLElement | null;
-      if (active && active !== document.body) {
-        active.blur();
-      }
-    };
-    window.addEventListener("pointerdown", onPointerDown, true);
-    return () => window.removeEventListener("pointerdown", onPointerDown, true);
-  }, []);
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Tab") {
-        return;
-      }
-      if (document.querySelector('[data-state="open"][role="dialog"]')) {
-        return;
-      }
-      const target = event.target as HTMLElement | null;
-      const tag = target?.tagName;
-      if (
-        tag === "INPUT" ||
-        tag === "TEXTAREA" ||
-        tag === "SELECT" ||
-        target?.isContentEditable
-      ) {
-        return;
-      }
-      event.preventDefault();
-      (document.activeElement as HTMLElement | null)?.blur();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
-
-  useEffect(() => {
     if (!isTauri()) {
       return;
     }
@@ -437,7 +453,7 @@ export default function App() {
 
   function renderProjectItems() {
     if (projects.length === 0) {
-      return <div className="file-menu-empty">No projects yet</div>;
+      return <div className="file-menu-empty">Проектов пока нет</div>;
     }
     return projects.map((project) => (
       <button
@@ -446,6 +462,7 @@ export default function App() {
           project.path === currentProjectPath ? "current" : ""
         }`}
         type="button"
+        role="menuitem"
         onClick={() => void openProjectPath(project.path)}
       >
         <FadingName className="file-menu-project-name" text={project.name} />
@@ -460,7 +477,7 @@ export default function App() {
 
   function renderProjectNames() {
     if (projects.length === 0) {
-      return <div className="file-menu-empty">No projects yet</div>;
+      return <div className="file-menu-empty">Проектов пока нет</div>;
     }
     return projects.map((project) => (
       <button
@@ -469,6 +486,7 @@ export default function App() {
           project.path === currentProjectPath ? "current" : ""
         }`}
         type="button"
+        role="menuitem"
         title={project.name}
         onClick={() => void openProjectPath(project.path)}
       >
@@ -479,61 +497,91 @@ export default function App() {
 
   return (
     <div className="app-shell">
+      <h1 className="sr-only">Lyree X — редактор лирик-видео</h1>
       <header className="topbar">
         <div className="titlebar-drag" data-tauri-drag-region />
 
         <nav className="app-menu" aria-label="Главное меню">
           <div className="app-menu-wrap" ref={fileMenuRef}>
             <button
+              ref={fileMenuButtonRef}
               type="button"
               className={`app-menu-item ${fileMenuOpen ? "active" : ""}`}
               onClick={toggleFileMenu}
               aria-expanded={fileMenuOpen}
-              aria-haspopup="dialog"
+              aria-haspopup="menu"
             >
-              <span className="app-menu-label">FILE</span>
+              <span className="app-menu-label">Файл</span>
             </button>
 
             {fileMenuOpen && (
-              <div className="file-menu">
-                <button className="file-menu-item" type="button" onClick={() => void newProject()}>
-                  New project
-                </button>
-                <button className="file-menu-item" type="button" onClick={() => void openProjectDialog()}>
-                  Open project…
-                </button>
-                <button className="file-menu-item" type="button" onClick={() => void saveProject()}>
-                  Save
-                </button>
-                <button className="file-menu-item" type="button" onClick={() => void saveProjectAs()}>
-                  Save as…
+              <div
+                ref={fileMenuElRef}
+                className="file-menu"
+                role="menu"
+                aria-label="Меню файла"
+                onKeyDown={handleMenuKeyDown}
+              >
+                <button
+                  className="file-menu-item"
+                  type="button"
+                  role="menuitem"
+                  onClick={() => void newProject()}
+                >
+                  Новый проект
                 </button>
                 <button
                   className="file-menu-item"
                   type="button"
+                  role="menuitem"
+                  onClick={() => void openProjectDialog()}
+                >
+                  Открыть проект…
+                </button>
+                <button
+                  className="file-menu-item"
+                  type="button"
+                  role="menuitem"
+                  onClick={() => void saveProject()}
+                >
+                  Сохранить
+                </button>
+                <button
+                  className="file-menu-item"
+                  type="button"
+                  role="menuitem"
+                  onClick={() => void saveProjectAs()}
+                >
+                  Сохранить как…
+                </button>
+                <button
+                  className="file-menu-item"
+                  type="button"
+                  role="menuitem"
                   onClick={() => {
                     setFileMenuOpen(false);
                     setProjectMenuOpen(false);
                     setExportOpen(true);
                   }}
                 >
-                  Export…
+                  Экспорт…
                 </button>
-                <div className="file-menu-sep" />
-                <div className="file-menu-caption">Projects</div>
+                <div className="file-menu-sep" role="separator" />
+                <div className="file-menu-caption">Проекты</div>
                 {renderProjectItems()}
               </div>
             )}
           </div>
 
           {menuItems
-            .filter((item) => item !== "FILE")
+            .filter((item) => item !== "Файл")
             .map((item) => (
               <button
                 key={item}
                 type="button"
                 className="app-menu-item"
-                title={`${item} — placeholder`}
+                title={`${item} — скоро`}
+                disabled
               >
                 <span className="app-menu-label">{item}</span>
               </button>
@@ -542,28 +590,50 @@ export default function App() {
 
         <div className="project-chip-wrap" ref={projectMenuRef}>
           <button
+            ref={projectChipRef}
             className={`project-chip ${projectMenuOpen ? "active" : ""}`}
             type="button"
             onClick={toggleProjectMenu}
             aria-expanded={projectMenuOpen}
-            aria-haspopup="dialog"
+            aria-haspopup="menu"
+            aria-label={`Проект: ${projectName}`}
           >
             <FadingName className="project-name" text={projectName} />
-            <span className="badge">Draft</span>
+            <span className="badge">Черновик</span>
             <ChevronDown size={14} />
           </button>
 
           {projectMenuOpen && (
-            <div className="file-menu project-menu">{renderProjectNames()}</div>
+            <div
+              ref={projectMenuElRef}
+              className="file-menu project-menu"
+              role="menu"
+              aria-label="Список проектов"
+              onKeyDown={handleMenuKeyDown}
+            >
+              {renderProjectNames()}
+            </div>
           )}
         </div>
 
         <div className="top-actions">
-          <button className="ghost compact" type="button">
+          <button
+            className="ghost compact"
+            type="button"
+            disabled
+            title="Соотношение сторон — скоро"
+            aria-label="Соотношение сторон, 16:9 — скоро"
+          >
             16:9 <ChevronDown size={13} />
           </button>
-          <button className="primary compact" type="button" onClick={() => setExportOpen(true)}>
-            <Download size={15} /> Export
+          <button
+            ref={exportButtonRef}
+            className="primary compact"
+            type="button"
+            onClick={() => setExportOpen(true)}
+            title="Экспорт видео"
+          >
+            <Download size={15} /> Экспорт
           </button>
         </div>
 
@@ -615,11 +685,16 @@ export default function App() {
             <button
               key={item.id}
               type="button"
+              data-nav={item.id}
               className={`rail-item ${activeNav === item.id ? "active" : ""}`}
+              aria-current={activeNav === item.id ? "page" : undefined}
               onClick={() => {
                 setActiveNav(item.id);
                 if (item.id === "lyrics") {
                   setTimingsOpen(true);
+                }
+                if (item.id === "text" || item.id === "presets") {
+                  setInspectorTab("text");
                 }
               }}
               title={item.label}
@@ -630,13 +705,38 @@ export default function App() {
           ))}
         </nav>
 
-        <aside className="context-panel">
+        <aside className="context-panel" aria-label="Панель раздела">
           <div className={`context-view ${activeNav === "media" ? "" : "is-hidden"}`}>
             <MediaPanel />
           </div>
-          <div className={`context-view ${activeNav === "media" ? "is-hidden" : ""}`}>
+          <div className={`context-view ${activeNav === "generate" ? "" : "is-hidden"}`}>
             <GeneratePanel />
           </div>
+          {activeNav === "lyrics" && (
+            <div className="context-view">
+              <LyricsContextPanel open={timingsOpen} onOpenChange={setTimingsOpen} />
+            </div>
+          )}
+          {activeNav === "text" && (
+            <div className="context-view">
+              <TextContextPanel onOpenInspector={() => setInspectorTab("text")} />
+            </div>
+          )}
+          {activeNav === "presets" && (
+            <div className="context-view">
+              <PresetsContextPanel />
+            </div>
+          )}
+          {activeNav === "effects" && (
+            <div className="context-view">
+              <EffectsContextPanel />
+            </div>
+          )}
+          {activeNav === "settings" && (
+            <div className="context-view">
+              <SettingsContextPanel />
+            </div>
+          )}
         </aside>
 
         <main className="center-stage">
@@ -646,7 +746,7 @@ export default function App() {
                 <div className="preview-glow" />
                 <div className="preview-hud">
                   <span className="mono">
-                    PREVIEW · {aspectLabel(resolution.width, resolution.height)}
+                    ПРЕВЬЮ · {aspectLabel(resolution.width, resolution.height)}
                   </span>
                   <span className="mono">128 BPM</span>
                 </div>
@@ -656,18 +756,31 @@ export default function App() {
 
             <div className="transport">
               <div className="transport-left">
-                <button className="icon-button" type="button" aria-label="В начало">
+                <button
+                  className="icon-button"
+                  type="button"
+                  aria-label="В начало"
+                  title="Скоро"
+                  disabled
+                >
                   <SkipBack size={17} />
                 </button>
                 <button
                   className="play-button"
                   type="button"
                   aria-label={isPlaying ? "Пауза" : "Играть"}
+                  aria-pressed={isPlaying}
                   onClick={() => setIsPlaying((value) => !value)}
                 >
                   {isPlaying ? <Pause size={18} /> : <Play size={18} />}
                 </button>
-                <button className="icon-button" type="button" aria-label="В конец">
+                <button
+                  className="icon-button"
+                  type="button"
+                  aria-label="В конец"
+                  title="Скоро"
+                  disabled
+                >
                   <SkipForward size={17} />
                 </button>
                 <span className="mono timecode">00:12.480</span>
@@ -680,10 +793,22 @@ export default function App() {
                 <span className="mono muted">00:36.000</span>
               </div>
               <div className="transport-right">
-                <button className="icon-button" type="button" aria-label="Звук">
+                <button
+                  className="icon-button"
+                  type="button"
+                  aria-label="Звук"
+                  title="Скоро"
+                  disabled
+                >
                   <Volume2 size={17} />
                 </button>
-                <button className="icon-button" type="button" aria-label="На весь экран">
+                <button
+                  className="icon-button"
+                  type="button"
+                  aria-label="На весь экран"
+                  title="Скоро"
+                  disabled
+                >
                   <Maximize2 size={17} />
                 </button>
               </div>
@@ -693,22 +818,69 @@ export default function App() {
           <LyricsPanel open={timingsOpen} onOpenChange={setTimingsOpen} />
         </main>
 
-        <aside className="inspector">
-          <div className="inspector-tabs">
-            <button type="button" className="active">
-              Text
-            </button>
-            <button type="button">Effects</button>
-            <button type="button">Settings</button>
+        <aside className="inspector" aria-label="Инспектор">
+          <div className="inspector-tabs" role="tablist" aria-label="Разделы инспектора">
+            {(
+              [
+                ["text", "Текст"],
+                ["effects", "Эффекты"],
+                ["settings", "Настройки"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                id={`inspector-tab-${id}`}
+                type="button"
+                role="tab"
+                data-tab={id}
+                aria-selected={inspectorTab === id}
+                aria-controls="inspector-panel"
+                className={inspectorTab === id ? "active" : ""}
+                onClick={() => setInspectorTab(id)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
 
-          <TextInspector />
+          <div
+            id="inspector-panel"
+            className="inspector-pane"
+            role="tabpanel"
+            aria-labelledby={`inspector-tab-${inspectorTab}`}
+          >
+            {inspectorTab === "text" && <TextInspector />}
+            {inspectorTab === "effects" && (
+              <div className="inspector-placeholder">
+                <strong>Эффекты — в инспекторе клипа</strong>
+                <p>
+                  Выделите клип на таймлайне и откройте «Правка → Показать
+                  инспектор клипа»: там доступны скорость, цвет, трансформация и
+                  переходы. Глобальные оверлеи включаются на FX-дорожке.
+                </p>
+              </div>
+            )}
+            {inspectorTab === "settings" && (
+              <div className="inspector-placeholder">
+                <strong>Настройки — скоро</strong>
+                <p>
+                  Экран настроек приложения появится в следующих обновлениях.
+                  Проекты и автосохранение уже работают локально.
+                </p>
+              </div>
+            )}
+          </div>
         </aside>
       </div>
 
       <Timeline onOpenTimings={() => setTimingsOpen(true)} />
 
-      <ExportDialog open={exportOpen} onOpenChange={setExportOpen} projectName={projectName} />
+      <ExportDialog
+        open={exportOpen}
+        onOpenChange={setExportOpen}
+        projectName={projectName}
+        returnFocusRef={exportButtonRef}
+      />
 
       {spikeOpen && <SpikePanel onClose={() => setSpikeOpen(false)} autoRun={autoSpike} />}
     </div>

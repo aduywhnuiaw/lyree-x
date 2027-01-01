@@ -270,15 +270,15 @@ export const OVERLAY_KINDS: { value: OverlayKind; label: string; title: string }
   { value: "glitch", label: "Glitch", title: "Глитч" },
 ];
 export const SNAP_MODES: { value: SnapMode; label: string }[] = [
-  { value: "bar", label: "Bar" },
+  { value: "bar", label: "Такт" },
   { value: "1/2", label: "1/2" },
   { value: "1/4", label: "1/4" },
   { value: "1/8", label: "1/8" },
   { value: "1/16", label: "1/16" },
   { value: "1/32", label: "1/32" },
-  { value: "triplet", label: "Triplet" },
-  { value: "frame", label: "Frame" },
-  { value: "off", label: "Off" },
+  { value: "triplet", label: "Триоль" },
+  { value: "frame", label: "Кадр" },
+  { value: "off", label: "Выкл" },
 ];
 
 export function newId(prefix = "clip"): string {
