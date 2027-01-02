@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ChevronDown,
   Download,
@@ -22,8 +22,6 @@ import {
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
-import { ExportDialog } from "./features/export/ExportDialog";
-import { GeneratePanel } from "./features/generate/GeneratePanel";
 import { LyricsPanel } from "./features/lyrics/LyricsPanel";
 import { MediaPanel } from "./features/media/MediaPanel";
 import { SettingsPanel } from "./features/settings/SettingsPanel";
@@ -33,17 +31,47 @@ import {
   PresetsContextPanel,
   TextContextPanel,
 } from "./features/shell/ContextPanels";
-import { SpikePanel } from "./features/spike/SpikePanel";
-import { TextInspector } from "./features/text/TextInspector";
 import { TextPreview } from "./features/text/TextPreview";
 import { flushTextStudioSaves, useResolution } from "./features/text/textStore";
 import { Timeline } from "./features/timeline/Timeline";
 import { UpdateBanner } from "./features/updates/UpdateBanner";
-import { UpdateDialog } from "./features/updates/UpdateDialog";
 import { isUpdateAvailable } from "./features/updates/updaterState";
 import { useUpdater } from "./features/updates/useUpdater";
+import { DialogLoadingFallback, PanelLoadingFallback } from "./lib/lazyFallback";
 import { flushProjectSaves } from "./lib/projectStore";
 import { isTauri } from "./lib/tauri";
+
+// Heavy, non-critical features are split into async chunks. The shell,
+// preview, timeline and lyrics panel stay in the initial bundle.
+const LazyExportDialog = lazy(() =>
+  import("./features/export/ExportDialog").then((module) => ({
+    default: module.ExportDialog,
+  })),
+);
+const LazyGeneratePanel = lazy(() =>
+  import("./features/generate/GeneratePanel").then((module) => ({
+    default: module.GeneratePanel,
+  })),
+);
+const LazyTextInspector = lazy(() =>
+  import("./features/text/TextInspector").then((module) => ({
+    default: module.TextInspector,
+  })),
+);
+const LazyUpdateDialog = lazy(() =>
+  import("./features/updates/UpdateDialog").then((module) => ({
+    default: module.UpdateDialog,
+  })),
+);
+const LazySpikePanel = lazy(() =>
+  import("./features/spike/SpikePanel").then((module) => ({
+    default: module.SpikePanel,
+  })),
+);
+
+function prefetchExportDialog() {
+  void import("./features/export/ExportDialog");
+}
 
 const menuItems = [
   "Файл",
@@ -129,7 +157,9 @@ export default function App() {
   const [spikeOpen, setSpikeOpen] = useState(autoSpike);
   const [timingsOpen, setTimingsOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [exportMounted, setExportMounted] = useState(false);
   const [updateDialogOpen, setUpdateDialogOpen] = useState(false);
+  const [updateDialogMounted, setUpdateDialogMounted] = useState(false);
   const updater = useUpdater();
   const [isPlaying, setIsPlaying] = useState(false);
   const resolution = useResolution();
@@ -457,6 +487,16 @@ export default function App() {
     }
   }
 
+  function openExportDialog() {
+    setExportMounted(true);
+    setExportOpen(true);
+  }
+
+  function openUpdateDialog() {
+    setUpdateDialogMounted(true);
+    setUpdateDialogOpen(true);
+  }
+
   function renderProjectItems() {
     if (projects.length === 0) {
       return <div className="file-menu-empty">Проектов пока нет</div>;
@@ -564,10 +604,12 @@ export default function App() {
                   className="file-menu-item"
                   type="button"
                   role="menuitem"
+                  onMouseEnter={prefetchExportDialog}
+                  onFocus={prefetchExportDialog}
                   onClick={() => {
                     setFileMenuOpen(false);
                     setProjectMenuOpen(false);
-                    setExportOpen(true);
+                    openExportDialog();
                   }}
                 >
                   Экспорт…
@@ -636,7 +678,9 @@ export default function App() {
             ref={exportButtonRef}
             className="primary compact"
             type="button"
-            onClick={() => setExportOpen(true)}
+            onMouseEnter={prefetchExportDialog}
+            onFocus={prefetchExportDialog}
+            onClick={openExportDialog}
             title="Экспорт видео"
           >
             <Download size={15} /> Экспорт
@@ -719,7 +763,9 @@ export default function App() {
             <MediaPanel />
           </div>
           <div className={`context-view ${activeNav === "generate" ? "" : "is-hidden"}`}>
-            <GeneratePanel />
+            <Suspense fallback={<PanelLoadingFallback label="Загрузка генератора…" />}>
+              <LazyGeneratePanel />
+            </Suspense>
           </div>
           {activeNav === "lyrics" && (
             <div className="context-view">
@@ -745,7 +791,7 @@ export default function App() {
             <div className="context-view">
               <SettingsPanel
                 updater={updater}
-                onOpenUpdate={() => setUpdateDialogOpen(true)}
+                onOpenUpdate={openUpdateDialog}
               />
             </div>
           )}
@@ -861,7 +907,18 @@ export default function App() {
             role="tabpanel"
             aria-labelledby={`inspector-tab-${inspectorTab}`}
           >
-            {inspectorTab === "text" && <TextInspector />}
+            {inspectorTab === "text" && (
+              <Suspense
+                fallback={
+                  <PanelLoadingFallback
+                    label="Загрузка инспектора…"
+                    className="inspector-lazy"
+                  />
+                }
+              >
+                <LazyTextInspector />
+              </Suspense>
+            )}
             {inspectorTab === "effects" && (
               <div className="inspector-placeholder">
                 <strong>Эффекты — в инспекторе клипа</strong>
@@ -890,27 +947,39 @@ export default function App() {
         onOpenTimings={() => setTimingsOpen((open) => !open)}
       />
 
-      <ExportDialog
-        open={exportOpen}
-        onOpenChange={setExportOpen}
-        projectName={projectName}
-        returnFocusRef={exportButtonRef}
-      />
+      {exportMounted && (
+        <Suspense fallback={<DialogLoadingFallback label="Загрузка экспорта…" />}>
+          <LazyExportDialog
+            open={exportOpen}
+            onOpenChange={setExportOpen}
+            projectName={projectName}
+            returnFocusRef={exportButtonRef}
+          />
+        </Suspense>
+      )}
 
       <UpdateBanner
         state={updater.state}
-        onReview={() => setUpdateDialogOpen(true)}
+        onReview={openUpdateDialog}
         onDismiss={updater.dismiss}
       />
-      <UpdateDialog
-        open={updateDialogOpen}
-        onOpenChange={setUpdateDialogOpen}
-        state={updater.state}
-        onInstall={updater.install}
-        onDismiss={updater.dismiss}
-      />
+      {updateDialogMounted && (
+        <Suspense fallback={<DialogLoadingFallback label="Загрузка обновления…" />}>
+          <LazyUpdateDialog
+            open={updateDialogOpen}
+            onOpenChange={setUpdateDialogOpen}
+            state={updater.state}
+            onInstall={updater.install}
+            onDismiss={updater.dismiss}
+          />
+        </Suspense>
+      )}
 
-      {spikeOpen && <SpikePanel onClose={() => setSpikeOpen(false)} autoRun={autoSpike} />}
+      {spikeOpen && (
+        <Suspense fallback={null}>
+          <LazySpikePanel onClose={() => setSpikeOpen(false)} autoRun={autoSpike} />
+        </Suspense>
+      )}
     </div>
   );
 }

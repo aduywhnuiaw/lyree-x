@@ -13,6 +13,8 @@ import {
 import { invoke } from "@tauri-apps/api/core";
 import { save as saveDialog } from "@tauri-apps/plugin-dialog";
 import {
+  Suspense,
+  lazy,
   memo,
   useCallback,
   useEffect,
@@ -33,7 +35,6 @@ import {
   exportMime,
   type ExportFormat,
 } from "./export";
-import { LyricsImportDialog } from "./LyricsImportDialog";
 import { LyricsTable } from "./LyricsTable";
 import { DraftInput } from "./LyricsField";
 import {
@@ -64,8 +65,27 @@ import {
   type LyricsDoc,
 } from "./model";
 import { parseLyricTime } from "./parse";
-import { WhisperDialog } from "../whisper/WhisperDialog";
 import type { WhisperAppliedInfo } from "../whisper/types";
+import { DialogLoadingFallback } from "../../lib/lazyFallback";
+
+const LazyLyricsImportDialog = lazy(() =>
+  import("./LyricsImportDialog").then((module) => ({
+    default: module.LyricsImportDialog,
+  })),
+);
+const LazyWhisperDialog = lazy(() =>
+  import("../whisper/WhisperDialog").then((module) => ({
+    default: module.WhisperDialog,
+  })),
+);
+
+function prefetchImportDialog() {
+  void import("./LyricsImportDialog");
+}
+
+function prefetchWhisperDialog() {
+  void import("../whisper/WhisperDialog");
+}
 
 type Props = {
   open: boolean;
@@ -154,7 +174,9 @@ export function LyricsPanel({ open, onOpenChange }: Props) {
   const lyrics = snapshot.lyrics;
   const [tab, setTab] = useState<Tab>("lines");
   const [importOpen, setImportOpen] = useState(false);
+  const [importMounted, setImportMounted] = useState(false);
   const [whisperOpen, setWhisperOpen] = useState(false);
+  const [whisperMounted, setWhisperMounted] = useState(false);
   const [whisperNote, setWhisperNote] = useState<string | null>(null);
   const [selectedWordId, setSelectedWordId] = useState<string | null>(null);
   const selectedWordIdRef = useRef<string | null>(null);
@@ -565,6 +587,16 @@ export function LyricsPanel({ open, onOpenChange }: Props) {
     setWhisperNote(`${prefix}: ${info.lines} строк, ${info.words} слов`);
   }
 
+  function openImportDialog() {
+    setImportMounted(true);
+    setImportOpen(true);
+  }
+
+  function openWhisperDialog() {
+    setWhisperMounted(true);
+    setWhisperOpen(true);
+  }
+
   function handleImportApply(doc: LyricsDoc, options: { createClips: boolean }) {
     resetTapSequence();
     lyricsActions.replaceLyrics(doc, { createClips: options.createClips });
@@ -854,7 +886,9 @@ export function LyricsPanel({ open, onOpenChange }: Props) {
           <button
             className="ghost lyr-btn whisper-lyr-trigger"
             type="button"
-            onClick={() => setWhisperOpen(true)}
+            onMouseEnter={prefetchWhisperDialog}
+            onFocus={prefetchWhisperDialog}
+            onClick={openWhisperDialog}
             title="Локальное распознавание речи и выравнивание по тексту"
           >
             <Mic size={12} /> Extract timings
@@ -862,7 +896,9 @@ export function LyricsPanel({ open, onOpenChange }: Props) {
           <button
             className="ghost lyr-btn"
             type="button"
-            onClick={() => setImportOpen(true)}
+            onMouseEnter={prefetchImportDialog}
+            onFocus={prefetchImportDialog}
+            onClick={openImportDialog}
             title="Импорт JSON, CSV, LRC или SRT"
           >
             <Upload size={12} /> Импорт
@@ -941,11 +977,19 @@ export function LyricsPanel({ open, onOpenChange }: Props) {
             <button
               className="ghost whisper-lyr-trigger"
               type="button"
-              onClick={() => setWhisperOpen(true)}
+              onMouseEnter={prefetchWhisperDialog}
+              onFocus={prefetchWhisperDialog}
+              onClick={openWhisperDialog}
             >
               <Mic size={13} /> Extract timings
             </button>
-            <button className="ghost" type="button" onClick={() => setImportOpen(true)}>
+            <button
+              className="ghost"
+              type="button"
+              onMouseEnter={prefetchImportDialog}
+              onFocus={prefetchImportDialog}
+              onClick={openImportDialog}
+            >
               <Upload size={13} /> Импорт таймингов
             </button>
             <button className="primary" type="button" onClick={handleAddLine}>
@@ -1252,17 +1296,25 @@ export function LyricsPanel({ open, onOpenChange }: Props) {
         </div>
       )}
 
-      <LyricsImportDialog
-        open={importOpen}
-        onOpenChange={setImportOpen}
-        fps={snapshot.fps}
-        onApply={handleImportApply}
-      />
-      <WhisperDialog
-        open={whisperOpen}
-        onOpenChange={setWhisperOpen}
-        onApplied={handleWhisperApplied}
-      />
+      {importMounted && (
+        <Suspense fallback={<DialogLoadingFallback label="Загрузка импорта…" />}>
+          <LazyLyricsImportDialog
+            open={importOpen}
+            onOpenChange={setImportOpen}
+            fps={snapshot.fps}
+            onApply={handleImportApply}
+          />
+        </Suspense>
+      )}
+      {whisperMounted && (
+        <Suspense fallback={<DialogLoadingFallback label="Загрузка Whisper…" />}>
+          <LazyWhisperDialog
+            open={whisperOpen}
+            onOpenChange={setWhisperOpen}
+            onApplied={handleWhisperApplied}
+          />
+        </Suspense>
+      )}
     </section>
   );
 }

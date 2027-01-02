@@ -64,7 +64,6 @@ import { hasOpenDialog, isTypingTarget } from "../../lib/keyboard";
 import { pluralizeRu } from "../../lib/plural";
 import { isTauri } from "../../lib/tauri";
 import { publishTimelineSnapshot } from "../pulse/bridge";
-import { applyPulseAction } from "../pulse/generator";
 import { getPulsePreset } from "../pulse/presets";
 import type { PulseApplyDetail } from "../pulse/types";
 import {
@@ -766,19 +765,34 @@ export function Timeline({ timingsOpen = false, onOpenTimings }: TimelineProps) 
   }, [doc, selected]);
 
   useEffect(() => {
+    let disposed = false;
+    let chain: Promise<void> = Promise.resolve();
     const onPulseApply = (event: Event) => {
       const detail = (event as CustomEvent<PulseApplyDetail>).detail;
       if (!detail) {
         return;
       }
-      const current = docRef.current;
-      const next = applyPulseAction(current, detail);
-      if (next && next !== current) {
-        commit(next);
-      }
+      // The Pulse generator is code-split; serialize applies so rapid
+      // events still land in order on the latest document.
+      chain = chain
+        .then(async () => {
+          const { applyPulseAction } = await import("../pulse/generator");
+          if (disposed) {
+            return;
+          }
+          const current = docRef.current;
+          const next = applyPulseAction(current, detail);
+          if (next && next !== current) {
+            commit(next);
+          }
+        })
+        .catch(() => undefined);
     };
     window.addEventListener("lyree:pulse-apply", onPulseApply);
-    return () => window.removeEventListener("lyree:pulse-apply", onPulseApply);
+    return () => {
+      disposed = true;
+      window.removeEventListener("lyree:pulse-apply", onPulseApply);
+    };
     // applyPulseAction is pure; commit reads docRef/history refs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
