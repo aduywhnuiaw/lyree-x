@@ -8415,3 +8415,44 @@ input[type="color"].tx-color::-webkit-color-swatch {
     transition: none;
   }
 }
+
+/* Code-split feature fallbacks: same overlay/token language as dialogs and
+   panels so lazy chunks never flash an empty or shifted layout. */
+.lazy-overlay {
+  pointer-events: none;
+}
+
+.lazy-dialog-fallback {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 72;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--panel);
+  box-shadow: var(--bevel);
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.lazy-panel-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 140px;
+  padding: 16px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.lazy-panel-fallback.inspector-lazy {
+  flex: 1;
+  min-height: 200px;
+  padding: 14px;
+}

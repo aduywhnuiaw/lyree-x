@@ -31,5 +31,12 @@ export default defineConfig({
     target: "es2022",
     minify: "esbuild",
     sourcemap: false,
+    // Emits dist/.vite/manifest.json; scripts/check-bundle-size.mjs uses it to
+    // verify the initial chunk graph and heavy lazy chunks.
+    manifest: true,
+    // The on-demand export engine chunk (mediabunny + compositor) is ~586 kB
+    // and never part of the initial graph (guarded by check:bundle); keep the
+    // warning for anything larger or for entry regressions.
+    chunkSizeWarningLimit: 650,
   },
 });

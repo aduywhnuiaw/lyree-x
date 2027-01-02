@@ -25,8 +25,7 @@ import {
   validateExportRequest,
 } from "./plan";
 import { EXPORT_PRESETS, getPreset } from "./presets";
-import { ExportQueue } from "./queue";
-import { createExportExecutor } from "./runner";
+import { ExportQueue, type QueueExecutor } from "./queue";
 import { formatLrc, formatSrt } from "./subtitles";
 import {
   cancelNativeExport,
@@ -50,7 +49,25 @@ import type {
   NativeExportFinished,
   ProjectStateLike,
 } from "./types";
-import { detectWebCodecsSupport, type WebCodecsSupport } from "./webcodecs";
+import { detectWebCodecsSupport, type WebCodecsSupport } from "./webcodecsSupport";
+
+// The export engine (mediabunny, compositor, audio mix, FFmpeg bridge) is
+// loaded only when a job actually starts, so opening the dialog stays light.
+let exportExecutorPromise: Promise<QueueExecutor> | null = null;
+
+function loadExportExecutor(): Promise<QueueExecutor> {
+  exportExecutorPromise ??= import("./runner")
+    .then((module) => module.createExportExecutor())
+    .catch((error) => {
+      // Allow a later job to retry if the async chunk failed to load.
+      exportExecutorPromise = null;
+      throw error;
+    });
+  return exportExecutorPromise;
+}
+
+const lazyExportExecutor: QueueExecutor = (context) =>
+  loadExportExecutor().then((executor) => executor(context));
 
 type Props = {
   open: boolean;
@@ -329,7 +346,7 @@ export function ExportDialog({ open, onOpenChange, projectName, returnFocusRef }
   );
   const queueRef = useRef<ExportQueue | null>(null);
   if (!queueRef.current) {
-    queueRef.current = new ExportQueue(createExportExecutor());
+    queueRef.current = new ExportQueue(lazyExportExecutor);
   }
   const [jobs, setJobs] = useState<ExportJob[]>([]);
   const [state, setState] = useState<ProjectStateLike | null>(null);

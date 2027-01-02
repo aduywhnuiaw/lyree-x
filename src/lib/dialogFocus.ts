@@ -15,7 +15,9 @@ export function useDialogReturnFocus(
   externalFallback?: RefObject<HTMLElement | null>,
 ) {
   const returnFocusRef = useRef<HTMLElement | null>(null);
-  const wasOpenRef = useRef(open);
+  // Start closed so a lazily mounted dialog that opens on mount still
+  // records the trigger that was focused when it appeared.
+  const wasOpenRef = useRef(false);
   if (open && !wasOpenRef.current && typeof document !== "undefined") {
     const active = document.activeElement;
     if (active instanceof HTMLElement && active !== document.body) {

@@ -11,8 +11,6 @@ import {
   LAUNCH_CHECK_DELAY_MS,
   type UpdaterState,
 } from "./updaterState";
-import { createTauriUpdaterBackend } from "./updaterService";
-
 export type UpdaterControls = {
   state: UpdaterState;
   checkNow: () => void;
@@ -44,7 +42,7 @@ export function useUpdater(): UpdaterControls {
         new URLSearchParams(window.location.search).has("updateDemo");
       const backend = useDemo
         ? (await import("./updaterDemo")).createDemoUpdaterBackend()
-        : createTauriUpdaterBackend();
+        : (await import("./updaterService")).createTauriUpdaterBackend();
       if (disposed) {
         return;
       }
