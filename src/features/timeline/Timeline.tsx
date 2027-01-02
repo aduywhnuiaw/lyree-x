@@ -193,6 +193,7 @@ type MediaDragState = {
 };
 
 type TimelineProps = {
+  timingsOpen?: boolean;
   onOpenTimings: () => void;
 };
 
@@ -517,7 +518,7 @@ type RawAnalysis = {
   sections: { start: number; end: number; label: string; energy: number }[];
 };
 
-export function Timeline({ onOpenTimings }: TimelineProps) {
+export function Timeline({ timingsOpen = false, onOpenTimings }: TimelineProps) {
   const [doc, setDocState] = useState<TimelineDoc>(() => emptyDoc());
   const docRef = useRef(doc);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -3863,7 +3864,14 @@ export function Timeline({ onOpenTimings }: TimelineProps) {
             />
             <span className="mono bpm-unit">BPM</span>
           </label>
-          <button className="tool-pill timings-trigger" type="button" onClick={onOpenTimings}>
+          <button
+            className={`tool-pill timings-trigger ${timingsOpen ? "active" : ""}`}
+            type="button"
+            onClick={onOpenTimings}
+            aria-expanded={timingsOpen}
+            aria-controls="lyrics-panel"
+            title={timingsOpen ? "Скрыть редактор таймингов" : "Открыть редактор таймингов"}
+          >
             <Clock3 size={14} /> Тайминги
           </button>
         </div>

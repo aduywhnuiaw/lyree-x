@@ -802,7 +802,11 @@ export function LyricsPanel({ open, onOpenChange }: Props) {
   const lineDurationValue = activeLine ? lineDuration(activeLine) : 0;
 
   return (
-    <section className={`lyr-panel${open ? "" : " is-hidden"}`} aria-label="Редактор таймингов">
+    <section
+      id="lyrics-panel"
+      className={`lyr-panel${open ? "" : " is-hidden"}`}
+      aria-label="Редактор таймингов"
+    >
       <header className="lyr-head">
         <div className="lyr-title-wrap">
           <span className="eyebrow">Lyrics</span>

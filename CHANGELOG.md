@@ -5,6 +5,11 @@ The format follows Keep a Changelog and Semantic Versioning.
 
 ## [Unreleased]
 
+### Workspace / UI polish (2027-01-02)
+
+- The Lyrics/timings panel no longer sits open under the preview by default: it starts hidden, the Timeline «Тайминги» pill toggles it (active state, `aria-expanded`, `aria-controls`, tooltip), and the panel chevron collapses it back. When closed the preview grows from ~206 px to ~472 px at 1440×900; clicking the rail «Тайминги» still opens the timing editor explicitly.
+- QA updated: `scripts/polish-a11y-check.mjs` now asserts the hidden-by-default + timeline-toggle + chevron-collapse cycle, and the Stage 5 QA scripts open the panel via the Timeline button after reloads.
+
 ### Stage 7 — Whisper transcription (2027-01-02)
 
 - `lyree-whisper` crate: real local whisper.cpp backend via `whisper-rs 0.16`/`whisper-rs-sys 0.15` (CPU default, optional `vulkan` feature), deterministic offline `mock` feature, model discovery (`app_local_data_dir()/models`, legacy `%LOCALAPPDATA%\Lyree X\models`, `LYREE_MODELS_DIR`, `LYREE_WHISPER_MODEL`, UI-selected file), language auto/explicit, token-level word timings with byte-safe grouping and confidence, raw-transcript cache keyed by media+model+language, cooperative cancel and monotonic progress.

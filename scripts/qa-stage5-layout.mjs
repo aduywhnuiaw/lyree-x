@@ -120,6 +120,7 @@ let loadedState = null;
 let manualCenterClickCollapsed = null;
 try {
   await page.goto(URL, { waitUntil: "domcontentloaded" });
+  await page.locator(".timings-trigger").click();
   await page.locator(".lyr-panel").waitFor({ state: "visible", timeout: 20000 });
   await sleep(600);
   emptyState = await measure();
