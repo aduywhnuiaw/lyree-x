@@ -211,7 +211,25 @@ async function readLibrary(): Promise<Library> {
 export function GeneratePanel() {
   const snapshot = useTimelineSnapshot();
   const doc = snapshot.doc;
-  const deferredDoc = useDeferredValue(doc);
+  // Pulse preview only reads these document slices. Keeping a stable reference
+  // while only zoom/transport settings change avoids regenerating all variants
+  // on each Ctrl+wheel zoom step.
+  const pulseDoc = useMemo(
+    () => doc,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      doc.analysis,
+      doc.analysisClipId,
+      doc.clips,
+      doc.tracks,
+      doc.lyrics,
+      doc.lyricLines,
+      doc.settings.bpm,
+      doc.settings.offset,
+      doc.settings.beatsPerBar,
+    ],
+  );
+  const deferredDoc = useDeferredValue(pulseDoc);
   const initialPreset = PULSE_PRESETS.balanced;
 
   const [assets, setAssets] = useState<PulseMedia[]>([]);

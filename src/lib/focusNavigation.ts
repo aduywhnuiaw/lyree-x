@@ -130,3 +130,73 @@ export function getFocusableElements(root: ParentNode | null): HTMLElement[] {
     return true;
   });
 }
+
+export type MenuTabDirection = "forward" | "backward";
+
+/** Tab inside an open menu dismisses it instead of trapping focus. */
+export function menuTabDirection(
+  key: string,
+  shiftKey: boolean,
+): MenuTabDirection | null {
+  if (key !== "Tab") {
+    return null;
+  }
+  return shiftKey ? "backward" : "forward";
+}
+
+/**
+ * Resolves the adjacent tabbable index when Tab leaves a menu. Menus close on
+ * Tab and focus continues naturally: forward moves past the anchor, backward
+ * moves before it. At either edge the result is null (no wrap / no trap), so
+ * the caller can keep focus on the anchor.
+ */
+export function menuTabExitIndex(
+  anchorIndex: number,
+  count: number,
+  shiftKey: boolean,
+): number | null {
+  if (count <= 0) {
+    return null;
+  }
+  if (anchorIndex < 0) {
+    return shiftKey ? count - 1 : 0;
+  }
+  const direction = menuTabDirection("Tab", shiftKey);
+  const next = anchorIndex + (direction === "backward" ? -1 : 1);
+  return next >= 0 && next < count ? next : null;
+}
+
+/**
+ * Picks the element that should receive focus after a menu closes on Tab.
+ * `menu` is excluded from the tabbable set because it unmounts on close;
+ * `anchor` is the trigger or control that opened the menu; `fallback` covers
+ * context menus whose opener is not itself tabbable (e.g. the timeline
+ * section). Returns null when there is no sensible target.
+ */
+export function menuTabExitTarget(
+  menu: HTMLElement | null,
+  anchor: HTMLElement | null,
+  shiftKey: boolean,
+  fallback?: HTMLElement | null,
+): HTMLElement | null {
+  if (typeof document === "undefined") {
+    return null;
+  }
+  const focusables = getFocusableElements(document).filter(
+    (element) => !menu?.contains(element),
+  );
+  if (focusables.length === 0) {
+    return anchor ?? fallback ?? null;
+  }
+  let anchorIndex = anchor ? focusables.indexOf(anchor) : -1;
+  if (anchorIndex < 0 && fallback) {
+    const fallbackIndex = focusables.indexOf(fallback);
+    if (fallbackIndex >= 0) {
+      anchorIndex = fallbackIndex;
+    } else {
+      return fallback;
+    }
+  }
+  const next = menuTabExitIndex(anchorIndex, focusables.length, shiftKey);
+  return next === null ? null : focusables[next] ?? null;
+}

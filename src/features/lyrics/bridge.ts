@@ -99,6 +99,31 @@ function stringsEqual(a: readonly string[], b: readonly string[]): boolean {
   return true;
 }
 
+function sectionsEqual(
+  a: readonly LyricsSection[],
+  b: readonly LyricsSection[],
+): boolean {
+  if (a === b) {
+    return true;
+  }
+  if (a.length !== b.length) {
+    return false;
+  }
+  for (let index = 0; index < a.length; index += 1) {
+    const left = a[index];
+    const right = b[index];
+    if (
+      left.start !== right.start ||
+      left.end !== right.end ||
+      left.label !== right.label ||
+      left.energy !== right.energy
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export function getLyricsSnapshot(): LyricsSnapshot {
   return snapshot;
 }
@@ -117,7 +142,7 @@ export function publishLyricsSnapshot(next: Partial<LyricsSnapshot>): void {
     merged.lyrics === snapshot.lyrics &&
     merged.selectedLineId === snapshot.selectedLineId &&
     arraysEqual(merged.timelineOnsets, snapshot.timelineOnsets) &&
-    merged.sections === snapshot.sections &&
+    sectionsEqual(merged.sections, snapshot.sections) &&
     stringsEqual(merged.linkedLineIds, snapshot.linkedLineIds) &&
     merged.fps === snapshot.fps;
   if (same) {

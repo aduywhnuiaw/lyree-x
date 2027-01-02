@@ -2086,6 +2086,515 @@ const emptySeed = emptyState();
 }
 
 /* ------------------------------------------------------------------ */
+/* 9. Wave 3 UX polish: media keyboard rows, menus close on Tab,       */
+/*    timeline lane alignment, real preview HUD/transport, zoom        */
+/* ------------------------------------------------------------------ */
+{
+  const tcToSeconds = (value) => {
+    const match = /^(\d+):(\d+)\.(\d+)$/.exec(String(value ?? "").trim());
+    return match
+      ? Number(match[1]) * 60 + Number(match[2]) + Number(match[3]) / 1000
+      : Number.NaN;
+  };
+  const wave3 = { mediaKeyboard: {}, menusTab: {}, timelineLayout: {}, previewTransport: {}, zoom: {} };
+
+  // 9a. Media library rows: focusable, Enter=add, Space=select, ContextMenu/Shift+F10=menu.
+  {
+    const { context, page } = await openApp(baselineSeed, { label: "wave3-media-keys" });
+    await page.locator('.rail-item[data-nav="media"]').click();
+    await page.waitForTimeout(180);
+    const firstRow = page.locator(".media-item").first();
+    const rowAttrs = await firstRow.evaluate((el) => ({
+      tag: el.tagName,
+      role: el.getAttribute("role"),
+      tabIndex: el.tabIndex,
+      ariaLabel: el.getAttribute("aria-label"),
+      listRole: el.closest(".media-list")?.getAttribute("role") ?? null,
+      hasTitleHint: (el.getAttribute("title") || "").includes("Shift+F10"),
+    }));
+    await page.keyboard.press("Shift");
+    await firstRow.focus();
+    const focusRing = await firstRow.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return {
+        focusVisible: el.matches(":focus-visible"),
+        outlineStyle: s.outlineStyle,
+        outlineWidth: s.outlineWidth,
+        outlineColor: s.outlineColor,
+      };
+    });
+    const clipsBefore = await page.locator(".tl-clip").count();
+    const playBefore = await page.locator(".tl-play").getAttribute("aria-label");
+    await page.keyboard.press("Space");
+    await page.waitForTimeout(140);
+    const afterSpace = await page.evaluate(() => {
+      const row = document.querySelector(".media-item");
+      return {
+        selected: row?.classList.contains("selected") ?? false,
+        ariaCurrent: row?.getAttribute("aria-current") ?? null,
+        activeIsRow: document.activeElement === row,
+        playLabel: document.querySelector(".tl-play")?.getAttribute("aria-label") ?? null,
+      };
+    });
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(240);
+    const afterEnter = {
+      clips: await page.locator(".tl-clip").count(),
+      activeIsRow: await firstRow.evaluate((el) => document.activeElement === el),
+    };
+    // Shift+F10 opens the existing row context menu at the row and focuses its first item.
+    await page.keyboard.press("Shift+F10");
+    await page.waitForTimeout(160);
+    const menuOpen = await page.evaluate(() => {
+      const menu = document.querySelector(".tl-context-menu");
+      const active = document.activeElement;
+      return {
+        open: !!menu,
+        role: menu?.getAttribute("role") ?? null,
+        focusedInMenu: !!active?.closest('[role="menu"]'),
+        focusedText: (active?.textContent || "").trim().slice(0, 40),
+      };
+    });
+    await page.keyboard.press("ArrowDown");
+    const menuSecond = await page.evaluate(() =>
+      (document.activeElement?.textContent || "").trim().slice(0, 40),
+    );
+    await page.keyboard.press("Tab");
+    await page.waitForTimeout(120);
+    const afterMenuTab = await activeInfo(page);
+    const menuClosedByTab = (await page.locator(".tl-context-menu").count()) === 0;
+    // ContextMenu key also opens the row menu; Escape restores focus to the row.
+    await firstRow.focus();
+    let ctxOpen = false;
+    try {
+      await page.keyboard.press("ContextMenu");
+      await page.waitForTimeout(160);
+      ctxOpen = (await page.locator(".tl-context-menu").count()) > 0;
+    } catch {
+      ctxOpen = false;
+    }
+    if (!ctxOpen) {
+      await firstRow.evaluate((el) =>
+        el.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "ContextMenu", bubbles: true, cancelable: true }),
+        ),
+      );
+      await page.waitForTimeout(160);
+      ctxOpen = (await page.locator(".tl-context-menu").count()) > 0;
+    }
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(120);
+    const afterMenuEscape = await activeInfo(page);
+    // Tab order: row -> its favorite button -> next row.
+    await firstRow.focus();
+    await page.keyboard.press("Tab");
+    const tab1 = await activeInfo(page);
+    await page.keyboard.press("Tab");
+    const tab2 = await activeInfo(page);
+    wave3.mediaKeyboard = {
+      rowAttrs,
+      focusRing,
+      clipsBefore,
+      playBefore,
+      afterSpace,
+      afterEnter,
+      menuOpen,
+      menuSecond,
+      menuClosedByTab,
+      afterMenuTab,
+      ctxOpen,
+      afterMenuEscape,
+      tab1,
+      tab2,
+    };
+    await context.close();
+  }
+
+  // 9b. File/Project/Edit/context/marker/media menus close on Tab (no focus trap).
+  {
+    const { context, page } = await openApp(baselineSeed, { label: "wave3-menu-tab" });
+    const readFocus = () =>
+      page.evaluate(() => {
+        const el = document.activeElement;
+        if (!el) return null;
+        const menu = el.closest?.('[role="menu"]');
+        return {
+          tag: el.tagName,
+          className: String(el.className || "").slice(0, 70),
+          label: (el.getAttribute?.("aria-label") || el.innerText || el.textContent || "")
+            .trim()
+            .replace(/\s+/g, " ")
+            .slice(0, 60),
+          inMenu: !!menu,
+          inDialog: !!el.closest?.('[role="dialog"]'),
+        };
+      });
+    const probeMenuTab = async (name, open, selector) => {
+      await open();
+      await page.waitForTimeout(150);
+      const openedFocus = await readFocus();
+      await page.keyboard.press("Tab");
+      await page.waitForTimeout(120);
+      wave3.menusTab[name] = {
+        openedFocus,
+        closed: (await page.locator(selector).count()) === 0,
+        focus: await readFocus(),
+      };
+    };
+    await probeMenuTab("file", () => page.locator(".app-menu-item").first().click(), ".file-menu");
+    await probeMenuTab("project", () => page.locator(".project-chip").click(), ".project-menu");
+    await probeMenuTab(
+      "edit",
+      () => page.locator(".tl-edit-group .tool-pill").click(),
+      ".tl-edit-menu",
+    );
+    await probeMenuTab(
+      "markerList",
+      () => page.locator(".tl-marker-list-button").click(),
+      ".tl-marker-menu",
+    );
+    await probeMenuTab(
+      "clipContext",
+      async () => {
+        await page.locator(".tl-timeline").focus();
+        await page.locator(".tl-clip.video").first().click({ button: "right" });
+      },
+      ".tl-context-menu",
+    );
+    await probeMenuTab(
+      "laneContext",
+      async () => {
+        await page.locator(".tl-timeline").focus();
+        await page
+          .locator('.tl-lane[data-track-id="video"]')
+          .click({ button: "right", position: { x: 520, y: 20 } });
+      },
+      ".tl-context-menu",
+    );
+    await probeMenuTab(
+      "markerContext",
+      () => page.locator(".tl-marker").first().click({ button: "right" }),
+      ".tl-context-menu",
+    );
+    await page.locator('.rail-item[data-nav="media"]').click();
+    await page.waitForTimeout(180);
+    await probeMenuTab(
+      "mediaContext",
+      () => page.locator(".media-item").first().click({ button: "right" }),
+      ".tl-context-menu",
+    );
+    await context.close();
+  }
+
+  // 9c. Timeline label/lane alignment + no dead strip with and without Pulse at 3 viewports.
+  {
+    const pulseSeed = JSON.parse(JSON.stringify(baselineSeed));
+    pulseSeed.timeline.pulse = {
+      preset: "balanced",
+      intensity: 0.58,
+      timeBase: "timeline",
+      points: Array.from({ length: 120 }, (_, index) => ({
+        time: index * 0.25,
+        value: 0.4 + 0.35 * Math.sin(index * 0.5),
+      })),
+    };
+    for (const [name, viewport] of [
+      ["1440x900", { width: 1440, height: 900 }],
+      ["1440x800", { width: 1440, height: 800 }],
+      ["1280x800", { width: 1280, height: 800 }],
+    ]) {
+      for (const pulse of [false, true]) {
+        const { context, page } = await openApp(pulse ? pulseSeed : baselineSeed, {
+          label: `wave3-timeline-${name}${pulse ? "-pulse" : ""}`,
+          viewport,
+        });
+        const data = await page.evaluate(() => {
+          const round = (n) => Math.round(n * 10) / 10;
+          const top = (el) => round(el.getBoundingClientRect().top);
+          const body = document.querySelector(".tl-body");
+          const labels = document.querySelector(".tl-labels");
+          const labelSpacer = document.querySelector(".tl-label-spacer");
+          const ruler = document.querySelector(".tl-ruler");
+          const pulseLabel = document.querySelector(".tl-pulse-label");
+          const pulseRow = document.querySelector(".tl-pulse-row");
+          const fxLabel = document.querySelector(".tl-fx-label");
+          const fxLane = document.querySelector(".tl-fx-lane");
+          const trackLabels = [...document.querySelectorAll(".tl-track-label")];
+          const trackLanes = [...document.querySelectorAll(".tl-lane[data-track-id]")];
+          const pairs = [["ruler", round(top(labelSpacer) - top(ruler))]];
+          if (pulseLabel && pulseRow) {
+            pairs.push(["pulse", round(top(pulseLabel) - top(pulseRow))]);
+          }
+          if (fxLabel && fxLane) {
+            pairs.push(["fx", round(top(fxLabel) - top(fxLane))]);
+          }
+          trackLabels.forEach((label, index) => {
+            const lane = trackLanes[index];
+            if (lane) {
+              pairs.push([
+                `track-${lane.dataset.trackId ?? index}`,
+                round(top(label) - top(lane)),
+              ]);
+            }
+          });
+          const bodyRect = body.getBoundingClientRect();
+          const labelsRect = labels.getBoundingClientRect();
+          const scrollRect = document.querySelector(".tl-scroll").getBoundingClientRect();
+          return {
+            viewport: { w: innerWidth, h: innerHeight },
+            timelineHeight: round(document.querySelector(".timeline").getBoundingClientRect().height),
+            bodyClientH: body.clientHeight,
+            bodyScrollH: body.scrollHeight,
+            bodyScrollable: body.scrollHeight > body.clientHeight + 1,
+            labelsHeight: round(labelsRect.height),
+            labelsBottom: round(labelsRect.bottom),
+            bodyBottom: round(bodyRect.bottom),
+            scrollBottom: round(scrollRect.bottom),
+            emptyBelowLanes:
+              labelsRect.bottom <= bodyRect.bottom + 0.5
+                ? round(bodyRect.bottom - labelsRect.bottom)
+                : 0,
+            pairs,
+            maxAlignDelta: Math.max(...pairs.map((pair) => Math.abs(pair[1]))),
+            pulseVisible: !!pulseRow,
+            fxVisible: !!fxLane,
+            htmlOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          };
+        });
+        wave3.timelineLayout[`${name}${pulse ? "-pulse" : ""}`] = data;
+        await context.close();
+      }
+    }
+  }
+
+  // 9d. Preview HUD/transport reflect the real timeline (BPM, playhead, duration, playback).
+  {
+    const { context, page } = await openApp(baselineSeed, { label: "wave3-preview-transport" });
+    const readTransport = () =>
+      page.evaluate(() => {
+        const fill = document.querySelector(".scrub-fill")?.getBoundingClientRect();
+        const track = document.querySelector(".scrub-track")?.getBoundingClientRect();
+        const thumb = document.querySelector(".scrub-thumb")?.getBoundingClientRect();
+        const slider = document.querySelector(".scrub-slider");
+        return {
+          hudBpm: document.querySelector('[data-testid="preview-hud-bpm"]')?.textContent?.trim() ?? null,
+          hudText: document.querySelector(".preview-hud")?.innerText.replace(/\s+/g, " ").trim() ?? null,
+          timecode: document.querySelector('[data-testid="transport-timecode"]')?.textContent?.trim() ?? null,
+          duration: document.querySelector('[data-testid="transport-duration"]')?.textContent?.trim() ?? null,
+          timelineTime: document.querySelector(".tl-time")?.textContent?.trim() ?? null,
+          fillFraction:
+            fill && track && track.width > 0 ? Math.round((fill.width / track.width) * 1000) / 1000 : null,
+          thumbCenter:
+            thumb && track && track.width > 0
+              ? Math.round(((thumb.left + thumb.width / 2 - track.left) / track.width) * 1000) / 1000
+              : null,
+          slider: slider
+            ? {
+                role: slider.getAttribute("role"),
+                tabIndex: slider.tabIndex,
+                min: slider.getAttribute("aria-valuemin"),
+                max: slider.getAttribute("aria-valuemax"),
+                now: slider.getAttribute("aria-valuenow"),
+                text: slider.getAttribute("aria-valuetext"),
+                label: slider.getAttribute("aria-label"),
+              }
+            : null,
+          playLabel: document.querySelector(".transport .play-button")?.getAttribute("aria-label") ?? null,
+          playPressed: document.querySelector(".transport .play-button")?.getAttribute("aria-pressed") ?? null,
+          timelinePlayLabel: document.querySelector(".tl-play")?.getAttribute("aria-label") ?? null,
+        };
+      });
+    const initial = await readTransport();
+    const bpmInput = page.locator(".bpm-input");
+    await bpmInput.click();
+    await bpmInput.fill("140");
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(200);
+    const afterBpm = await readTransport();
+    await page.locator(".tl-marker").first().click();
+    await page.waitForTimeout(200);
+    const afterSeek = await readTransport();
+    await page.locator(".scrub-slider").focus();
+    await page.keyboard.press("End");
+    await page.waitForTimeout(160);
+    const afterEnd = await readTransport();
+    await page.keyboard.press("Home");
+    await page.waitForTimeout(160);
+    const afterHome = await readTransport();
+    await page.keyboard.press("ArrowRight");
+    await page.waitForTimeout(160);
+    const afterFrame = await readTransport();
+    const sliderBox = await page.locator(".scrub-slider").boundingBox();
+    await page.mouse.click(sliderBox.x + sliderBox.width / 2, sliderBox.y + sliderBox.height / 2);
+    await page.waitForTimeout(180);
+    const afterScrubClick = await readTransport();
+    await page.locator(".transport .play-button").click();
+    await page.waitForTimeout(280);
+    const playing = await readTransport();
+    await page.locator(".transport .play-button").click();
+    await page.waitForTimeout(160);
+    const paused = await readTransport();
+    await page.locator('.transport-left button[aria-label="В начало"]').click();
+    await page.waitForTimeout(160);
+    const afterStart = await readTransport();
+    await page.locator('.transport-left button[aria-label="В конец"]').click();
+    await page.waitForTimeout(160);
+    const afterEndButton = await readTransport();
+    wave3.previewTransport = {
+      initial,
+      afterBpm,
+      afterSeek,
+      afterEnd,
+      afterHome,
+      afterFrame,
+      afterScrubClick,
+      playing,
+      paused,
+      afterStart,
+      afterEndButton,
+      scrubClickSeconds: tcToSeconds(afterScrubClick.timecode),
+    };
+    await context.close();
+  }
+
+  // 9e. Zoom updates clip geometry and adds/removes the `.zooming` transition guard.
+  {
+    const { context, page } = await openApp(baselineSeed, { label: "wave3-zoom" });
+    const readClip = () =>
+      page.evaluate(() => {
+        const clip = document.querySelector(".tl-clip.text");
+        const rect = clip.getBoundingClientRect();
+        return {
+          zoomLabel: document.querySelector(".tl-zoom-value")?.textContent?.trim() ?? null,
+          start: Number(clip.dataset.start),
+          duration: Number(clip.dataset.duration),
+          left: Math.round(rect.left * 10) / 10,
+          width: Math.round(rect.width * 10) / 10,
+          laneLeft: Math.round(clip.closest(".tl-lane").getBoundingClientRect().left * 10) / 10,
+        };
+      });
+    const before = await readClip();
+    await page.locator('.tl-zoom-group .icon-button[aria-label="Увеличить"]').click();
+    await page.waitForTimeout(60);
+    const zoomingClassDuring = await page
+      .locator(".timeline")
+      .evaluate((el) => el.classList.contains("zooming"));
+    const after = await readClip();
+    await page.waitForTimeout(300);
+    const zoomingClassAfter = await page
+      .locator(".timeline")
+      .evaluate((el) => el.classList.contains("zooming"));
+    // Selecting a clip after zoom re-renders it through React with the current zoom.
+    await page.locator(".tl-clip.text").click();
+    await page.waitForTimeout(120);
+    const afterSelect = await readClip();
+    wave3.zoom = { before, after, afterSelect, zoomingClassDuring, zoomingClassAfter };
+    await context.close();
+  }
+
+  const m = wave3.mediaKeyboard;
+  const menuEntries = Object.entries(wave3.menusTab);
+  const layoutChecks = {};
+  for (const [key, value] of Object.entries(wave3.timelineLayout)) {
+    const pulseExpected = key.endsWith("-pulse");
+    layoutChecks[key] =
+      value.htmlOverflow === 0 &&
+      value.maxAlignDelta <= 0.5 &&
+      value.pulseVisible === pulseExpected &&
+      value.fxVisible === true &&
+      (key.startsWith("1440x900")
+        ? value.bodyScrollable === false && value.emptyBelowLanes <= 1
+        : value.bodyScrollable === true);
+  }
+  const transport = wave3.previewTransport;
+  const zoom = wave3.zoom;
+  const expectedZoom = Number(zoom.before.zoomLabel) * 1.2;
+  wave3.pass = {
+    mediaRowsKeyboard:
+      m.rowAttrs.role === "listitem" &&
+      m.rowAttrs.tabIndex === 0 &&
+      m.rowAttrs.listRole === "list" &&
+      m.rowAttrs.hasTitleHint &&
+      /pytest|mp4|shot|intro/i.test(m.rowAttrs.ariaLabel || "") &&
+      m.focusRing.focusVisible &&
+      m.focusRing.outlineStyle === "solid" &&
+      m.focusRing.outlineWidth === "2px" &&
+      m.afterSpace.selected &&
+      m.afterSpace.ariaCurrent === "true" &&
+      m.afterSpace.activeIsRow &&
+      m.afterSpace.playLabel === m.playBefore &&
+      m.afterEnter.clips === m.clipsBefore + 1 &&
+      m.afterEnter.activeIsRow &&
+      m.menuOpen.open &&
+      m.menuOpen.role === "menu" &&
+      m.menuOpen.focusedInMenu &&
+      m.menuSecond.length > 0 &&
+      m.menuClosedByTab &&
+      m.afterMenuTab?.tag !== "BODY" &&
+      !m.afterMenuTab?.inMenu &&
+      m.ctxOpen &&
+      m.afterMenuEscape?.className.includes("media-item") &&
+      m.tab1?.tag === "BUTTON" &&
+      m.tab2?.className.includes("media-item"),
+    menusCloseOnTab:
+      menuEntries.length === 8 &&
+      menuEntries.every(
+        ([, entry]) =>
+          entry.openedFocus?.inMenu === true &&
+          entry.closed === true &&
+          entry.focus?.tag !== "BODY" &&
+          entry.focus?.inMenu === false,
+      ),
+    timelineLayout: Object.values(layoutChecks).every(Boolean),
+    previewTransport:
+      transport.initial.hudBpm === "127.96 BPM" &&
+      transport.initial.duration === "00:30.000" &&
+      transport.initial.timecode === "00:00.000" &&
+      transport.initial.fillFraction === 0 &&
+      transport.initial.slider?.role === "slider" &&
+      transport.initial.slider?.tabIndex === 0 &&
+      transport.initial.slider?.max === "30" &&
+      transport.initial.slider?.now === "0" &&
+      transport.initial.playLabel === "Играть" &&
+      transport.initial.timelinePlayLabel === "Играть" &&
+      transport.afterBpm.hudBpm === "140 BPM" &&
+      transport.afterSeek.timecode === "00:08.000" &&
+      transport.afterSeek.duration === "00:30.000" &&
+      transport.afterSeek.timelineTime === "00:08.000" &&
+      transport.afterSeek.slider?.now === "8" &&
+      transport.afterSeek.slider?.text === "00:08.000" &&
+      Math.abs((transport.afterSeek.fillFraction ?? 0) - 8 / 30) <= 0.01 &&
+      Math.abs((transport.afterSeek.thumbCenter ?? 0) - 8 / 30) <= 0.01 &&
+      transport.afterEnd.timecode === "00:30.000" &&
+      transport.afterEnd.fillFraction === 1 &&
+      transport.afterHome.timecode === "00:00.000" &&
+      transport.afterFrame.timecode === "00:00.033" &&
+      transport.afterFrame.slider?.text === "00:00.033" &&
+      Math.abs(transport.scrubClickSeconds - 15) <= 0.25 &&
+      transport.playing.playLabel === "Пауза" &&
+      transport.playing.playPressed === "true" &&
+      transport.playing.timelinePlayLabel === "Пауза" &&
+      tcToSeconds(transport.playing.timecode) > tcToSeconds(transport.afterScrubClick.timecode) + 0.05 &&
+      transport.paused.playLabel === "Играть" &&
+      transport.paused.playPressed === "false" &&
+      transport.paused.timelinePlayLabel === "Играть" &&
+      transport.afterStart.timecode === "00:00.000" &&
+      transport.afterEndButton.timecode === "00:30.000" &&
+      transport.afterEndButton.timelineTime === "00:30.000",
+    zoomGeometry:
+      zoom.before.zoomLabel === "48" &&
+      zoom.after.zoomLabel === "58" &&
+      zoom.zoomingClassDuring === true &&
+      zoom.zoomingClassAfter === false &&
+      Math.abs(zoom.after.width - zoom.after.duration * expectedZoom) <= 0.6 &&
+      Math.abs(zoom.after.left - zoom.after.laneLeft - zoom.after.start * expectedZoom) <= 0.6 &&
+      Math.abs(zoom.afterSelect.width - zoom.afterSelect.duration * expectedZoom) <= 0.6,
+  };
+  wave3.layoutChecks = layoutChecks;
+  results.checks.wave3 = wave3;
+}
+
+/* ------------------------------------------------------------------ */
 /* Output                                                              */
 /* ------------------------------------------------------------------ */
 
@@ -2177,6 +2686,58 @@ console.log(
         },
         fadingName: c.wave2?.fadingName,
         shortcuts: c.wave2?.shortcuts,
+      },
+      wave3: {
+        pass: c.wave3?.pass,
+        layoutChecks: c.wave3?.layoutChecks,
+        timelineLayout: Object.fromEntries(
+          Object.entries(c.wave3?.timelineLayout ?? {}).map(([key, v]) => [
+            key,
+            {
+              timelineHeight: v.timelineHeight,
+              bodyClientH: v.bodyClientH,
+              bodyScrollH: v.bodyScrollH,
+              labelsHeight: v.labelsHeight,
+              labelsBottom: v.labelsBottom,
+              bodyBottom: v.bodyBottom,
+              emptyBelowLanes: v.emptyBelowLanes,
+              maxAlignDelta: v.maxAlignDelta,
+              pairs: v.pairs,
+              pulseVisible: v.pulseVisible,
+              fxVisible: v.fxVisible,
+            },
+          ]),
+        ),
+        mediaKeyboard: {
+          rowAttrs: c.wave3?.mediaKeyboard?.rowAttrs,
+          focusRing: c.wave3?.mediaKeyboard?.focusRing,
+          afterSpace: c.wave3?.mediaKeyboard?.afterSpace,
+          afterEnter: c.wave3?.mediaKeyboard?.afterEnter,
+          afterMenuTab: c.wave3?.mediaKeyboard?.afterMenuTab,
+          afterMenuEscape: c.wave3?.mediaKeyboard?.afterMenuEscape,
+        },
+        menusTab: Object.fromEntries(
+          Object.entries(c.wave3?.menusTab ?? {}).map(([key, v]) => [
+            key,
+            { closed: v.closed, focusTag: v.focus?.tag, focusClass: v.focus?.className, inMenu: v.focus?.inMenu },
+          ]),
+        ),
+        previewTransport: {
+          initial: c.wave3?.previewTransport?.initial,
+          afterBpm: c.wave3?.previewTransport?.afterBpm?.hudBpm,
+          afterSeek: c.wave3?.previewTransport?.afterSeek,
+          afterEnd: c.wave3?.previewTransport?.afterEnd?.timecode,
+          afterFrame: c.wave3?.previewTransport?.afterFrame?.timecode,
+          afterScrubClick: c.wave3?.previewTransport?.afterScrubClick?.timecode,
+          playing: {
+            playLabel: c.wave3?.previewTransport?.playing?.playLabel,
+            timelinePlayLabel: c.wave3?.previewTransport?.playing?.timelinePlayLabel,
+            timecode: c.wave3?.previewTransport?.playing?.timecode,
+          },
+          afterStart: c.wave3?.previewTransport?.afterStart?.timecode,
+          afterEndButton: c.wave3?.previewTransport?.afterEndButton?.timecode,
+        },
+        zoom: c.wave3?.zoom,
       },
       consoleProblems: summary.consoleProblems,
     },

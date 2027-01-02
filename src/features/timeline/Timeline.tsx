@@ -64,6 +64,7 @@ import {
   getEnabledMenuItems,
   getFocusableElements,
   handleMenuNavigation,
+  menuTabExitTarget,
   trapFocusIndex,
 } from "../../lib/focusNavigation";
 import { hasOpenDialog, isTypingTarget } from "../../lib/keyboard";
@@ -76,6 +77,8 @@ import {
   publishTimelineDoc,
   publishTimelinePlayhead,
   publishTimelinePlaying,
+  registerTimelineTransport,
+  type TimelineTransportActions,
 } from "../text/bridge";
 import { ClipInspector } from "./ClipInspector";
 import {
@@ -206,6 +209,8 @@ const MIN_ZOOM = 8;
 const MAX_ZOOM = 240;
 const MIN_CLIP = 0.1;
 const PULSE_LANE_HEIGHT = 40;
+const EMPTY_CLIPS: Clip[] = [];
+const EMPTY_OVERLAPS: ReturnType<typeof overlapRegions> = [];
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -350,18 +355,19 @@ type ClipViewProps = {
   onDoubleClick: (clip: Clip) => void;
 };
 
-const ClipView = memo(function ClipView({
-  clip,
-  zoom,
-  height,
-  selected,
-  locked,
-  onPointerDown,
-  onContextMenu,
-  onDoubleClick,
-}: ClipViewProps) {
-  const width = Math.max(6, clip.duration * zoom);
-  const fx = clip.effects;
+const ClipView = memo(
+  function ClipView({
+    clip,
+    zoom,
+    height,
+    selected,
+    locked,
+    onPointerDown,
+    onContextMenu,
+    onDoubleClick,
+  }: ClipViewProps) {
+    const width = Math.max(6, clip.duration * zoom);
+    const fx = clip.effects;
   const badges: string[] = [];
   if (fx) {
     if (Math.abs((fx.speed ?? 1) - 1) > 0.000001) {
@@ -457,7 +463,20 @@ const ClipView = memo(function ClipView({
       />
     </div>
   );
-});
+  },
+  // Zoom is applied imperatively to `.tl-clip` nodes in zoomBy (one style
+  // write per clip, no React commit); skip re-rendering every clip view when
+  // only the zoom prop changed. Any other prop change re-renders with the
+  // latest zoom closure and keeps inline styles in sync.
+  (previous, next) =>
+    previous.clip === next.clip &&
+    previous.height === next.height &&
+    previous.selected === next.selected &&
+    previous.locked === next.locked &&
+    previous.onPointerDown === next.onPointerDown &&
+    previous.onContextMenu === next.onContextMenu &&
+    previous.onDoubleClick === next.onDoubleClick,
+);
 
 function docFromProjectState(state: {
   timeline?: TimelineDoc | null;
@@ -584,11 +603,19 @@ export function Timeline({ timingsOpen = false, onOpenTimings }: TimelineProps) 
   const pastRef = useRef<TimelineDoc[]>([]);
   const futureRef = useRef<TimelineDoc[]>([]);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const contentRef = useRef<HTMLDivElement | null>(null);
   const lanesRef = useRef<HTMLDivElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const dragRef = useRef<ClipDrag | null>(null);
   const marqueeRef = useRef<MarqueeDrag | null>(null);
   const settingsTimer = useRef<number | undefined>(undefined);
+  const zoomClassTimerRef = useRef<number | undefined>(undefined);
+  const transportRef = useRef<TimelineTransportActions>({
+    togglePlay: () => undefined,
+    stopToStart: () => undefined,
+    seek: () => undefined,
+    seekToEnd: () => undefined,
+  });
   const activeAudioClipRef = useRef<string | null>(null);
   const persistEnabledRef = useRef(true);
   const loadTokenRef = useRef(0);
@@ -815,9 +842,30 @@ export function Timeline({ timingsOpen = false, onOpenTimings }: TimelineProps) 
     setLoopRangeState(range);
   }
 
+  // Pulse automation consumers don't depend on zoom/transport settings; keep
+  // the published document reference stable across those edits so zooming a
+  // 200-clip timeline doesn't re-render the Generate panel and regenerate
+  // its preview variants on every wheel step.
+  const pulseBridgeDoc = useMemo(
+    () => doc,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      doc.analysis,
+      doc.analysisClipId,
+      doc.clips,
+      doc.tracks,
+      doc.lyrics,
+      doc.lyricLines,
+      doc.generate,
+      doc.settings.bpm,
+      doc.settings.offset,
+      doc.settings.beatsPerBar,
+    ],
+  );
+
   useEffect(() => {
-    publishTimelineSnapshot(doc, selected);
-  }, [doc, selected]);
+    publishTimelineSnapshot(pulseBridgeDoc, selected);
+  }, [pulseBridgeDoc, selected]);
 
   useEffect(() => {
     let disposed = false;
@@ -856,6 +904,9 @@ export function Timeline({ timingsOpen = false, onOpenTimings }: TimelineProps) 
     return () => {
       if (settingsTimer.current !== undefined) {
         window.clearTimeout(settingsTimer.current);
+      }
+      if (zoomClassTimerRef.current !== undefined) {
+        window.clearTimeout(zoomClassTimerRef.current);
       }
     };
   }, []);
@@ -1483,11 +1534,30 @@ export function Timeline({ timingsOpen = false, onOpenTimings }: TimelineProps) 
   function handleTimelineMenuKeyDown(
     event: React.KeyboardEvent<HTMLDivElement>,
     close: () => void,
+    anchor?: HTMLElement | null,
+    fallback?: HTMLElement | null,
   ) {
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
       close();
+      return;
+    }
+    if (event.key === "Tab") {
+      // Menus close on Tab and hand focus to the adjacent tabbable element
+      // (or the opener/fallback) instead of trapping focus inside the menu.
+      event.preventDefault();
+      event.stopPropagation();
+      const opener = anchor ?? menuReturnFocusRef.current;
+      const target = menuTabExitTarget(
+        event.currentTarget,
+        opener,
+        event.shiftKey,
+        fallback ?? timelineSectionRef.current,
+      );
+      close();
+      const focusTarget = target ?? opener ?? fallback ?? timelineSectionRef.current;
+      focusTarget?.focus({ preventScroll: true });
       return;
     }
     if (handleMenuNavigation(event.currentTarget, event.key)) {
@@ -2628,6 +2698,26 @@ export function Timeline({ timingsOpen = false, onOpenTimings }: TimelineProps) 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  transportRef.current = {
+    togglePlay,
+    stopToStart,
+    seek: (time) => setPlayheadSafe(time),
+    seekToEnd: () => {
+      activeAudioClipRef.current = null;
+      setPlaying(false);
+      setPlayheadSafe(maxEnd(docRef.current));
+    },
+  };
+
+  useEffect(() => {
+    return registerTimelineTransport({
+      togglePlay: () => transportRef.current.togglePlay(),
+      stopToStart: () => transportRef.current.stopToStart(),
+      seek: (time) => transportRef.current.seek(time),
+      seekToEnd: () => transportRef.current.seekToEnd(),
+    });
+  }, []);
+
   useEffect(() => {
     const unregister = registerLyricsActions({
       updateLyrics: (updater, options) => {
@@ -3514,6 +3604,33 @@ export function Timeline({ timingsOpen = false, onOpenTimings }: TimelineProps) 
       return;
     }
     const anchor = playheadRef.current;
+    const timeline = timelineSectionRef.current;
+    if (timeline) {
+      // Suppress clip position transitions while zooming so 200 clips don't
+      // each start a 45 ms left/width animation on every wheel step.
+      timeline.classList.add("zooming");
+      if (zoomClassTimerRef.current !== undefined) {
+        window.clearTimeout(zoomClassTimerRef.current);
+      }
+      zoomClassTimerRef.current = window.setTimeout(() => {
+        zoomClassTimerRef.current = undefined;
+        timeline.classList.remove("zooming");
+      }, 220);
+    }
+    // Apply clip geometry directly so 200 ClipView components don't have to
+    // re-render through React for every wheel step; ClipView skips zoom-only
+    // prop changes and catches up whenever any other prop changes.
+    const content = contentRef.current;
+    if (content) {
+      content.style.width = `${Math.max(contentDuration(docRef.current) * next, 640)}px`;
+      const nodes = content.querySelectorAll<HTMLElement>(".tl-clip");
+      for (const node of nodes) {
+        const start = Number(node.dataset.start ?? 0);
+        const duration = Number(node.dataset.duration ?? 0);
+        node.style.left = `${start * next}px`;
+        node.style.width = `${Math.max(6, duration * next)}px`;
+      }
+    }
     updateSettings({ zoom: next });
     requestAnimationFrame(() => {
       const scroll = scrollRef.current;
@@ -3601,17 +3718,42 @@ export function Timeline({ timingsOpen = false, onOpenTimings }: TimelineProps) 
   const barPx = barDuration(doc.settings) * zoom;
   const stepPx = Math.max(6, snapStep(doc.settings) * zoom);
   const gridOffsetPx = gridStart(doc.settings) * zoom;
-  const laneBackground = {
-    backgroundImage:
-      "linear-gradient(to right, rgba(255,255,255,0.075) 1px, transparent 1px), linear-gradient(to right, rgba(255,255,255,0.026) 1px, transparent 1px)",
-    backgroundSize: `${Math.max(12, barPx)}px 100%, ${doc.settings.snap === "off" ? Math.max(12, beatPx) : stepPx}px 100%`,
-    backgroundPosition: `${gridOffsetPx}px 0, ${gridOffsetPx}px 0`,
-  };
+  const laneBackground = useMemo(
+    () => ({
+      backgroundImage:
+        "linear-gradient(to right, rgba(255,255,255,0.075) 1px, transparent 1px), linear-gradient(to right, rgba(255,255,255,0.026) 1px, transparent 1px)",
+      backgroundSize: `${Math.max(12, barPx)}px 100%, ${doc.settings.snap === "off" ? Math.max(12, beatPx) : stepPx}px 100%`,
+      backgroundPosition: `${gridOffsetPx}px 0, ${gridOffsetPx}px 0`,
+    }),
+    [barPx, beatPx, doc.settings.snap, gridOffsetPx, stepPx],
+  );
 
   const trackTops = useMemo(() => trackOffsets(doc.tracks), [doc.tracks]);
   const tracksHeight = useMemo(() => totalTracksHeight(doc.tracks), [doc.tracks]);
   const timelineSections = useMemo(() => analysisSectionsInTimeline(doc), [doc]);
   const fxLayout = useMemo(() => layoutOverlayEffects(doc.effects ?? []), [doc.effects]);
+  const clipsByTrack = useMemo(() => {
+    const map = new Map<string, Clip[]>();
+    for (const track of doc.tracks) {
+      map.set(track.id, []);
+    }
+    for (const clip of doc.clips) {
+      const list = map.get(clip.trackId);
+      if (list) {
+        list.push(clip);
+      } else {
+        map.set(clip.trackId, [clip]);
+      }
+    }
+    return map;
+  }, [doc.clips, doc.tracks]);
+  const overlapsByTrack = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof overlapRegions>>();
+    for (const track of doc.tracks) {
+      map.set(track.id, overlapRegions(clipsByTrack.get(track.id) ?? EMPTY_CLIPS));
+    }
+    return map;
+  }, [doc.tracks, clipsByTrack]);
 
   const analysisClip = useMemo(
     () => doc.clips.find((clip) => clip.id === doc.analysisClipId),
@@ -4243,7 +4385,11 @@ export function Timeline({ timingsOpen = false, onOpenTimings }: TimelineProps) 
                 role="menu"
                 aria-label="Список маркеров"
                 onKeyDown={(event) =>
-                  handleTimelineMenuKeyDown(event, () => closeMarkerMenu(true))
+                  handleTimelineMenuKeyDown(
+                    event,
+                    () => closeMarkerMenu(true),
+                    markerButtonRef.current,
+                  )
                 }
               >
                 <div className="tl-marker-menu-head">
@@ -4330,7 +4476,7 @@ export function Timeline({ timingsOpen = false, onOpenTimings }: TimelineProps) 
             </div>
           </div>
           {doc.tracks.map((track) => {
-            const trackClips = doc.clips.filter((clip) => clip.trackId === track.id);
+            const trackClips = clipsByTrack.get(track.id) ?? EMPTY_CLIPS;
             const displayName = trackDisplayName(track);
             return (
               <div
@@ -4405,6 +4551,7 @@ export function Timeline({ timingsOpen = false, onOpenTimings }: TimelineProps) 
 
         <div className="tl-scroll" ref={scrollRef}>
           <div
+            ref={contentRef}
             className="tl-content"
             style={{
               width: Math.max(width, 640),
@@ -4566,7 +4713,7 @@ export function Timeline({ timingsOpen = false, onOpenTimings }: TimelineProps) 
                 })}
               </div>
               {doc.tracks.map((track, trackIndex) => {
-                const trackClips = doc.clips.filter((clip) => clip.trackId === track.id);
+                const trackClips = clipsByTrack.get(track.id) ?? EMPTY_CLIPS;
                 const laneHeight = trackHeight(track);
                 const laneTop = FX_LANE_HEIGHT + (trackTops[trackIndex] ?? 0);
                 return (
@@ -4595,7 +4742,7 @@ export function Timeline({ timingsOpen = false, onOpenTimings }: TimelineProps) 
                         />
                       ))}
                     {!track.hidden &&
-                      overlapRegions(trackClips).map((region, index) =>
+                      (overlapsByTrack.get(track.id) ?? EMPTY_OVERLAPS).map((region, index) =>
                         region.transition ? (
                           <button
                             type="button"
@@ -4815,7 +4962,11 @@ export function Timeline({ timingsOpen = false, onOpenTimings }: TimelineProps) 
             }}
             onMouseDown={(event) => event.stopPropagation()}
             onKeyDown={(event) =>
-              handleTimelineMenuKeyDown(event, () => closeEditMenu(true))
+              handleTimelineMenuKeyDown(
+                event,
+                () => closeEditMenu(true),
+                editMenuButtonRef.current,
+              )
             }
           >
             <div className="file-menu-caption">Правка</div>
