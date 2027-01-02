@@ -1,0 +1,525 @@
+{
+  "generatedAt": "2027-01-02T11:31:24.231Z",
+  "url": "http://127.0.0.1:4217/",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+  "expectedFamilies": [
+    {
+      "family": "Unbounded",
+      "weights": [
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ]
+    },
+    {
+      "family": "IBM Plex Sans",
+      "weights": [
+        400,
+        500,
+        600,
+        700
+      ]
+    },
+    {
+      "family": "IBM Plex Mono",
+      "weights": [
+        400,
+        500,
+        600,
+        700
+      ]
+    },
+    {
+      "family": "Oswald",
+      "weights": [
+        400,
+        500,
+        600,
+        700
+      ]
+    },
+    {
+      "family": "Caveat",
+      "weights": [
+        400,
+        500,
+        600,
+        700
+      ]
+    },
+    {
+      "family": "Playfair Display",
+      "weights": [
+        400,
+        500,
+        600,
+        700,
+        800
+      ]
+    }
+  ],
+  "expectedFaceCount": 54,
+  "loadedFaces": 54,
+  "bootFontRequests": [
+    {
+      "name": "ibm-plex-mono-latin-400-normal-B6RhGwqP.woff2",
+      "status": 200
+    },
+    {
+      "name": "ibm-plex-sans-latin-700-normal-Bxkt5Cjx.woff2",
+      "status": 200
+    },
+    {
+      "name": "ibm-plex-sans-cyrillic-400-normal-DZqxrq2p.woff2",
+      "status": 200
+    },
+    {
+      "name": "ibm-plex-sans-cyrillic-500-normal-CocWQlwt.woff2",
+      "status": 200
+    },
+    {
+      "name": "ibm-plex-sans-latin-600-normal-CuJfVYMP.woff2",
+      "status": 200
+    },
+    {
+      "name": "ibm-plex-sans-latin-500-normal-6ng42L7E.woff2",
+      "status": 200
+    },
+    {
+      "name": "ibm-plex-mono-latin-500-normal-DCk7SIos.woff2",
+      "status": 200
+    },
+    {
+      "name": "ibm-plex-sans-cyrillic-600-normal-71GNu3SW.woff2",
+      "status": 200
+    },
+    {
+      "name": "ibm-plex-mono-cyrillic-400-normal-DLZYduzh.woff2",
+      "status": 200
+    },
+    {
+      "name": "ibm-plex-sans-latin-400-normal-CDDApCn2.woff2",
+      "status": 200
+    },
+    {
+      "name": "ibm-plex-sans-cyrillic-700-normal-D_uavGvn.woff2",
+      "status": 200
+    },
+    {
+      "name": "unbounded-cyrillic-800-normal--HlTIRd4.woff2",
+      "status": 200
+    },
+    {
+      "name": "unbounded-latin-800-normal-CN2Hxyoo.woff2",
+      "status": 200
+    },
+    {
+      "name": "ibm-plex-mono-latin-600-normal-BIgdCK9e.woff2",
+      "status": 200
+    },
+    {
+      "name": "unbounded-cyrillic-700-normal-BnWDpkfm.woff2",
+      "status": 200
+    }
+  ],
+  "totalFontRequests": 54,
+  "uniqueFontAssetsRequested": 54,
+  "woffRequests": 0,
+  "failedFontRequests": [],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "uiChecks": {
+    "bodyUsesIbmPlexSans": true,
+    "monoUsesIbmPlexMono": true,
+    "displayUsesUnbounded": true,
+    "bodyFont": "\"IBM Plex Sans\", \"Segoe UI Variable\", \"Segoe UI\", sans-serif",
+    "monoFont": "\"IBM Plex Mono\", \"Cascadia Mono\", Consolas, monospace",
+    "displayFont": "Unbounded, \"IBM Plex Sans\", \"Segoe UI\", sans-serif",
+    "displayWeight": "700"
+  },
+  "checks": [
+    {
+      "family": "Unbounded",
+      "weight": 400,
+      "cyrillicFaceLoaded": true,
+      "latinFaceLoaded": true,
+      "cyrillicInk": true,
+      "latinInk": true,
+      "cyrillicDiffersFromFallback": true,
+      "latinDiffersFromFallback": true,
+      "cyrillicWidth": 558.82,
+      "latinWidth": 592.13,
+      "cyrillicInkPixels": 5822,
+      "latinInkPixels": 5415
+    },
+    {
+      "family": "Unbounded",
+      "weight": 500,
+      "cyrillicFaceLoaded": true,
+      "latinFaceLoaded": true,
+      "cyrillicInk": true,
+      "latinInk": true,
+      "cyrillicDiffersFromFallback": true,
+      "latinDiffersFromFallback": true,
+      "cyrillicWidth": 571.2,
+      "latinWidth": 606.96,
+      "cyrillicInkPixels": 6771,
+      "latinInkPixels": 6049
+    },
+    {
+      "family": "Unbounded",
+      "weight": 600,
+      "cyrillicFaceLoaded": true,
+      "latinFaceLoaded": true,
+      "cyrillicInk": true,
+      "latinInk": true,
+      "cyrillicDiffersFromFallback": true,
+      "latinDiffersFromFallback": true,
+      "cyrillicWidth": 577.44,
+      "latinWidth": 614.45,
+      "cyrillicInkPixels": 7344,
+      "latinInkPixels": 6505
+    },
+    {
+      "family": "Unbounded",
+      "weight": 700,
+      "cyrillicFaceLoaded": true,
+      "latinFaceLoaded": true,
+      "cyrillicInk": true,
+      "latinInk": true,
+      "cyrillicDiffersFromFallback": true,
+      "latinDiffersFromFallback": true,
+      "cyrillicWidth": 583.78,
+      "latinWidth": 622.03,
+      "cyrillicInkPixels": 7841,
+      "latinInkPixels": 6952
+    },
+    {
+      "family": "Unbounded",
+      "weight": 800,
+      "cyrillicFaceLoaded": true,
+      "latinFaceLoaded": true,
+      "cyrillicInk": true,
+      "latinInk": true,
+      "cyrillicDiffersFromFallback": true,
+      "latinDiffersFromFallback": true,
+      "cyrillicWidth": 591.98,
+      "latinWidth": 631.78,
+      "cyrillicInkPixels": 8249,
+      "latinInkPixels": 7514
+    },
+    {
+      "family": "Unbounded",
+      "weight": 900,
+      "cyrillicFaceLoaded": true,
+      "latinFaceLoaded": true,
+      "cyrillicInk": true,
+      "latinInk": true,
+      "cyrillicDiffersFromFallback": true,
+      "latinDiffersFromFallback": true,
+      "cyrillicWidth": 600.19,
+      "latinWidth": 641.76,
+      "cyrillicInkPixels": 8659,
+      "latinInkPixels": 8012
+    },
+    {
+      "family": "IBM Plex Sans",
+      "weight": 400,
+      "cyrillicFaceLoaded": true,
+      "latinFaceLoaded": true,
+      "cyrillicInk": true,
+      "latinInk": true,
+      "cyrillicDiffersFromFallback": true,
+      "latinDiffersFromFallback": true,
+      "cyrillicWidth": 425.66,
+      "latinWidth": 462.43,
+      "cyrillicInkPixels": 4643,
+      "latinInkPixels": 4220
+    },
+    {
+      "family": "IBM Plex Sans",
+      "weight": 500,
+      "cyrillicFaceLoaded": true,
+      "latinFaceLoaded": true,
+      "cyrillicInk": true,
+      "latinInk": true,
+      "cyrillicDiffersFromFallback": true,
+      "latinDiffersFromFallback": true,
+      "cyrillicWidth": 435.02,
+      "latinWidth": 470.3,
+      "cyrillicInkPixels": 5580,
+      "latinInkPixels": 5113
+    },
+    {
+      "family": "IBM Plex Sans",
+      "weight": 600,
+      "cyrillicFaceLoaded": true,
+      "latinFaceLoaded": true,
+      "cyrillicInk": true,
+      "latinInk": true,
+      "cyrillicDiffersFromFallback": true,
+      "latinDiffersFromFallback": true,
+      "cyrillicWidth": 441.17,
+      "latinWidth": 475.3,
+      "cyrillicInkPixels": 5948,
+      "latinInkPixels": 5518
+    },
+    {
+      "family": "IBM Plex Sans",
+      "weight": 700,
+      "cyrillicFaceLoaded": true,
+      "latinFaceLoaded": true,
+      "cyrillicInk": true,
+      "latinInk": true,
+      "cyrillicDiffersFromFallback": true,
+      "latinDiffersFromFallback": true,
+      "cyrillicWidth": 447.55,
+      "latinWidth": 480.77,
+      "cyrillicInkPixels": 6619,
+      "latinInkPixels": 6083
+    },
+    {
+      "family": "IBM Plex Mono",
+      "weight": 400,
+      "cyrillicFaceLoaded": true,
+      "latinFaceLoaded": true,
+      "cyrillicInk": true,
+      "latinInk": true,
+      "cyrillicDiffersFromFallback": true,
+      "latinDiffersFromFallback": true,
+      "cyrillicWidth": 518.4,
+      "latinWidth": 604.8,
+      "cyrillicInkPixels": 3446,
+      "latinInkPixels": 3291
+    },
+    {
+      "family": "IBM Plex Mono",
+      "weight": 500,
+      "cyrillicFaceLoaded": true,
+      "latinFaceLoaded": true,
+      "cyrillicInk": true,
+      "latinInk": true,
+      "cyrillicDiffersFromFallback": true,
+      "latinDiffersFromFallback": true,
+      "cyrillicWidth": 518.4,
+      "latinWidth": 604.8,
+      "cyrillicInkPixels": 4128,
+      "latinInkPixels": 3779
+    },
+    {
+      "family": "IBM Plex Mono",
+      "weight": 600,
+      "cyrillicFaceLoaded": true,
+      "latinFaceLoaded": true,
+      "cyrillicInk": true,
+      "latinInk": true,
+      "cyrillicDiffersFromFallback": true,
+      "latinDiffersFromFallback": true,
+      "cyrillicWidth": 518.4,
+      "latinWidth": 604.8,
+      "cyrillicInkPixels": 4580,
+      "latinInkPixels": 4314
+    },
+    {
+      "family": "IBM Plex Mono",
+      "weight": 700,
+      "cyrillicFaceLoaded": true,
+      "latinFaceLoaded": true,
+      "cyrillicInk": true,
+      "latinInk": true,
+      "cyrillicDiffersFromFallback": true,
+      "latinDiffersFromFallback": true,
+      "cyrillicWidth": 518.4,
+      "latinWidth": 604.8,
+      "cyrillicInkPixels": 5109,
+      "latinInkPixels": 4785
+    },
+    {
+      "family": "Oswald",
+      "weight": 400,
+      "cyrillicFaceLoaded": true,
+      "latinFaceLoaded": true,
+      "cyrillicInk": true,
+      "latinInk": true,
+      "cyrillicDiffersFromFallback": true,
+      "latinDiffersFromFallback": true,
+      "cyrillicWidth": 345.94,
+      "latinWidth": 392.26,
+      "cyrillicInkPixels": 5592,
+      "latinInkPixels": 5667
+    },
+    {
+      "family": "Oswald",
+      "weight": 500,
+      "cyrillicFaceLoaded": true,
+      "latinFaceLoaded": true,
+      "cyrillicInk": true,
+      "latinInk": true,
+      "cyrillicDiffersFromFallback": true,
+      "latinDiffersFromFallback": true,
+      "cyrillicWidth": 369.5,
+      "latinWidth": 414.1,
+      "cyrillicInkPixels": 6683,
+      "latinInkPixels": 6702
+    },
+    {
+      "family": "Oswald",
+      "weight": 600,
+      "cyrillicFaceLoaded": true,
+      "latinFaceLoaded": true,
+      "cyrillicInk": true,
+      "latinInk": true,
+      "cyrillicDiffersFromFallback": true,
+      "latinDiffersFromFallback": true,
+      "cyrillicWidth": 381.84,
+      "latinWidth": 425.42,
+      "cyrillicInkPixels": 7092,
+      "latinInkPixels": 7000
+    },
+    {
+      "family": "Oswald",
+      "weight": 700,
+      "cyrillicFaceLoaded": true,
+      "latinFaceLoaded": true,
+      "cyrillicInk": true,
+      "latinInk": true,
+      "cyrillicDiffersFromFallback": true,
+      "latinDiffersFromFallback": true,
+      "cyrillicWidth": 391.58,
+      "latinWidth": 434.35,
+      "cyrillicInkPixels": 7534,
+      "latinInkPixels": 7047
+    },
+    {
+      "family": "Caveat",
+      "weight": 400,
+      "cyrillicFaceLoaded": true,
+      "latinFaceLoaded": true,
+      "cyrillicInk": true,
+      "latinInk": true,
+      "cyrillicDiffersFromFallback": true,
+      "latinDiffersFromFallback": true,
+      "cyrillicWidth": 348.19,
+      "latinWidth": 360.62,
+      "cyrillicInkPixels": 3470,
+      "latinInkPixels": 3088
+    },
+    {
+      "family": "Caveat",
+      "weight": 500,
+      "cyrillicFaceLoaded": true,
+      "latinFaceLoaded": true,
+      "cyrillicInk": true,
+      "latinInk": true,
+      "cyrillicDiffersFromFallback": true,
+      "latinDiffersFromFallback": true,
+      "cyrillicWidth": 352.42,
+      "latinWidth": 361.25,
+      "cyrillicInkPixels": 3815,
+      "latinInkPixels": 3412
+    },
+    {
+      "family": "Caveat",
+      "weight": 600,
+      "cyrillicFaceLoaded": true,
+      "latinFaceLoaded": true,
+      "cyrillicInk": true,
+      "latinInk": true,
+      "cyrillicDiffersFromFallback": true,
+      "latinDiffersFromFallback": true,
+      "cyrillicWidth": 356.69,
+      "latinWidth": 361.92,
+      "cyrillicInkPixels": 4157,
+      "latinInkPixels": 3733
+    },
+    {
+      "family": "Caveat",
+      "weight": 700,
+      "cyrillicFaceLoaded": true,
+      "latinFaceLoaded": true,
+      "cyrillicInk": true,
+      "latinInk": true,
+      "cyrillicDiffersFromFallback": true,
+      "latinDiffersFromFallback": true,
+      "cyrillicWidth": 360.91,
+      "latinWidth": 362.54,
+      "cyrillicInkPixels": 4495,
+      "latinInkPixels": 4065
+    },
+    {
+      "family": "Playfair Display",
+      "weight": 400,
+      "cyrillicFaceLoaded": true,
+      "latinFaceLoaded": true,
+      "cyrillicInk": true,
+      "latinInk": true,
+      "cyrillicDiffersFromFallback": true,
+      "latinDiffersFromFallback": true,
+      "cyrillicWidth": 433.92,
+      "latinWidth": 451.15,
+      "cyrillicInkPixels": 4474,
+      "latinInkPixels": 3801
+    },
+    {
+      "family": "Playfair Display",
+      "weight": 500,
+      "cyrillicFaceLoaded": true,
+      "latinFaceLoaded": true,
+      "cyrillicInk": true,
+      "latinInk": true,
+      "cyrillicDiffersFromFallback": true,
+      "latinDiffersFromFallback": true,
+      "cyrillicWidth": 439.06,
+      "latinWidth": 456.29,
+      "cyrillicInkPixels": 4917,
+      "latinInkPixels": 4274
+    },
+    {
+      "family": "Playfair Display",
+      "weight": 600,
+      "cyrillicFaceLoaded": true,
+      "latinFaceLoaded": true,
+      "cyrillicInk": true,
+      "latinInk": true,
+      "cyrillicDiffersFromFallback": true,
+      "latinDiffersFromFallback": true,
+      "cyrillicWidth": 444.05,
+      "latinWidth": 461.62,
+      "cyrillicInkPixels": 5295,
+      "latinInkPixels": 4627
+    },
+    {
+      "family": "Playfair Display",
+      "weight": 700,
+      "cyrillicFaceLoaded": true,
+      "latinFaceLoaded": true,
+      "cyrillicInk": true,
+      "latinInk": true,
+      "cyrillicDiffersFromFallback": true,
+      "latinDiffersFromFallback": true,
+      "cyrillicWidth": 448.85,
+      "latinWidth": 466.66,
+      "cyrillicInkPixels": 5710,
+      "latinInkPixels": 5133
+    },
+    {
+      "family": "Playfair Display",
+      "weight": 800,
+      "cyrillicFaceLoaded": true,
+      "latinFaceLoaded": true,
+      "cyrillicInk": true,
+      "latinInk": true,
+      "cyrillicDiffersFromFallback": true,
+      "latinDiffersFromFallback": true,
+      "cyrillicWidth": 453.84,
+      "latinWidth": 471.98,
+      "cyrillicInkPixels": 6169,
+      "latinInkPixels": 5412
+    }
+  ],
+  "failures": [],
+  "pass": true
+}
