@@ -823,19 +823,96 @@ export function rippleTrimClip(
 /* Transitions                                                         */
 /* ------------------------------------------------------------------ */
 
-export function nextClipOnTrack(doc: TimelineDoc, clip: Clip): Clip | undefined {
-  const sorted = doc.clips
+function sortedTrackClips(doc: TimelineDoc, trackId: string): Clip[] {
+  return doc.clips
     .map((candidate, index) => ({ candidate, index }))
-    .filter((entry) => entry.candidate.trackId === clip.trackId)
+    .filter((entry) => entry.candidate.trackId === trackId)
     .sort((a, b) =>
       a.candidate.start - b.candidate.start || a.index - b.index,
     )
     .map((entry) => entry.candidate);
+}
+
+export function nextClipOnTrack(doc: TimelineDoc, clip: Clip): Clip | undefined {
+  const sorted = sortedTrackClips(doc, clip.trackId);
   const index = sorted.findIndex((candidate) => candidate.id === clip.id);
   if (index < 0) {
     return undefined;
   }
   return sorted[index + 1];
+}
+
+/** Tolerance for clips that still count as contiguous when a transition ripples. */
+const RIPPLE_TOLERANCE = 0.001;
+
+type TransitionRipple = {
+  /** New start times for the moved neighbour and every rippled downstream clip. */
+  starts: Map<string, number>;
+  /** Effective delta after clamping against the first stationary downstream clip. */
+  delta: number;
+};
+
+/**
+ * Plans the starts for a transition overlap move. The next clip always moves;
+ * later clips on the same track move by the same delta only while they were
+ * contiguous (or overlapping) with the previous clip's old end. A gap larger
+ * than 1 ms or a locked clip stops the chain, and forward movement is clamped
+ * so the moving chain never overlaps the first stationary clip.
+ */
+function planTransitionRipple(
+  doc: TimelineDoc,
+  next: Clip,
+  requestedTargetStart: number,
+  locked: Set<string>,
+): TransitionRipple {
+  const requestedDelta = requestedTargetStart - next.start;
+  if (Math.abs(requestedDelta) < EPS) {
+    return { starts: new Map(), delta: 0 };
+  }
+  const ordered = sortedTrackClips(doc, next.trackId);
+  const nextIndex = ordered.findIndex((candidate) => candidate.id === next.id);
+  const chain: Clip[] = [];
+  let cursorEnd = next.start + next.duration;
+  let following: Clip | undefined;
+  if (nextIndex >= 0) {
+    for (let index = nextIndex + 1; index < ordered.length; index += 1) {
+      const candidate = ordered[index];
+      if (candidate.start > cursorEnd + RIPPLE_TOLERANCE) {
+        following = candidate;
+        break;
+      }
+      if (isLockedClip(locked, candidate)) {
+        following = candidate;
+        break;
+      }
+      chain.push(candidate);
+      cursorEnd = Math.max(cursorEnd, candidate.start + candidate.duration);
+    }
+  }
+  let delta = requestedDelta;
+  if (delta > EPS && following) {
+    const forwardRoom = Math.max(0, following.start - cursorEnd);
+    if (delta > forwardRoom) {
+      delta = forwardRoom;
+    }
+  }
+  const targetNextStart = clipTimeRound(next, Math.max(0, next.start + delta));
+  const actualDelta = targetNextStart - next.start;
+  if (Math.abs(actualDelta) < EPS) {
+    return { starts: new Map(), delta: 0 };
+  }
+  const starts = new Map<string, number>();
+  starts.set(next.id, targetNextStart);
+  for (const candidate of chain) {
+    const newStart = clipTimeRound(
+      candidate,
+      Math.max(0, candidate.start + actualDelta),
+    );
+    if (Math.abs(newStart - candidate.start) > EPS) {
+      starts.set(candidate.id, newStart);
+    }
+  }
+  return { starts, delta: actualDelta };
 }
 
 export function maxTransitionOverlap(doc: TimelineDoc, clipId: string): number {
@@ -854,6 +931,9 @@ export function maxTransitionOverlap(doc: TimelineDoc, clipId: string): number {
  * Creates, updates or removes the transition from a clip to the next clip
  * on the same track. `overlap` moves the next clip so that the two clips
  * overlap by exactly that many seconds; overlap 0 places a butt cut.
+ * Contiguous (within 1 ms) unlocked downstream clips ripple with the moved
+ * neighbour; gaps and locked clips stop the chain, and forward motion is
+ * clamped so the moving chain never overlaps the first stationary clip.
  */
 export function updateClipTransition(
   doc: TimelineDoc,
@@ -898,29 +978,40 @@ export function updateClipTransition(
   if (baseOverlap <= 0 && creating && patch.overlap === undefined) {
     baseOverlap = Math.min(0.5, maxOverlap);
   }
-  const overlap = r6(clampNumber(baseOverlap, 0, maxOverlap, 0));
+  const requestedOverlap = r6(clampNumber(baseOverlap, 0, maxOverlap, 0));
 
   const shouldMove = patch.overlap !== undefined || creating;
-  const targetNextStart = Math.max(
-    0,
-    clipTimeRound(next, clip.start + clip.duration - overlap),
-  );
-  const movingNext = shouldMove && Math.abs(targetNextStart - next.start) > EPS;
-  if (movingNext && isLockedClip(locked, next)) {
+  const requestedTarget = shouldMove
+    ? Math.max(0, clipTimeRound(next, clip.start + clip.duration - requestedOverlap))
+    : next.start;
+  const requestedDelta = requestedTarget - next.start;
+  if (shouldMove && Math.abs(requestedDelta) > EPS && isLockedClip(locked, next)) {
     return doc;
   }
-  let lyrics = doc.lyrics ?? emptyLyrics();
-  let lyricsChanged = false;
-  if (movingNext) {
-    const shifted = shiftLyricForClip(lyrics, next, targetNextStart - next.start);
-    if (shifted.changed) {
-      lyrics = shifted.lyrics;
-      lyricsChanged = true;
-    }
-  }
+  const ripple =
+    shouldMove && Math.abs(requestedDelta) > EPS
+      ? planTransitionRipple(doc, next, requestedTarget, locked)
+      : { starts: new Map<string, number>(), delta: 0 };
+  const movingNext = ripple.starts.has(next.id);
+  const effectiveTarget = ripple.starts.get(next.id) ?? next.start;
+  // If the neighbor moved (or was blocked from moving), the stored overlap must
+  // match the real geometry rather than the raw requested slider value.
+  const overlap =
+    shouldMove && Math.abs(requestedDelta) > EPS
+      ? r6(
+          clampNumber(
+            clip.start + clip.duration - effectiveTarget,
+            0,
+            maxOverlap,
+            requestedOverlap,
+          ),
+        )
+      : requestedOverlap;
 
   if (overlap <= 0) {
     let changed = false;
+    let lyrics = doc.lyrics ?? emptyLyrics();
+    let lyricsChanged = false;
     const nextClips = doc.clips.map((candidate) => {
       if (candidate.id === clip.id && candidate.transition) {
         changed = true;
@@ -928,11 +1019,20 @@ export function updateClipTransition(
         delete copy.transition;
         return copy;
       }
-      if (movingNext && candidate.id === next.id) {
-        changed = true;
-        return { ...candidate, start: targetNextStart };
+      if (!movingNext) {
+        return candidate;
       }
-      return candidate;
+      const newStart = ripple.starts.get(candidate.id);
+      if (newStart === undefined || Math.abs(newStart - candidate.start) < EPS) {
+        return candidate;
+      }
+      changed = true;
+      const shifted = shiftLyricForClip(lyrics, candidate, newStart - candidate.start);
+      if (shifted.changed) {
+        lyrics = shifted.lyrics;
+        lyricsChanged = true;
+      }
+      return { ...candidate, start: newStart };
     });
     if (!changed) {
       return doc;
@@ -961,14 +1061,25 @@ export function updateClipTransition(
   if (unchangedTransition && !movingNext) {
     return doc;
   }
+  let lyrics = doc.lyrics ?? emptyLyrics();
+  let lyricsChanged = false;
   const updated = mapClips(doc, (candidate) => {
     if (candidate.id === clip.id) {
       return { ...candidate, transition };
     }
-    if (movingNext && candidate.id === next.id) {
-      return { ...candidate, start: targetNextStart };
+    if (!movingNext) {
+      return candidate;
     }
-    return candidate;
+    const newStart = ripple.starts.get(candidate.id);
+    if (newStart === undefined || Math.abs(newStart - candidate.start) < EPS) {
+      return candidate;
+    }
+    const shifted = shiftLyricForClip(lyrics, candidate, newStart - candidate.start);
+    if (shifted.changed) {
+      lyrics = shifted.lyrics;
+      lyricsChanged = true;
+    }
+    return { ...candidate, start: newStart };
   });
   return lyricsChanged ? { ...updated, lyrics } : updated;
 }
