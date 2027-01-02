@@ -20,6 +20,7 @@ pub mod engine;
 mod error;
 #[cfg(feature = "mock")]
 pub mod mock;
+pub mod model_cache;
 pub mod models;
 #[cfg(feature = "native")]
 mod native;
@@ -28,16 +29,19 @@ pub mod words;
 
 pub use align::{align_lyrics, build_result};
 pub use engine::{
-    backend_info, create_engine, engine_kind, extract, CancelToken, EngineInfo, EngineProgressFn,
-    ExtractRequest, ExtractionOutput, ProgressFn, TranscribeOptions, TranscriptionEngine,
-    ENGINE_MOCK, ENGINE_NATIVE, ENGINE_NONE,
+    backend_info, create_engine, engine_kind, extract, extract_and_cache, CancelToken, EngineInfo,
+    EngineProgressFn, ExtractRequest, ExtractionOutput, ProgressFn, TranscribeOptions,
+    TranscriptionEngine, ENGINE_MOCK, ENGINE_NATIVE, ENGINE_NONE,
 };
 pub use error::WhisperError;
+pub use model_cache::{ModelCache, ModelCacheKey, ModelCacheStats};
 pub use models::{
     build_status, bundled_models, cache_entry_path, cache_key, discover_models, normalize_language,
     read_cached_transcript, resolve_model, write_cached_transcript, CACHE_FORMAT_VERSION,
     MIN_MODEL_BYTES,
 };
+#[cfg(feature = "native")]
+pub use native::{clear_model_context_cache, model_context_cache_stats};
 pub use types::*;
 pub use words::{
     collapse_whitespace, fallback_words_from_segment, group_byte_tokens, group_tokens,

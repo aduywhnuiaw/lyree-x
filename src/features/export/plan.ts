@@ -317,6 +317,8 @@ export function buildNativePlan(
     duration: item.duration,
     offset: item.sourceOffset,
     gain: item.gain,
+    speed: item.speed,
+    reverse: item.reverse,
   }));
   const allowCpuFallback =
     options.allowCpuFallback ??
@@ -333,14 +335,18 @@ export function buildNativePlan(
   const clipsInRange = visualClipsInRange(doc, plan.range);
   if (clipsInRange.some((clip) => hasNonDefaultClipEffects(clip))) {
     notes.push(
-      "FFmpeg-путь применяет прозрачность и fit; трансформация, скорость, реверс, цвет и режимы наложения Stage 9 доступны в WebCodecs-пути.",
+      "FFmpeg-путь применяет прозрачность, fit и аудио-громкость/скорость/реверс; трансформация, цвет, режим наложения и скорость/реверс видео Stage 9 доступны в WebCodecs-пути.",
     );
   }
   if (clipsInRange.some((clip) => clip.transition)) {
-    notes.push("Переходы Stage 9 не переносятся в FFmpeg-путь (доступны в WebCodecs-пути после подключения transitions).");
+    notes.push(
+      "Переходы Stage 9 (crossfade/dip/slide/zoom/whip/glitch) рендерятся только в WebCodecs-пути; FFmpeg-путь их не применяет.",
+    );
   }
   if ((doc.effects ?? []).some((effect) => effect.enabled)) {
-    notes.push("Эффекты FX-дорожки Stage 9 (grain/light-leak/VHS/glitch) пока не рендерятся в экспорте.");
+    notes.push(
+      "Эффекты FX-дорожки Stage 9 (grain/light-leak/VHS/glitch) рендерятся только в WebCodecs-пути; FFmpeg-путь их не применяет.",
+    );
   }
   return {
     output_path: plan.request.outputPath,

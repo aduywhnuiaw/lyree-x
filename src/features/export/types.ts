@@ -216,6 +216,10 @@ export type NativeAudioClip = {
   duration: number;
   offset: number;
   gain: number;
+  /** Playback rate multiplier (0.25..4), default 1. */
+  speed: number;
+  /** Reverse playback, default false. */
+  reverse: boolean;
 };
 
 export type NativeExportPlan = {

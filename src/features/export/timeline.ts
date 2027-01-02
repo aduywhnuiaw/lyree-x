@@ -7,6 +7,7 @@ import type {
   TimelineDoc,
   Track,
 } from "../timeline/types";
+import { resolveTransitionType, transitionProgressAt, type TransitionPair } from "./transitions";
 import type {
   ExportRange,
   MediaLike,
@@ -26,11 +27,19 @@ export type AudioScheduleItem = {
   path: string;
   /** Start inside the exported range, seconds. */
   startInExport: number;
-  /** Offset inside the source file, seconds. */
+  /**
+   * Source position at the start of the slice, seconds. For `reverse` clips
+   * this is the (high) source position at the slice start, descending toward
+   * the clip's `offset`.
+   */
   sourceOffset: number;
-  /** Playback duration, seconds. */
+  /** Playback duration on the timeline, seconds. */
   duration: number;
   gain: number;
+  /** Playback rate multiplier (Stage 9 `effects.speed`, 0.25..4). */
+  speed: number;
+  /** Reverse playback (Stage 9 `effects.reverse`). */
+  reverse: boolean;
 };
 
 export function clipEnd(clip: Clip): number {
@@ -195,6 +204,85 @@ export function activeVisualClips(doc: TimelineDoc, time: number): Clip[] {
   return [...visual, ...text];
 }
 
+/**
+ * Active Stage 9 transitions between overlapping video/image neighbours on
+ * the same visible track at `time`. The blend window starts when the incoming
+ * clip starts and lasts `transition.duration` (clamped to the overlap); once
+ * the blend completes inside a longer overlap `progress` is 1 so the outgoing
+ * clip is hidden and the incoming clip is drawn normally.
+ */
+export function activeTransitionsAt(doc: TimelineDoc, time: number): TransitionPair[] {
+  if (!doc || !Number.isFinite(time)) {
+    return [];
+  }
+  const tracks = visualTrackMap(doc);
+  const byTrack = new Map<string, { clip: Clip; index: number }[]>();
+  (doc.clips ?? []).forEach((clip, index) => {
+    if (clip.kind !== "video" && clip.kind !== "image") {
+      return;
+    }
+    if (!(clip.duration > 0) || !isTrackVisible(tracks.get(clip.trackId))) {
+      return;
+    }
+    const list = byTrack.get(clip.trackId) ?? [];
+    list.push({ clip, index });
+    byTrack.set(clip.trackId, list);
+  });
+
+  const pairs: TransitionPair[] = [];
+  const used = new Set<string>();
+  for (const entries of byTrack.values()) {
+    entries.sort(
+      (left, right) =>
+        left.clip.start - right.clip.start ||
+        left.index - right.index,
+    );
+    for (let index = 0; index < entries.length - 1; index += 1) {
+      const previous = entries[index].clip;
+      const next = entries[index + 1].clip;
+      const previousEnd = clipEnd(previous);
+      const nextStart = next.start;
+      const overlapEnd = Math.min(previousEnd, nextStart + Math.max(0, next.duration));
+      if (nextStart >= previousEnd - 1e-6 || overlapEnd <= nextStart + 1e-9) {
+        continue;
+      }
+      const raw = previous.transition;
+      if (!raw) {
+        continue;
+      }
+      const overlap = overlapEnd - nextStart;
+      const rawDuration = Number.isFinite(Number(raw.duration))
+        ? Number(raw.duration)
+        : overlap;
+      const duration = Math.min(overlap, Math.max(0, rawDuration));
+      if (duration <= 0) {
+        continue;
+      }
+      const blendStart = nextStart;
+      const blendEnd = blendStart + duration;
+      if (time < blendStart - 1e-9 || time >= overlapEnd - 1e-9) {
+        continue;
+      }
+      if (used.has(previous.id) || used.has(next.id)) {
+        continue;
+      }
+      const progress = transitionProgressAt(time, blendStart, duration) ?? 1;
+      used.add(previous.id);
+      used.add(next.id);
+      pairs.push({
+        from: previous,
+        to: next,
+        type: resolveTransitionType(raw.type),
+        progress: Math.min(1, Math.max(0, progress)),
+        blendStart,
+        blendEnd,
+        overlapEnd,
+      });
+    }
+  }
+  return pairs;
+}
+
 export function activeAudioClips(doc: TimelineDoc, time: number): Clip[] {
   const tracks = doc.tracks ?? [];
   const map = visualTrackMap(doc);
@@ -285,13 +373,20 @@ export function audioSchedule(
     if (duration <= 0) {
       continue;
     }
+    const fx = resolveClipEffects(clip);
+    const localStart = startTime - clip.start;
+    const sourceOffset = fx.reverse
+      ? Math.max(0, clip.offset + (Math.max(0, clip.duration) - localStart) * fx.speed)
+      : Math.max(0, clip.offset + localStart * fx.speed);
     items.push({
       clipId: clip.id,
       path,
       startInExport: startTime - range.start,
-      sourceOffset: Math.max(0, clip.offset + (startTime - clip.start)),
+      sourceOffset,
       duration,
       gain: clampNumber(finiteOr(clip.volume, 1), 0, 2),
+      speed: fx.speed,
+      reverse: fx.reverse,
     });
   }
   return items;
