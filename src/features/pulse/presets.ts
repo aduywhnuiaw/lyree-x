@@ -26,7 +26,7 @@ const MAX_CURVE_POINTS = 300;
 export const PULSE_PRESETS: Record<PulsePresetId, PulsePreset> = {
   calm: {
     id: "calm",
-    label: "Calm",
+    label: "Спокойно",
     note: "длинные шоты",
     intensity: 0.24,
     minShot: 2.4,
@@ -41,7 +41,7 @@ export const PULSE_PRESETS: Record<PulsePresetId, PulsePreset> = {
   },
   balanced: {
     id: "balanced",
-    label: "Balanced",
+    label: "Баланс",
     note: "по битам",
     intensity: 0.58,
     minShot: 1.2,
@@ -56,7 +56,7 @@ export const PULSE_PRESETS: Record<PulsePresetId, PulsePreset> = {
   },
   hype: {
     id: "hype",
-    label: "Hype",
+    label: "Энергия",
     note: "плотный монтаж",
     intensity: 0.86,
     minShot: 0.5,

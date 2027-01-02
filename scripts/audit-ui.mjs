@@ -1895,7 +1895,6 @@ async function activeInfo(page) {
     "src/App.tsx",
     "src/features/media/MediaPanel.tsx",
     "src/features/timeline/Timeline.tsx",
-    "src/features/timings/TimingsDialog.tsx",
     "src/features/generate/GeneratePanel.tsx",
     "src/features/spike/SpikePanel.tsx",
   ];

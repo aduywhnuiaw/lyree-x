@@ -346,6 +346,11 @@ function tauriMock({ seed, analysisSeed }) {
             path: "C:\\Users\\Kirill\\AppData\\Local\\Lyree X\\projects\\Recovered project.lyrx",
             modified: 1798646400,
           },
+          {
+            name: "Очень длинное название проекта для проверки затухания имени и ResizeObserver 2027.lyrx",
+            path: "C:\\Users\\Kirill\\AppData\\Local\\Lyree X\\projects\\Очень длинное название проекта для проверки затухания имени и ResizeObserver 2027.lyrx",
+            modified: 1798560000,
+          },
         ];
       case "missing_media":
         return [];
@@ -1275,7 +1280,743 @@ const emptySeed = emptyState();
 }
 
 /* ------------------------------------------------------------------ */
-/* 7. Interaction states (hover / active / disabled)                   */
+/* 7. Wave 2 audit: menus roving focus, localization, typography,     */
+/*    FadingName ResizeObserver and live regions                       */
+/* ------------------------------------------------------------------ */
+{
+  const wave2 = {
+    menus: {},
+    shortcuts: {},
+    localization: {},
+    typography: {},
+    fadingName: {},
+    liveRegions: {},
+  };
+
+  // 7a. Timeline / file / project / media menu roving focus + focus return.
+  {
+    const { context, page } = await openApp(baselineSeed, { label: "wave2-menus" });
+    const readFocus = () =>
+      page.evaluate(() => {
+        const el = document.activeElement;
+        if (!el) return null;
+        const menu = el.closest?.('[role="menu"]');
+        return {
+          tag: el.tagName,
+          className: String(el.className || "").slice(0, 70),
+          text: (el.innerText || el.textContent || "").trim().replace(/\s+/g, " ").slice(0, 60),
+          label: (el.getAttribute?.("aria-label") || el.innerText || el.textContent || "")
+            .trim()
+            .replace(/\s+/g, " ")
+            .slice(0, 60),
+          inMenu: !!menu,
+          menuLabel: menu?.getAttribute("aria-label") ?? null,
+          disabled: el instanceof HTMLButtonElement ? el.disabled : null,
+        };
+      });
+
+    // File menu Home/End + Escape.
+    await page.locator(".app-menu-item").first().click();
+    await page.waitForTimeout(120);
+    const fileFirst = await readFocus();
+    await page.keyboard.press("End");
+    const fileEnd = await readFocus();
+    await page.keyboard.press("Home");
+    const fileHome = await readFocus();
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(100);
+    const fileClosed = (await page.locator(".file-menu").count()) === 0;
+    const fileAfterEscape = await readFocus();
+
+    // Project menu roving + focus return.
+    await page.locator(".project-chip").click();
+    await page.waitForTimeout(120);
+    const projectFirst = await readFocus();
+    await page.keyboard.press("ArrowDown");
+    const projectSecond = await readFocus();
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(100);
+    const projectClosed = (await page.locator(".project-menu").count()) === 0;
+    const projectAfterEscape = await readFocus();
+
+    // Edit menu: first enabled focus, disabled skipped, Home/End, Escape return.
+    await page.locator(".tl-edit-group .tool-pill").click();
+    await page.waitForTimeout(140);
+    const editOpen = await page.evaluate(() => ({
+      open: !!document.querySelector(".tl-edit-menu"),
+      role: document.querySelector(".tl-edit-menu")?.getAttribute("role") ?? null,
+      disabledCount: [...document.querySelectorAll(".tl-edit-menu .tl-menu-item")].filter(
+        (b) => b.disabled,
+      ).length,
+    }));
+    const editFirst = await readFocus();
+    await page.keyboard.press("ArrowDown");
+    const editSkipDisabled = await readFocus();
+    await page.keyboard.press("ArrowUp");
+    const editBack = await readFocus();
+    await page.keyboard.press("End");
+    const editEnd = await readFocus();
+    await page.keyboard.press("Home");
+    const editHome = await readFocus();
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(100);
+    const editClosed = (await page.locator(".tl-edit-menu").count()) === 0;
+    const editAfterEscape = await readFocus();
+
+    // Edit menu Enter activates and returns focus to its trigger.
+    await page.locator(".tl-edit-group .tool-pill").click();
+    await page.waitForTimeout(120);
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(160);
+    const editEnter = {
+      menuClosed: (await page.locator(".tl-edit-menu").count()) === 0,
+      inspectorOpen: (await page.locator(".tl-inspector").count()) > 0,
+      focus: await readFocus(),
+    };
+    if (editEnter.inspectorOpen) {
+      await page.locator('.tl-inspector button[aria-label="Закрыть инспектор"]').click();
+      await page.waitForTimeout(100);
+    }
+
+    // Marker list: focus first item, Home/End, Space activates, Escape returns.
+    await page.locator(".tl-marker-list-button").click();
+    await page.waitForTimeout(140);
+    const markerOpen = await readFocus();
+    await page.keyboard.press("End");
+    const markerEnd = await readFocus();
+    await page.keyboard.press("Home");
+    const markerHome = await readFocus();
+    await page.keyboard.press("ArrowDown");
+    const markerFirstRow = await readFocus();
+    await page.keyboard.press("Space");
+    await page.waitForTimeout(140);
+    const markerSpace = {
+      closed: (await page.locator(".tl-marker-menu").count()) === 0,
+      focus: await readFocus(),
+      playhead: await page.locator(".tl-time").innerText(),
+    };
+    await page.locator(".tl-marker-list-button").click();
+    await page.waitForTimeout(120);
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(100);
+    const markerEscape = {
+      closed: (await page.locator(".tl-marker-menu").count()) === 0,
+      focus: await readFocus(),
+    };
+
+    // Clip context menu: focus first enabled item, skip disabled, Escape returns.
+    await page.locator(".tl-clip.video").first().click({ button: "right" });
+    await page.waitForTimeout(160);
+    const clipOpen = await readFocus();
+    const clipWalk = [];
+    for (let i = 0; i < 12; i += 1) {
+      await page.keyboard.press("ArrowDown");
+      clipWalk.push(await readFocus());
+    }
+    const clipDisabledFocused = clipWalk.some((item) => item?.disabled === true);
+    await page.keyboard.press("Home");
+    const clipHome = await readFocus();
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(100);
+    const clipEscape = {
+      closed: (await page.locator(".tl-context-menu").count()) === 0,
+      focus: await readFocus(),
+    };
+
+    // Lane context menu: first item is disabled ("Вставить сюда") → skipped; Escape.
+    await page
+      .locator('.tl-lane[data-track-id="video"]')
+      .click({ button: "right", position: { x: 520, y: 20 } });
+    await page.waitForTimeout(160);
+    const laneOpen = await readFocus();
+    const laneInfo = await page.evaluate(() => {
+      const menu = document.querySelector(".tl-context-menu");
+      return {
+        label: menu?.getAttribute("aria-label") ?? null,
+        items: [...(menu?.querySelectorAll(".tl-menu-item") ?? [])].map((b) => ({
+          text: (b.textContent || "").trim(),
+          disabled: b.disabled,
+        })),
+      };
+    });
+    await page.keyboard.press("ArrowDown");
+    const laneSecond = await readFocus();
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(100);
+    const laneEscape = {
+      closed: (await page.locator(".tl-context-menu").count()) === 0,
+      focus: await readFocus(),
+    };
+
+    // Marker context menu: Escape returns focus to the marker button.
+    await page.locator(".tl-marker").first().click({ button: "right" });
+    await page.waitForTimeout(160);
+    const markerCtxOpen = await readFocus();
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(100);
+    const markerCtxEscape = {
+      closed: (await page.locator(".tl-context-menu").count()) === 0,
+      focus: await readFocus(),
+    };
+
+    // Media context menu roving + Escape.
+    await page.locator('.rail-item[data-nav="media"]').click();
+    await page.waitForTimeout(160);
+    await page.locator(".media-item").first().click({ button: "right" });
+    await page.waitForTimeout(160);
+    const mediaOpen = await readFocus();
+    await page.keyboard.press("ArrowDown");
+    const mediaSecond = await readFocus();
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(100);
+    const mediaEscape = {
+      closed: (await page.locator(".tl-context-menu").count()) === 0,
+      focus: await readFocus(),
+    };
+
+    wave2.menus = {
+      file: { first: fileFirst, end: fileEnd, home: fileHome, closed: fileClosed, afterEscape: fileAfterEscape },
+      project: { first: projectFirst, second: projectSecond, closed: projectClosed, afterEscape: projectAfterEscape },
+      edit: {
+        ...editOpen,
+        first: editFirst,
+        skipDisabled: editSkipDisabled,
+        back: editBack,
+        end: editEnd,
+        home: editHome,
+        closed: editClosed,
+        afterEscape: editAfterEscape,
+        enter: editEnter,
+      },
+      markerList: {
+        open: markerOpen,
+        end: markerEnd,
+        home: markerHome,
+        firstRow: markerFirstRow,
+        space: markerSpace,
+        escape: markerEscape,
+      },
+      clipContext: {
+        open: clipOpen,
+        walk: clipWalk.map((item) => item?.label),
+        disabledFocused: clipDisabledFocused,
+        home: clipHome,
+        escape: clipEscape,
+      },
+      laneContext: {
+        open: laneOpen,
+        info: laneInfo,
+        second: laneSecond,
+        escape: laneEscape,
+      },
+      markerContext: { open: markerCtxOpen, escape: markerCtxEscape },
+      mediaContext: {
+        open: mediaOpen,
+        second: mediaSecond,
+        escape: mediaEscape,
+      },
+    };
+
+    // Shortcuts dialog: Enter from edit menu, focus trap, Escape restores trigger.
+    await page.locator('.rail-item[data-nav="generate"]').click();
+    await page.waitForTimeout(120);
+    await page.locator(".tl-edit-group .tool-pill").click();
+    await page.waitForTimeout(120);
+    await page.keyboard.press("End");
+    const shortcutsItem = await readFocus();
+    await page.keyboard.press("Enter");
+    await page.waitForSelector(".tl-shortcuts");
+    await page.waitForTimeout(140);
+    const shortcutsOpen = await page.evaluate(() => {
+      const dialog = document.querySelector(".tl-shortcuts");
+      const active = document.activeElement;
+      return {
+        role: dialog?.getAttribute("role") ?? null,
+        ariaModal: dialog?.getAttribute("aria-modal") ?? null,
+        activeInside: !!active?.closest(".tl-shortcuts"),
+        activeLabel: (active?.getAttribute?.("aria-label") || active?.innerText || "").trim(),
+      };
+    });
+    const shortcutsTabStops = [];
+    for (let i = 0; i < 4; i += 1) {
+      await page.keyboard.press("Tab");
+      shortcutsTabStops.push(
+        await page.evaluate(() => !!document.activeElement?.closest(".tl-shortcuts")),
+      );
+    }
+    for (let i = 0; i < 2; i += 1) {
+      await page.keyboard.press("Shift+Tab");
+      shortcutsTabStops.push(
+        await page.evaluate(() => !!document.activeElement?.closest(".tl-shortcuts")),
+      );
+    }
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(140);
+    const shortcutsEscape = {
+      closed: (await page.locator(".tl-shortcuts").count()) === 0,
+      focus: await readFocus(),
+    };
+    wave2.shortcuts = {
+      item: shortcutsItem,
+      open: shortcutsOpen,
+      tabTrapAllInside: shortcutsTabStops.every(Boolean),
+      tabStops: shortcutsTabStops.length,
+      escape: shortcutsEscape,
+    };
+    await context.close();
+  }
+
+  // 7b. Localization + ClipInspector / Whisper / LyricsPanel / Export strings.
+  {
+    const localSeed = JSON.parse(JSON.stringify(baselineSeed));
+    localSeed.timeline.clips.push({
+      id: "clip-vid-2",
+      trackId: "video",
+      kind: "video",
+      name: "chorus_wide_shot.mp4",
+      start: 8.5,
+      duration: 4,
+      offset: 0,
+      mediaId: "m-vid-2",
+      path: "C:\\Media\\chorus_wide_shot.mp4",
+      sourceDuration: 12.5,
+    });
+    const { context, page } = await openApp(localSeed, { label: "wave2-localization" });
+    const scanEnglish = () =>
+      page.evaluate(() => {
+        const TECH =
+          /^(BPM|fps|TAP|VHS|SFX|Pulse|Lyree|X|OK|LRC|SRT|JSON|CSV|IN|OUT|M\d+|OFL(?:-\d+)?|ProRes|MOV|WebCodecs|FFmpeg|NVENC|H\.264|H\.265|HEVC|AAC|ffprobe|Stage|HD|UHD|FHD|L|R|C|M|S|ID|URL|API|Tauri|CSS|GPU|CPU|MIDI|MP3|WAV|AI|UI|UX)$/i;
+        const DATA_SELECTOR =
+          ".tl-clip-label, .tl-clip-text, .tl-insp-name, .tl-insp-value, .media-name, .lyr-line-text, .file-menu-project-name, .pulse-lock-name, .tx-hex, .tx-font-info, .tx-value, .whisper-hint, .whisper-models-dir";
+        const visible = (el) => {
+          const r = el.getBoundingClientRect();
+          const style = getComputedStyle(el);
+          return (
+            r.width > 0 &&
+            r.height > 0 &&
+            style.visibility !== "hidden" &&
+            style.display !== "none"
+          );
+        };
+        const texts = [];
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+          const node = walker.currentNode;
+          const parent = node.parentElement;
+          if (!parent || ["SCRIPT", "STYLE", "NOSCRIPT"].includes(parent.tagName)) continue;
+          if (parent.closest(DATA_SELECTOR)) continue;
+          if (!visible(parent)) continue;
+          const raw = (node.textContent || "").replace(/\s+/g, " ").trim();
+          if (!raw || !/[A-Za-z]{2,}/.test(raw) || /[А-Яа-яЁё]/.test(raw)) continue;
+          const stripped = raw
+            .split(/[\s·/|,.:×÷+\-–—()]+/)
+            .filter((token) => token && !TECH.test(token) && !/^\d+([.,]\d+)?%?$/.test(token))
+            .join(" ");
+          if (!/[A-Za-z]{2,}/.test(stripped)) continue;
+          texts.push(`${String(parent.className || parent.tagName).split(" ")[0] || parent.tagName} :: ${raw.slice(0, 70)}`);
+        }
+        const attrs = [];
+        for (const el of document.querySelectorAll("[title], [aria-label], [placeholder]")) {
+          if (!visible(el)) continue;
+          if (el.closest(DATA_SELECTOR)) continue;
+          for (const attr of ["title", "aria-label", "placeholder"]) {
+            const value = el.getAttribute(attr);
+            if (!value) continue;
+            if (!/[A-Za-z]{2,}/.test(value) || /[А-Яа-яЁё]/.test(value)) continue;
+            const stripped = value
+              .split(/[\s·/|,.:×÷+\-–—()]+/)
+              .filter((token) => token && !TECH.test(token) && !/^\d+([.,]\d+)?%?$/.test(token))
+              .join(" ");
+            if (!/[A-Za-z]{2,}/.test(stripped)) continue;
+            attrs.push(`${attr}="${value.slice(0, 80)}" <${String(el.className || el.tagName).split(" ")[0]}>`);
+          }
+        }
+        return { texts: [...new Set(texts)], attrs: [...new Set(attrs)] };
+      });
+
+    const presetLabels = await page.evaluate(() =>
+      [...document.querySelectorAll(".preset-row strong")].map((el) => el.textContent?.trim() ?? ""),
+    );
+    const generateEyebrow = await page.evaluate(
+      () => document.querySelector(".generate-panel .eyebrow")?.textContent?.trim() ?? null,
+    );
+    const defaultEnglish = await scanEnglish();
+
+    // Rail context panel eyebrows translated.
+    const eyebrows = {};
+    for (const id of ["lyrics", "text", "effects", "presets"]) {
+      await page.locator(`.rail-item[data-nav="${id}"]`).click();
+      await page.waitForTimeout(100);
+      eyebrows[id] = await page.evaluate(
+        () => document.querySelector(".context-view:not(.is-hidden) .eyebrow")?.textContent?.trim() ?? null,
+      );
+    }
+    await page.locator('.rail-item[data-nav="settings"]').click();
+    await page.waitForTimeout(100);
+    const settingsBadge = await page.evaluate(
+      () => document.querySelector(".settings-version .badge")?.textContent?.trim() ?? null,
+    );
+    await page.locator('.rail-item[data-nav="generate"]').click();
+    await page.waitForTimeout(120);
+
+    // Lyrics panel starts hidden on current main; open it from the Timeline pill.
+    if (await page.locator(".lyr-panel").evaluate((el) => el.classList.contains("is-hidden"))) {
+      await page.locator(".timings-trigger").click();
+      await page.waitForTimeout(180);
+    }
+
+    // Whisper trigger/title/eyebrow translated.
+    const whisperTriggerText = await page
+      .locator(".lyr-head-actions .whisper-lyr-trigger")
+      .innerText();
+    await page.locator(".lyr-head-actions .whisper-lyr-trigger").click();
+    await page.waitForSelector(".whisper-dialog");
+    await page.waitForTimeout(220);
+    const whisperTexts = await page.evaluate(() => ({
+      title: document.querySelector(".whisper-dialog h2")?.textContent?.trim() ?? null,
+      reviewEyebrow: document.querySelector(".whisper-review .eyebrow")?.textContent?.trim() ?? null,
+      actionText: document.querySelector(".whisper-actions .primary")?.textContent?.trim() ?? null,
+      emptyText: document.querySelector(".whisper-empty p")?.textContent?.trim() ?? null,
+    }));
+    const whisperEnglish = await scanEnglish();
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(180);
+    const whisperFocusAfter = await activeInfo(page);
+
+    // Lyrics panel eyebrow, add-line placeholders and live status.
+    const lyricsEyebrow = await page.evaluate(
+      () => document.querySelector(".lyr-title-wrap .eyebrow")?.textContent?.trim() ?? null,
+    );
+    await page.locator(".lyr-empty-actions .primary").click();
+    await page.waitForTimeout(160);
+    const lyricPlaceholders = await page.evaluate(() => ({
+      word: document.querySelector(".lyr-quick-word")?.getAttribute("placeholder") ?? null,
+      start: document.querySelector(".lyr-quick input[aria-label='Начало нового слова']")?.getAttribute("placeholder") ?? null,
+      end: document.querySelector(".lyr-quick input[aria-label='Конец нового слова']")?.getAttribute("placeholder") ?? null,
+    }));
+    await page.locator(".lyr-head-actions .lyr-btn", { hasText: "Клипы" }).click();
+    await page.waitForTimeout(140);
+    const lyricsStatusLive = await page.evaluate(() => {
+      const el = document.querySelector(".lyr-status");
+      return el
+        ? {
+            text: el.textContent?.trim() ?? null,
+            role: el.getAttribute("role"),
+            live: el.getAttribute("aria-live"),
+          }
+        : null;
+    });
+
+    // Clip inspector labels + translated blend/transition options.
+    await page.locator(".tl-clip.video").first().click({ button: "right" });
+    await page.waitForTimeout(140);
+    await page.locator(".tl-context-menu .tl-menu-item", { hasText: "Свойства клипа" }).click();
+    await page.waitForSelector(".tl-inspector");
+    await page.waitForTimeout(120);
+    const clipInspector = await page.evaluate(() => {
+      const root = document.querySelector(".tl-inspector");
+      const selects = [...(root?.querySelectorAll("select") ?? [])];
+      return {
+        eyebrow: root?.querySelector(".tl-insp-eyebrow")?.textContent?.trim().replace(/\s+/g, " ") ?? null,
+        headings: [...(root?.querySelectorAll(".tl-insp-section-head > span:first-child") ?? [])].map(
+          (el) => el.textContent?.trim() ?? "",
+        ),
+        blendOptions: [...(selects[0]?.querySelectorAll("option") ?? [])].map((o) => o.textContent?.trim() ?? ""),
+        transitionOptions: [...(selects[1]?.querySelectorAll("option") ?? [])].map((o) => o.textContent?.trim() ?? ""),
+        labels: [...(root?.querySelectorAll(".tl-insp-range-head > span:first-child") ?? [])].map(
+          (el) => el.textContent?.trim() ?? "",
+        ),
+      };
+    });
+    const clipEnglish = await scanEnglish();
+    await page.locator('.tl-inspector button[aria-label="Закрыть инспектор"]').click();
+    await page.waitForTimeout(100);
+
+    // Export dialog eyebrow.
+    await page.locator(".top-actions .primary").click();
+    await page.waitForSelector(".export-dialog");
+    await page.waitForTimeout(180);
+    const exportEyebrow = await page.evaluate(
+      () => document.querySelector(".export-dialog .eyebrow")?.textContent?.trim() ?? null,
+    );
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(160);
+
+    wave2.localization = {
+      presetLabels,
+      generateEyebrow,
+      defaultEnglish,
+      eyebrows,
+      settingsBadge,
+      whisper: {
+        triggerText: whisperTriggerText.trim().replace(/\s+/g, " "),
+        ...whisperTexts,
+        english: whisperEnglish,
+        focusAfterClose: whisperFocusAfter,
+      },
+      lyrics: { eyebrow: lyricsEyebrow, placeholders: lyricPlaceholders, statusLive: lyricsStatusLive },
+      clipInspector,
+      clipEnglish,
+      exportEyebrow,
+    };
+    wave2.liveRegions = {
+      lyricsStatus: lyricsStatusLive,
+      mediaImportProgress: "role=status aria-live=polite (static)",
+      whisperNote: "role=status aria-live=polite (static)",
+    };
+    await context.close();
+  }
+
+  // 7c. Typography floor + layout overflow after font size raises.
+  {
+    const { context, page } = await openApp(baselineSeed, { label: "wave2-typography" });
+    // The Lyrics panel is hidden by default; open it so header fit is measured.
+    if (await page.locator(".lyr-panel").evaluate((el) => el.classList.contains("is-hidden"))) {
+      await page.locator(".timings-trigger").click();
+      await page.waitForTimeout(180);
+    }
+    wave2.typography = await page.evaluate(() => {
+      const font = (selector) => {
+        const el = document.querySelector(selector);
+        return el ? parseFloat(getComputedStyle(el).fontSize) : null;
+      };
+      const selectors = {
+        rulerBar: ".tl-ruler-bar",
+        rulerTime: ".tl-ruler-time",
+        trackButton: ".track-btn",
+        trackCount: ".tl-track-count",
+        clipLabel: ".tl-clip-label",
+        markerLabel: ".tl-marker-label",
+        sectionChip: ".tl-section-chip",
+        mediaBadge: ".media-badge",
+        mediaMeta: ".media-meta",
+      };
+      const fontSizes = Object.fromEntries(
+        Object.entries(selectors).map(([key, selector]) => [key, font(selector)]),
+      );
+      const visible = (el) => {
+        const r = el.getBoundingClientRect();
+        const style = getComputedStyle(el);
+        return (
+          r.width > 0 &&
+          r.height > 0 &&
+          style.visibility !== "hidden" &&
+          style.display !== "none"
+        );
+      };
+      const small = new Map();
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        const value = (node.textContent || "").trim();
+        if (!value) continue;
+        const el = node.parentElement;
+        if (!el || !visible(el)) continue;
+        const size = parseFloat(getComputedStyle(el).fontSize);
+        if (size < 10) {
+          const key = `${String(el.className).split(" ")[0] || el.tagName}@${size}px`;
+          small.set(key, (small.get(key) || 0) + 1);
+        }
+      }
+      const smallText = [...small.entries()]
+        .map(([key, count]) => ({ key, count }))
+        .sort((a, b) => b.count - a.count);
+      const trackLabels = [...document.querySelectorAll(".tl-track-label")].map((label) => {
+        const rect = label.getBoundingClientRect();
+        const controls = label.querySelector(".tl-track-controls")?.getBoundingClientRect();
+        return {
+          name: label.querySelector(".tl-track-name")?.textContent?.trim() ?? "",
+          controlsInside: controls ? controls.right <= rect.right + 0.5 : false,
+          labelHeight: Math.round(rect.height * 10) / 10,
+        };
+      });
+      const lyricsHead = document.querySelector(".lyr-head");
+      const rulerMark = document.querySelector(".tl-ruler-mark");
+      const rulerMarkText = rulerMark?.querySelector(".tl-ruler-time");
+      return {
+        fontSizes,
+        smallTextGroups: smallText.length,
+        smallTextElements: smallText.reduce((sum, item) => sum + item.count, 0),
+        smallTextTop: smallText.slice(0, 12),
+        trackLabels,
+        lyricsHeadOverflow: lyricsHead
+          ? lyricsHead.scrollWidth - lyricsHead.clientWidth
+          : null,
+        rulerTimeWidth: rulerMarkText
+          ? Math.round(rulerMarkText.getBoundingClientRect().width * 10) / 10
+          : null,
+      };
+    });
+    // Re-check layout at 1280 too.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.waitForTimeout(180);
+    wave2.typography.layout1280 = await page.evaluate(() => {
+      const toolbar = document.querySelector(".tl-toolbar");
+      const lyricsHead = document.querySelector(".lyr-head");
+      return {
+        htmlOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        toolbarOverflowsX: toolbar ? toolbar.scrollWidth > toolbar.clientWidth + 1 : null,
+        toolbarHeight: toolbar ? Math.round(toolbar.getBoundingClientRect().height) : null,
+        lyricsHeadOverflow: lyricsHead ? lyricsHead.scrollWidth - lyricsHead.clientWidth : null,
+      };
+    });
+    await context.close();
+  }
+
+  // 7d. FadingName: title change + ResizeObserver recalculation.
+  {
+    const { context, page } = await openApp(baselineSeed, { label: "wave2-fading-name" });
+    await page.locator(".app-menu-item").first().click();
+    await page.waitForTimeout(180);
+    const longName = "Очень длинное название проекта для проверки затухания имени и ResizeObserver 2027";
+    const menuItem = page.locator(".file-menu-item", { hasText: "Очень длинное название" });
+    const initial = await menuItem
+      .locator(".file-menu-project-name")
+      .evaluate((el) => ({
+        faded: el.classList.contains("is-faded"),
+        overflow: el.scrollWidth > el.clientWidth + 1,
+      }));
+    await menuItem.click();
+    await page.waitForTimeout(260);
+    const chip = await page.evaluate((expected) => {
+      const el = document.querySelector(".project-name");
+      const chipEl = document.querySelector(".project-chip");
+      return {
+        text: el?.textContent ?? null,
+        title: el?.getAttribute("title") ?? null,
+        expected,
+        faded: el?.classList.contains("is-faded") ?? false,
+        overflow: el ? el.scrollWidth > el.clientWidth + 1 : false,
+        ariaLabel: chipEl?.getAttribute("aria-label") ?? null,
+      };
+    }, longName);
+    await page.evaluate(() => {
+      const chipEl = document.querySelector(".project-chip");
+      if (chipEl instanceof HTMLElement) {
+        chipEl.dataset.originalStyle = chipEl.getAttribute("style") ?? "";
+        chipEl.style.flexBasis = "900px";
+        chipEl.style.width = "900px";
+      }
+    });
+    await page.waitForTimeout(260);
+    const afterResize = await page.evaluate(() => {
+      const el = document.querySelector(".project-name");
+      return {
+        faded: el?.classList.contains("is-faded") ?? false,
+        overflow: el ? el.scrollWidth > el.clientWidth + 1 : false,
+        clientWidth: el ? Math.round(el.clientWidth) : null,
+      };
+    });
+    wave2.fadingName = { initial, chip, afterResize };
+    await context.close();
+  }
+
+  const loc = wave2.localization;
+  const typo = wave2.typography;
+  const fading = wave2.fadingName;
+  const englishEmpty = (scan) => scan.texts.length === 0 && scan.attrs.length === 0;
+  wave2.pass = {
+    fileMenu:
+      !!wave2.menus.file.first?.inMenu &&
+      !!wave2.menus.file.end?.inMenu &&
+      !!wave2.menus.file.home?.inMenu &&
+      wave2.menus.file.closed &&
+      !!wave2.menus.file.afterEscape?.className.includes("app-menu-item"),
+    projectMenu:
+      !!wave2.menus.project.first?.inMenu &&
+      !!wave2.menus.project.second?.inMenu &&
+      wave2.menus.project.closed &&
+      !!wave2.menus.project.afterEscape?.className.includes("project-chip"),
+    editMenu:
+      wave2.menus.edit.open &&
+      wave2.menus.edit.role === "menu" &&
+      !!wave2.menus.edit.first?.inMenu &&
+      !!wave2.menus.edit.skipDisabled?.inMenu &&
+      wave2.menus.edit.closed &&
+      !!wave2.menus.edit.afterEscape?.className.includes("tool-pill") &&
+      wave2.menus.edit.enter.menuClosed &&
+      wave2.menus.edit.enter.inspectorOpen &&
+      !!wave2.menus.edit.enter.focus?.className.includes("tool-pill"),
+    markerList:
+      !!wave2.menus.markerList.open?.inMenu &&
+      !!wave2.menus.markerList.end?.className.includes("tl-marker-remove") &&
+      !!wave2.menus.markerList.home?.inMenu &&
+      wave2.menus.markerList.space.closed &&
+      !!wave2.menus.markerList.space.focus?.className.includes("tl-marker-list-button") &&
+      wave2.menus.markerList.escape.closed,
+    clipContext:
+      !!wave2.menus.clipContext.open?.inMenu &&
+      !wave2.menus.clipContext.disabledFocused &&
+      wave2.menus.clipContext.escape.closed &&
+      wave2.menus.clipContext.escape.focus?.tag !== "BODY",
+    laneContext:
+      !!wave2.menus.laneContext.open?.inMenu &&
+      wave2.menus.laneContext.open?.text === "Добавить маркер сюда" &&
+      wave2.menus.laneContext.escape.closed &&
+      wave2.menus.laneContext.escape.focus?.tag !== "BODY",
+    markerContext:
+      !!wave2.menus.markerContext.open?.inMenu &&
+      wave2.menus.markerContext.escape.closed &&
+      !!wave2.menus.markerContext.escape.focus?.className.includes("tl-marker"),
+    mediaContext:
+      !!wave2.menus.mediaContext.open?.inMenu &&
+      wave2.menus.mediaContext.escape.closed &&
+      wave2.menus.mediaContext.escape.focus?.tag !== "BODY",
+    shortcutsDialog:
+      wave2.shortcuts.open.role === "dialog" &&
+      wave2.shortcuts.open.ariaModal === "true" &&
+      wave2.shortcuts.open.activeInside &&
+      wave2.shortcuts.tabTrapAllInside &&
+      wave2.shortcuts.escape.closed &&
+      !!wave2.shortcuts.escape.focus?.className.includes("tool-pill"),
+    englishScan:
+      englishEmpty(loc.defaultEnglish) &&
+      englishEmpty(loc.whisper.english) &&
+      englishEmpty(loc.clipEnglish),
+    translatedStrings:
+      JSON.stringify(loc.presetLabels) === JSON.stringify(["Спокойно", "Баланс", "Энергия"]) &&
+      loc.whisper.triggerText === "Извлечь тайминги" &&
+      loc.whisper.title === "Извлечь тайминги" &&
+      loc.whisper.reviewEyebrow === "Проверка" &&
+      loc.lyrics.eyebrow === "Лирика" &&
+      loc.lyrics.placeholders.word === "слово" &&
+      loc.lyrics.placeholders.start === "начало" &&
+      loc.lyrics.placeholders.end === "конец" &&
+      loc.settingsBadge === "Стабильная" &&
+      loc.exportEyebrow === "Экспорт" &&
+      loc.clipInspector.eyebrow === "Клип · Видео" &&
+      loc.clipInspector.headings.includes("Трансформация") &&
+      loc.clipInspector.blendOptions.includes("Обычный") &&
+      loc.clipInspector.transitionOptions.includes("Кроссфейд") &&
+      loc.clipInspector.transitionOptions.includes("Резкая панорама"),
+    typographyFloor:
+      typo.fontSizes.rulerBar >= 10 &&
+      typo.fontSizes.rulerTime >= 9 &&
+      typo.fontSizes.trackButton >= 10 &&
+      typo.fontSizes.trackCount >= 10 &&
+      typo.fontSizes.clipLabel >= 10 &&
+      typo.fontSizes.markerLabel >= 10 &&
+      typo.fontSizes.sectionChip >= 10 &&
+      typo.fontSizes.mediaBadge >= 10 &&
+      typo.fontSizes.mediaMeta >= 10 &&
+      typo.trackLabels.every((label) => label.controlsInside) &&
+      typo.lyricsHeadOverflow <= 0 &&
+      typo.layout1280.htmlOverflow === 0 &&
+      typo.layout1280.toolbarOverflowsX === false &&
+      typo.layout1280.lyricsHeadOverflow <= 0,
+    fadingName:
+      fading.initial.faded &&
+      fading.chip.text === fading.chip.expected &&
+      fading.chip.faded &&
+      !fading.afterResize.faded,
+    liveRegions:
+      loc.lyrics.statusLive?.role === "status" && loc.lyrics.statusLive?.live === "polite",
+  };
+  results.checks.wave2 = wave2;
+}
+
+/* ------------------------------------------------------------------ */
+/* 8. Interaction states (hover / active / disabled)                   */
 /* ------------------------------------------------------------------ */
 {
   const { context, page } = await openApp(baselineSeed, { label: "interaction-states" });
@@ -1417,6 +2158,26 @@ console.log(
         activeChangesVsHover: s.activeChangesVsHover,
         disabled: s.disabled,
       })),
+      wave2: {
+        pass: c.wave2?.pass,
+        localization: {
+          presetLabels: c.wave2?.localization?.presetLabels,
+          english: {
+            default: c.wave2?.localization?.defaultEnglish,
+            whisper: c.wave2?.localization?.whisper?.english,
+            clip: c.wave2?.localization?.clipEnglish,
+          },
+        },
+        typography: {
+          fontSizes: c.wave2?.typography?.fontSizes,
+          smallTextGroups: c.wave2?.typography?.smallTextGroups,
+          smallTextElements: c.wave2?.typography?.smallTextElements,
+          lyricsHeadOverflow: c.wave2?.typography?.lyricsHeadOverflow,
+          layout1280: c.wave2?.typography?.layout1280,
+        },
+        fadingName: c.wave2?.fadingName,
+        shortcuts: c.wave2?.shortcuts,
+      },
       consoleProblems: summary.consoleProblems,
     },
     null,

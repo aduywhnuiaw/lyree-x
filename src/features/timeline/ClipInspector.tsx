@@ -31,6 +31,13 @@ type ClipInspectorProps = {
   onOverlapPreview: (overlap: number) => void;
 };
 
+const CLIP_KIND_LABELS: Record<Clip["kind"], string> = {
+  text: "Текст",
+  video: "Видео",
+  image: "Изображение",
+  audio: "Аудио",
+};
+
 function fmt(value: number, digits = 2): string {
   if (!Number.isFinite(value)) {
     return "0";
@@ -189,8 +196,8 @@ export function ClipInspector({
       <aside className="tl-inspector" aria-label="Инспектор клипа">
         <div className="tl-insp-head">
           <div className="tl-insp-title">
-            <span className="tl-insp-eyebrow">Inspector</span>
-            <span>Clip</span>
+            <span className="tl-insp-eyebrow">Инспектор</span>
+            <span>Клип</span>
           </div>
           <button type="button" className="icon-button" aria-label="Закрыть инспектор" onClick={onClose}>
             <X size={14} />
@@ -223,7 +230,9 @@ export function ClipInspector({
     <aside className="tl-inspector" aria-label="Инспектор клипа">
       <div className="tl-insp-head">
         <div className="tl-insp-title">
-          <span className="tl-insp-eyebrow">Clip · {clip.kind}</span>
+          <span className="tl-insp-eyebrow">
+            Клип · {CLIP_KIND_LABELS[clip.kind] ?? clip.kind}
+          </span>
           <span className="tl-insp-name" title={clip.name}>
             {clip.name}
           </span>
@@ -241,7 +250,7 @@ export function ClipInspector({
 
         <section className="tl-insp-section">
           <div className="tl-insp-section-head">
-            <span>Transform</span>
+            <span>Трансформация</span>
             {!transformNeutral && (
               <button
                 type="button"
@@ -273,7 +282,7 @@ export function ClipInspector({
             />
           </div>
           <RangeField
-            label="Scale"
+            label="Масштаб"
             value={fx.transform.scale}
             min={0.1}
             max={4}
@@ -284,7 +293,7 @@ export function ClipInspector({
             onEnd={onEndLive}
           />
           <RangeField
-            label="Rotation"
+            label="Поворот"
             value={fx.transform.rotation}
             min={-180}
             max={180}
@@ -298,10 +307,10 @@ export function ClipInspector({
 
         <section className="tl-insp-section">
           <div className="tl-insp-section-head">
-            <span>Compositing</span>
+            <span>Композитинг</span>
           </div>
           <RangeField
-            label="Opacity"
+            label="Непрозрачность"
             value={fx.opacity}
             min={0}
             max={1}
@@ -312,9 +321,9 @@ export function ClipInspector({
             onEnd={onEndLive}
           />
           <label className="tl-insp-field">
-            <span>Blend</span>
+            <span>Наложение</span>
             <select
-              aria-label="Blend"
+              aria-label="Режим наложения"
               value={fx.blendMode}
               onChange={(event) =>
                 onEffectsCommit({ blendMode: event.target.value as BlendMode })
@@ -331,10 +340,10 @@ export function ClipInspector({
 
         <section className="tl-insp-section">
           <div className="tl-insp-section-head">
-            <span>Time</span>
+            <span>Время</span>
           </div>
           <RangeField
-            label="Speed"
+            label="Скорость"
             value={fx.speed}
             min={0.25}
             max={4}
@@ -347,20 +356,20 @@ export function ClipInspector({
           <label className="tl-insp-check">
             <input
               type="checkbox"
-              aria-label="Reverse"
+              aria-label="Реверс"
               checked={fx.reverse}
               onChange={(event) => onEffectsCommit({ reverse: event.target.checked })}
             />
-            <span>Reverse</span>
+            <span>Реверс</span>
             {speed !== 1 && (
-              <span className="mono muted">source {fmt(clip.duration * speed, 2)} s</span>
+              <span className="mono muted">исходник {fmt(clip.duration * speed, 2)} с</span>
             )}
           </label>
         </section>
 
         <section className="tl-insp-section">
           <div className="tl-insp-section-head">
-            <span>Color</span>
+            <span>Цвет</span>
             {!colorNeutral && (
               <button
                 type="button"
@@ -374,7 +383,7 @@ export function ClipInspector({
             )}
           </div>
           <RangeField
-            label="Brightness"
+            label="Яркость"
             value={fx.color.brightness}
             min={-100}
             max={100}
@@ -385,7 +394,7 @@ export function ClipInspector({
             onEnd={onEndLive}
           />
           <RangeField
-            label="Contrast"
+            label="Контраст"
             value={fx.color.contrast}
             min={-100}
             max={100}
@@ -396,7 +405,7 @@ export function ClipInspector({
             onEnd={onEndLive}
           />
           <RangeField
-            label="Saturation"
+            label="Насыщенность"
             value={fx.color.saturation}
             min={-100}
             max={100}
@@ -407,7 +416,7 @@ export function ClipInspector({
             onEnd={onEndLive}
           />
           <RangeField
-            label="Tint"
+            label="Оттенок"
             value={fx.color.tint}
             min={-100}
             max={100}
@@ -422,10 +431,10 @@ export function ClipInspector({
         {clip.kind === "audio" && (
           <section className="tl-insp-section">
             <div className="tl-insp-section-head">
-              <span>Audio</span>
+              <span>Звук</span>
             </div>
             <RangeField
-              label="Volume"
+              label="Громкость"
               value={volume}
               min={0}
               max={2}
@@ -443,7 +452,7 @@ export function ClipInspector({
 
         <section className="tl-insp-section">
           <div className="tl-insp-section-head">
-            <span>Transition → next clip</span>
+            <span>Переход → следующий клип</span>
             {transition && (
               <button type="button" className="tl-insp-reset" onClick={() => onTransition(null)}>
                 Убрать
@@ -457,9 +466,9 @@ export function ClipInspector({
           ) : (
             <>
               <label className="tl-insp-field">
-                <span>Type</span>
+                <span>Тип</span>
                 <select
-                  aria-label="Transition type"
+                  aria-label="Тип перехода"
                   value={transition?.type ?? "none"}
                   onChange={(event) => {
                     const value = event.target.value;
@@ -470,7 +479,7 @@ export function ClipInspector({
                     }
                   }}
                 >
-                  <option value="none">None</option>
+                  <option value="none">Нет</option>
                   {TRANSITION_TYPES.map((type) => (
                     <option key={type.value} value={type.value}>
                       {type.label}
@@ -480,7 +489,7 @@ export function ClipInspector({
               </label>
               <div className="tl-insp-grid2">
                 <NumField
-                  label="Duration"
+                  label="Длительность"
                   value={transition?.duration ?? 0}
                   min={0.01}
                   max={Math.max(0.01, maxOverlap)}
@@ -490,14 +499,14 @@ export function ClipInspector({
                   onCommit={(value) => onTransition({ duration: value })}
                 />
                 <div className="tl-insp-field">
-                  <span>Next</span>
+                  <span>Следующий</span>
                   <span className="tl-insp-value" title={nextClip.name}>
                     {nextClip.name}
                   </span>
                 </div>
               </div>
               <RangeField
-                label="Overlap"
+                label="Перекрытие"
                 value={transition?.overlap ?? 0}
                 min={0}
                 max={Math.max(0.01, maxOverlap)}

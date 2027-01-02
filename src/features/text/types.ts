@@ -148,7 +148,7 @@ export const TEXT_ANIMATIONS: { value: TextAnimation; label: string }[] = [
   { value: "none", label: "Без анимации" },
   { value: "fade", label: "Появление" },
   { value: "slide", label: "Выезд" },
-  { value: "pop", label: "Pop" },
+  { value: "pop", label: "Скачок" },
   { value: "typewriter", label: "Печатная машинка" },
   { value: "karaoke", label: "Караоке" },
   { value: "bounce", label: "Отскок" },

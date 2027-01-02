@@ -37,6 +37,10 @@ import { Timeline } from "./features/timeline/Timeline";
 import { UpdateBanner } from "./features/updates/UpdateBanner";
 import { isUpdateAvailable } from "./features/updates/updaterState";
 import { useUpdater } from "./features/updates/useUpdater";
+import {
+  getEnabledMenuItems,
+  handleMenuNavigation,
+} from "./lib/focusNavigation";
 import { DialogLoadingFallback, PanelLoadingFallback } from "./lib/lazyFallback";
 import { flushProjectSaves } from "./lib/projectStore";
 import { isTauri } from "./lib/tauri";
@@ -135,8 +139,17 @@ function FadingName({ text, className }: { text: string; className: string }) {
     };
     measure();
     void document.fonts?.ready.then(measure);
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(measure);
+      observer.observe(element);
+    } else {
+      window.addEventListener("resize", measure);
+    }
     return () => {
       cancelled = true;
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
     };
   }, [text]);
 
@@ -387,36 +400,14 @@ export default function App() {
     if (!menu) {
       return;
     }
-    const first = menu.querySelector<HTMLElement>(
-      '[role="menuitem"]:not([disabled])',
-    );
-    first?.focus();
+    getEnabledMenuItems(menu)[0]?.focus?.();
   }, [fileMenuOpen, projectMenuOpen]);
 
   function handleMenuKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    const items = Array.from(
-      event.currentTarget.querySelectorAll<HTMLElement>(
-        '[role="menuitem"]:not([disabled])',
-      ),
-    );
-    if (items.length === 0) {
-      return;
+    if (handleMenuNavigation(event.currentTarget, event.key)) {
+      event.preventDefault();
+      event.stopPropagation();
     }
-    const current = items.indexOf(document.activeElement as HTMLElement);
-    let next = current;
-    if (event.key === "ArrowDown") {
-      next = current < 0 ? 0 : (current + 1) % items.length;
-    } else if (event.key === "ArrowUp") {
-      next = current <= 0 ? items.length - 1 : current - 1;
-    } else if (event.key === "Home") {
-      next = 0;
-    } else if (event.key === "End") {
-      next = items.length - 1;
-    } else {
-      return;
-    }
-    event.preventDefault();
-    items[next]?.focus();
   }
 
   useEffect(() => {
@@ -554,6 +545,12 @@ export default function App() {
               type="button"
               className={`app-menu-item ${fileMenuOpen ? "active" : ""}`}
               onClick={toggleFileMenu}
+              onKeyDown={(event) => {
+                if (event.key === "ArrowDown" && !fileMenuOpen) {
+                  event.preventDefault();
+                  toggleFileMenu();
+                }
+              }}
               aria-expanded={fileMenuOpen}
               aria-haspopup="menu"
             >
@@ -642,6 +639,12 @@ export default function App() {
             className={`project-chip ${projectMenuOpen ? "active" : ""}`}
             type="button"
             onClick={toggleProjectMenu}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowDown" && !projectMenuOpen) {
+                event.preventDefault();
+                toggleProjectMenu();
+              }
+            }}
             aria-expanded={projectMenuOpen}
             aria-haspopup="menu"
             aria-label={`Проект: ${projectName}`}

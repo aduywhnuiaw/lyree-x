@@ -320,7 +320,7 @@ export function WhisperPanel({
     const selected = await open({
       title: "Выбрать модель Whisper (ggml-*.bin)",
       multiple: false,
-      filters: [{ name: "Whisper model", extensions: ["bin"] }],
+      filters: [{ name: "Модель Whisper", extensions: ["bin"] }],
     });
     if (typeof selected === "string" && selected) {
       setModelPath(selected);
@@ -646,7 +646,7 @@ export function WhisperPanel({
             )}
             {status?.env_model && (
               <div className="whisper-hint mono" title={status.env_model}>
-                env: {status.env_model}
+                Переменная: {status.env_model}
               </div>
             )}
             {modelMissing && status && !customModelMissing && (
@@ -802,7 +802,7 @@ export function WhisperPanel({
                 onClick={() => void extract()}
                 disabled={!canExtract}
               >
-                <Mic size={15} /> Extract timings
+                <Mic size={15} /> Извлечь тайминги
               </button>
             )}
             {running && progress && (
@@ -837,7 +837,7 @@ export function WhisperPanel({
             </div>
           )}
           {notice && !error && (
-            <div className="whisper-notice" role="status">
+            <div className="whisper-notice" role="status" aria-live="polite">
               <Check size={14} />
               <span>{notice}</span>
             </div>
@@ -847,7 +847,7 @@ export function WhisperPanel({
         <section className="whisper-review" aria-label="Проверка результата">
           <div className="whisper-review-head">
             <div>
-              <p className="eyebrow">Review</p>
+              <p className="eyebrow">Проверка</p>
               <h3>{result ? "Распознанные тайминги" : "Результат появится здесь"}</h3>
             </div>
             {stats && (
@@ -877,7 +877,7 @@ export function WhisperPanel({
               <strong>Нет результата распознавания</strong>
               <p>
                 Выберите аудио, при желании вставьте текст песни и нажмите
-                «Extract timings». Whisper работает локально, без сети; модель
+                «Извлечь тайминги». Whisper работает локально, без сети; модель
                 ищется в папке моделей или выбирается вручную.
               </p>
               <p className="mono">
