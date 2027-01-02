@@ -1,5 +1,5 @@
 {
-  "startedAt": "2027-01-01T23:00:35.779Z",
+  "startedAt": "2027-01-02T10:29:11.239Z",
   "checks": {
     "exportDialog": {
       "role": "dialog",
@@ -224,10 +224,10 @@
         {
           "name": "Latest lyrics/import button",
           "selector": ".lyr-btn",
-          "focused": true,
-          "focusVisible": true,
-          "indicator": "outline",
-          "outlineColor": "rgb(195, 201, 209)",
+          "focused": false,
+          "focusVisible": false,
+          "indicator": "none",
+          "outlineColor": "rgb(183, 203, 128)",
           "boxShadow": "rgba(255, 255, 255, 0.024) 0px 1px 0px 0px inset",
           "borderColor": "rgba(163, 184, 108, 0.32)"
         },
@@ -246,7 +246,7 @@
         "borderColor": "rgb(163, 184, 108)",
         "boxShadow": "rgba(255, 255, 255, 0.024) 0px 1px 0px 0px inset, rgb(163, 184, 108) 0px 0px 0px 1px"
       },
-      "allHaveIndicator": true
+      "allHaveIndicator": false
     },
     "escapeCancel": {
       "bpm": {
@@ -332,7 +332,7 @@
           "eyebrow": "Pulse-движок",
           "hasPlaceholder": false,
           "hasControls": 22,
-          "lyricsPanelOpen": true,
+          "lyricsPanelOpen": false,
           "headingMatches": true,
           "activeMatches": true
         },
@@ -346,7 +346,7 @@
           "eyebrow": "Библиотека",
           "hasPlaceholder": false,
           "hasControls": 5,
-          "lyricsPanelOpen": true,
+          "lyricsPanelOpen": false,
           "headingMatches": true,
           "activeMatches": true
         },
@@ -413,9 +413,9 @@
           "ariaCurrent": "page",
           "visibleViewCount": 1,
           "heading": "Настройки",
-          "eyebrow": "Settings",
-          "hasPlaceholder": true,
-          "hasControls": 0,
+          "eyebrow": "Lyree X",
+          "hasPlaceholder": false,
+          "hasControls": 1,
           "lyricsPanelOpen": true,
           "headingMatches": true,
           "activeMatches": true
@@ -447,6 +447,49 @@
           "panelLabelledby": "inspector-tab-text"
         }
       ]
+    },
+    "lyricsToggle": {
+      "initial": {
+        "exists": true,
+        "hidden": true,
+        "display": "none",
+        "expanded": "false",
+        "active": false,
+        "previewHeight": 472
+      },
+      "opened": {
+        "exists": true,
+        "hidden": false,
+        "display": "flex",
+        "expanded": "true",
+        "active": true,
+        "previewHeight": 206
+      },
+      "closed": {
+        "exists": true,
+        "hidden": true,
+        "display": "none",
+        "expanded": "false",
+        "active": false,
+        "previewHeight": 472
+      },
+      "reopened": {
+        "exists": true,
+        "hidden": false,
+        "display": "flex",
+        "expanded": "true",
+        "active": true,
+        "previewHeight": 206
+      },
+      "collapsedByChevron": {
+        "exists": true,
+        "hidden": true,
+        "display": "none",
+        "expanded": "false",
+        "active": false,
+        "previewHeight": 472
+      },
+      "ok": true
     },
     "layout": {
       "1440x900": {
@@ -549,17 +592,17 @@
           "textVisible": true
         },
         "preview": {
-          "stageHeight": 156,
+          "stageHeight": 422,
           "frame": {
-            "x": 612.6,
-            "y": 67,
-            "w": 248.9,
-            "h": 140,
-            "right": 861.4,
-            "bottom": 207
+            "x": 383,
+            "y": 70.9,
+            "w": 708,
+            "h": 398.3,
+            "right": 1091,
+            "bottom": 469.1
           },
           "hudVisible": 2,
-          "safeLabelVisible": false,
+          "safeLabelVisible": true,
           "hudOverlapSafe": false
         },
         "trackButton": {
@@ -671,17 +714,17 @@
           "textVisible": true
         },
         "preview": {
-          "stageHeight": 120,
+          "stageHeight": 382,
           "frame": {
-            "x": 644.6,
+            "x": 411.7,
             "y": 67,
-            "w": 184.9,
-            "h": 104,
-            "right": 829.4,
-            "bottom": 171
+            "w": 650.7,
+            "h": 366,
+            "right": 1062.3,
+            "bottom": 433
           },
           "hudVisible": 2,
-          "safeLabelVisible": false,
+          "safeLabelVisible": true,
           "hudOverlapSafe": false
         },
         "trackButton": {
@@ -793,17 +836,17 @@
           "textVisible": true
         },
         "preview": {
-          "stageHeight": 120,
+          "stageHeight": 382,
           "frame": {
-            "x": 564.6,
-            "y": 67,
-            "w": 184.9,
-            "h": 104,
-            "right": 749.4,
-            "bottom": 171
+            "x": 383,
+            "y": 95.9,
+            "w": 548,
+            "h": 308.3,
+            "right": 931,
+            "bottom": 404.1
           },
           "hudVisible": 2,
-          "safeLabelVisible": false,
+          "safeLabelVisible": true,
           "hudOverlapSafe": false
         },
         "trackButton": {
@@ -1171,6 +1214,12 @@
     },
     {
       "label": "rail-and-tabs",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "csp": []
+    },
+    {
+      "label": "lyrics-toggle",
       "consoleErrors": [],
       "pageErrors": [],
       "csp": []

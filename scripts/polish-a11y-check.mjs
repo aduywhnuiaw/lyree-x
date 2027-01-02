@@ -487,6 +487,10 @@ const emptySeed = emptyState();
   const menuClosed = (await page.locator(".file-menu").count()) === 0;
 
   // Radix LyricsImportDialog: focus trap + Escape restore + Space inside textarea.
+  if (await page.locator(".lyr-panel").evaluate((el) => el.classList.contains("is-hidden"))) {
+    await page.locator(".timings-trigger").click();
+    await page.waitForTimeout(180);
+  }
   await page.locator('.lyr-head-actions .lyr-btn[title^="Импорт"]').first().click();
   await page.waitForSelector(".lyr-import-dialog");
   await page.waitForTimeout(200);
@@ -798,6 +802,11 @@ const emptySeed = emptyState();
 /* ------------------------------------------------------------------ */
 {
   const { context, page } = await openApp(baselineSeed, { label: "space-and-typing" });
+  // The Lyrics panel starts hidden; open it from the Timeline "Тайминги" button.
+  if (await page.locator(".lyr-panel").evaluate((el) => el.classList.contains("is-hidden"))) {
+    await page.locator(".timings-trigger").click();
+    await page.waitForTimeout(180);
+  }
   // Baseline has no lyric lines; click the "Добавить строку" button via focus + Space.
   const addButton = page.locator(".lyr-empty-actions .primary");
   await addButton.focus();
@@ -907,6 +916,61 @@ const emptySeed = emptyState();
     });
   }
   results.checks.railAndTabs = { navResults, inspectorTabs };
+  await context.close();
+}
+
+/* ------------------------------------------------------------------ */
+/* 5b. Lyrics panel starts hidden and toggles from the Timeline button */
+/* ------------------------------------------------------------------ */
+{
+  const { context, page } = await openApp(baselineSeed, { label: "lyrics-toggle" });
+  const read = () =>
+    page.evaluate(() => {
+      const panel = document.querySelector(".lyr-panel");
+      const trigger = document.querySelector(".timings-trigger");
+      const preview = document.querySelector(".preview-card");
+      return {
+        exists: !!panel,
+        hidden: panel ? panel.classList.contains("is-hidden") : null,
+        display: panel ? getComputedStyle(panel).display : null,
+        expanded: trigger?.getAttribute("aria-expanded") ?? null,
+        active: trigger?.classList.contains("active") ?? null,
+        previewHeight: Math.round(preview?.getBoundingClientRect().height ?? 0),
+      };
+    });
+  const initial = await read();
+  await page.locator(".timings-trigger").click();
+  await page.waitForTimeout(180);
+  const opened = await read();
+  await page.locator(".timings-trigger").click();
+  await page.waitForTimeout(180);
+  const closed = await read();
+  await page.locator(".timings-trigger").click();
+  await page.waitForTimeout(180);
+  const reopened = await read();
+  await page.locator(".lyr-collapse").click();
+  await page.waitForTimeout(180);
+  const collapsedByChevron = await read();
+  results.checks.lyricsToggle = {
+    initial,
+    opened,
+    closed,
+    reopened,
+    collapsedByChevron,
+    ok:
+      initial.exists === true &&
+      initial.hidden === true &&
+      initial.display === "none" &&
+      initial.expanded === "false" &&
+      opened.hidden === false &&
+      opened.expanded === "true" &&
+      opened.display !== "none" &&
+      opened.previewHeight < initial.previewHeight &&
+      closed.hidden === true &&
+      closed.expanded === "false" &&
+      reopened.hidden === false &&
+      collapsedByChevron.hidden === true,
+  };
   await context.close();
 }
 
@@ -1345,6 +1409,7 @@ console.log(
         ]),
       ),
       stringsContrastMenus: c.stringsContrastMenus,
+      lyricsToggle: c.lyricsToggle,
       emptyState: c.emptyState,
       interactionStates: c.interactionStates?.map((s) => ({
         name: s.name,

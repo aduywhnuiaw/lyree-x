@@ -312,6 +312,18 @@ async function redoOnce() {
   return summary;
 }
 
+async function ensureLyricsPanelOpen() {
+  const panel = page.locator(".lyr-panel");
+  const hidden = await panel
+    .evaluate((el) => el.classList.contains("is-hidden"))
+    .catch(() => true);
+  if (hidden) {
+    await page.locator(".timings-trigger").click();
+    await panel.waitFor({ state: "visible", timeout: 10000 });
+    await sleep(250);
+  }
+}
+
 // ---------------------------------------------------------------------------
 // DOM snapshots
 // ---------------------------------------------------------------------------
@@ -857,7 +869,7 @@ try {
   );
   await page.reload({ timeout: 20000 }).catch(() => {});
   await page.locator(`.tl-clip.audio[data-clip-id="${CLIP_ID}"]`).waitFor({ state: "visible", timeout: 25000 });
-  await page.locator(".lyr-panel").waitFor({ state: "visible", timeout: 10000 });
+  await ensureLyricsPanelOpen();
   await sleep(1000);
 
   const layout0 = await layoutSnapshot();
@@ -2888,6 +2900,7 @@ try {
     });
     bpage.on("pageerror", (error) => browserErrors.push({ kind: "pageerror", text: String(error) }));
     await bpage.goto("http://localhost:1430/", { waitUntil: "domcontentloaded" });
+    await bpage.locator(".timings-trigger").click();
     await bpage.locator(".lyr-panel").waitFor({ state: "visible", timeout: 20000 });
     await sleep(500);
     await bpage.locator(".lyr-head-actions .lyr-btn").filter({ hasText: "Импорт" }).first().click();
@@ -3119,7 +3132,7 @@ try {
 
   await page.reload({ timeout: 20000 }).catch(() => {});
   await page.locator(`.tl-clip.audio[data-clip-id="${CLIP_ID}"]`).waitFor({ state: "visible", timeout: 25000 });
-  await page.locator(".lyr-panel").waitFor({ state: "visible", timeout: 10000 });
+  await ensureLyricsPanelOpen();
   await sleep(1000);
   const afterReloadState = summarizeState(await readState());
   const afterReloadTimeline = await timelineSnapshot();

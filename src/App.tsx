@@ -127,7 +127,7 @@ export default function App() {
   const [activeNav, setActiveNav] = useState<NavId>("generate");
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>("text");
   const [spikeOpen, setSpikeOpen] = useState(autoSpike);
-  const [timingsOpen, setTimingsOpen] = useState(true);
+  const [timingsOpen, setTimingsOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [updateDialogOpen, setUpdateDialogOpen] = useState(false);
   const updater = useUpdater();
@@ -885,7 +885,10 @@ export default function App() {
         </aside>
       </div>
 
-      <Timeline onOpenTimings={() => setTimingsOpen(true)} />
+      <Timeline
+        timingsOpen={timingsOpen}
+        onOpenTimings={() => setTimingsOpen((open) => !open)}
+      />
 
       <ExportDialog
         open={exportOpen}
