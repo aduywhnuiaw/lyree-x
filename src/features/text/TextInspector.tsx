@@ -16,7 +16,7 @@ import { timelineTextLines } from "./adapter";
 import {
   requestLyricLineUpdate,
   requestTextClipUpdate,
-  useTimelineDoc,
+  useTimelineTextDoc,
 } from "./bridge";
 import {
   BUILT_IN_FONTS,
@@ -215,7 +215,7 @@ export function TextInspector() {
     resolution,
     dirty,
   } = studio;
-  const doc = useTimelineDoc();
+  const doc = useTimelineTextDoc();
   const customFonts = useSyncExternalStore(
     subscribeCustomFonts,
     getCustomFonts,

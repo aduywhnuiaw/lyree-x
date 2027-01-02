@@ -3,6 +3,8 @@ import {
   getEnabledMenuItems,
   handleMenuNavigation,
   menuFocusIndex,
+  menuTabDirection,
+  menuTabExitIndex,
   trapFocusIndex,
 } from "./focusNavigation";
 
@@ -69,6 +71,33 @@ describe("getEnabledMenuItems", () => {
       {},
     ]);
     expect(getEnabledMenuItems(menu)).toHaveLength(2);
+  });
+});
+
+describe("menuTabDirection / menuTabExitIndex", () => {
+  it("only reports a direction for Tab", () => {
+    expect(menuTabDirection("Tab", false)).toBe("forward");
+    expect(menuTabDirection("Tab", true)).toBe("backward");
+    expect(menuTabDirection("Escape", false)).toBeNull();
+    expect(menuTabDirection("ArrowDown", false)).toBeNull();
+    expect(menuTabDirection("Enter", true)).toBeNull();
+  });
+
+  it("moves to the adjacent tabbable element without wrapping", () => {
+    expect(menuTabExitIndex(2, 5, false)).toBe(3);
+    expect(menuTabExitIndex(2, 5, true)).toBe(1);
+    expect(menuTabExitIndex(4, 5, false)).toBeNull();
+    expect(menuTabExitIndex(0, 5, true)).toBeNull();
+  });
+
+  it("falls back to the first/last element for an unknown anchor", () => {
+    expect(menuTabExitIndex(-1, 4, false)).toBe(0);
+    expect(menuTabExitIndex(-1, 4, true)).toBe(3);
+  });
+
+  it("returns null for an empty tab order", () => {
+    expect(menuTabExitIndex(0, 0, false)).toBeNull();
+    expect(menuTabExitIndex(-1, 0, true)).toBeNull();
   });
 });
 

@@ -1,5 +1,5 @@
 {
-  "startedAt": "2027-01-02T11:13:41.048Z",
+  "startedAt": "2027-01-02T11:50:46.234Z",
   "checks": {
     "exportDialog": {
       "role": "dialog",
@@ -71,8 +71,8 @@
         "focusInMenu": true,
         "focusedText": "Новый проект",
         "afterArrow": "Открыть проект…",
-        "afterTab": "BUTTON.file-menu-item",
-        "afterEscapeFocus": "ФАЙЛ",
+        "afterTab": "BUTTON.project-chip ",
+        "afterEscapeFocus": "Проект: Без названия",
         "closedByEscape": true
       },
       "importDialog": {
@@ -456,7 +456,7 @@
         "display": "none",
         "expanded": "false",
         "active": false,
-        "previewHeight": 472
+        "previewHeight": 482
       },
       "opened": {
         "exists": true,
@@ -464,7 +464,7 @@
         "display": "flex",
         "expanded": "true",
         "active": true,
-        "previewHeight": 206
+        "previewHeight": 216
       },
       "closed": {
         "exists": true,
@@ -472,7 +472,7 @@
         "display": "none",
         "expanded": "false",
         "active": false,
-        "previewHeight": 472
+        "previewHeight": 482
       },
       "reopened": {
         "exists": true,
@@ -480,7 +480,7 @@
         "display": "flex",
         "expanded": "true",
         "active": true,
-        "previewHeight": 206
+        "previewHeight": 216
       },
       "collapsedByChevron": {
         "exists": true,
@@ -488,7 +488,7 @@
         "display": "none",
         "expanded": "false",
         "active": false,
-        "previewHeight": 472
+        "previewHeight": 482
       },
       "ok": true
     },
@@ -511,72 +511,72 @@
               "className": "tool-group",
               "left": 19,
               "right": 367,
-              "top": 545.5,
-              "bottom": 575.5,
+              "top": 555.5,
+              "bottom": 585.5,
               "inside": true
             },
             {
               "className": "tool-group",
               "left": 371,
               "right": 466,
-              "top": 547.5,
-              "bottom": 573.5,
+              "top": 557.5,
+              "bottom": 583.5,
               "inside": true
             },
             {
               "className": "tool-group tl-edit-group",
               "left": 470,
               "right": 547.9,
-              "top": 547.5,
-              "bottom": 573.5,
+              "top": 557.5,
+              "bottom": 583.5,
               "inside": true
             },
             {
               "className": "tool-group tl-zoom-group",
               "left": 551.9,
               "right": 639.9,
-              "top": 545.5,
-              "bottom": 575.5,
+              "top": 555.5,
+              "bottom": 585.5,
               "inside": true
             },
             {
               "className": "tool-group",
               "left": 643.9,
               "right": 697.9,
-              "top": 547.5,
-              "bottom": 573.5,
+              "top": 557.5,
+              "bottom": 583.5,
               "inside": true
             },
             {
               "className": "tool-group tl-transport",
               "left": 701.9,
               "right": 907.9,
-              "top": 545.5,
-              "bottom": 575.5,
+              "top": 555.5,
+              "bottom": 585.5,
               "inside": true
             },
             {
               "className": "tool-group bpm-group",
               "left": 911.9,
               "right": 1105.4,
-              "top": 547.5,
-              "bottom": 573.5,
+              "top": 557.5,
+              "bottom": 583.5,
               "inside": true
             },
             {
               "className": "tool-group tempo-group",
               "left": 1109.4,
               "right": 1266,
-              "top": 547.5,
-              "bottom": 573.5,
+              "top": 557.5,
+              "bottom": 583.5,
               "inside": true
             },
             {
               "className": "timeline-status",
               "left": 1283,
               "right": 1421,
-              "top": 553,
-              "bottom": 568,
+              "top": 563,
+              "bottom": 578,
               "inside": true
             }
           ]
@@ -593,14 +593,14 @@
           "textVisible": true
         },
         "preview": {
-          "stageHeight": 422,
+          "stageHeight": 432,
           "frame": {
             "x": 383,
-            "y": 70.9,
+            "y": 75.9,
             "w": 708,
             "h": 398.3,
             "right": 1091,
-            "bottom": 469.1
+            "bottom": 474.1
           },
           "hudVisible": 2,
           "safeLabelVisible": true,
@@ -1377,9 +1377,9 @@
             "closed": true,
             "focus": {
               "tag": "DIV",
-              "className": "media-panel",
-              "text": "БИБЛИОТЕКА Медиа 4 Импорт папки ПУЛ 4 актива · 01:00 chorus_",
-              "label": "БИБЛИОТЕКА Медиа 4 Импорт папки ПУЛ 4 актива · 01:00 chorus_",
+              "className": "media-item   ",
+              "text": "chorus_wide_shot.mp4 1 СЦЕНА 00:12 · 1920×1080 · 30.00 fps",
+              "label": "chorus_wide_shot.mp4 · 00:12 · 1920×1080 · 30.00 fps",
               "inMenu": false,
               "menuLabel": null,
               "disabled": null
@@ -1784,7 +1784,773 @@
           "cursor": "not-allowed"
         }
       }
-    ]
+    ],
+    "wave3": {
+      "mediaKeyboard": {
+        "rowAttrs": {
+          "tag": "DIV",
+          "role": "listitem",
+          "tabIndex": 0,
+          "ariaLabel": "chorus_wide_shot.mp4 · 00:12 · 1920×1080 · 30.00 fps",
+          "listRole": "list",
+          "hasTitleHint": true
+        },
+        "focusRing": {
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(195, 201, 209)"
+        },
+        "clipsBefore": 3,
+        "playBefore": "Играть",
+        "afterSpace": {
+          "selected": true,
+          "ariaCurrent": "true",
+          "activeIsRow": true,
+          "playLabel": "Играть"
+        },
+        "afterEnter": {
+          "clips": 4,
+          "activeIsRow": true
+        },
+        "menuOpen": {
+          "open": true,
+          "role": "menu",
+          "focusedInMenu": true,
+          "focusedText": "Добавить на таймлайн"
+        },
+        "menuSecond": "Найти сцены",
+        "menuClosedByTab": true,
+        "afterMenuTab": {
+          "tag": "BUTTON",
+          "className": "icon-button active",
+          "label": "В избранное chorus_wide_shot.mp4",
+          "inDialog": false,
+          "inMenu": false
+        },
+        "ctxOpen": true,
+        "afterMenuEscape": {
+          "tag": "DIV",
+          "className": "media-item   selected",
+          "label": "chorus_wide_shot.mp4 · 00:12 · 1920×1080 · 30.00",
+          "inDialog": false,
+          "inMenu": false
+        },
+        "tab1": {
+          "tag": "BUTTON",
+          "className": "icon-button active",
+          "label": "В избранное chorus_wide_shot.mp4",
+          "inDialog": false,
+          "inMenu": false
+        },
+        "tab2": {
+          "tag": "DIV",
+          "className": "media-item   ",
+          "label": "intro_city_street_4k_25fps_v2.mp4 · 00:18 · 3840",
+          "inDialog": false,
+          "inMenu": false
+        }
+      },
+      "menusTab": {
+        "file": {
+          "openedFocus": {
+            "tag": "BUTTON",
+            "className": "file-menu-item",
+            "label": "Новый проект",
+            "inMenu": true,
+            "inDialog": false
+          },
+          "closed": true,
+          "focus": {
+            "tag": "BUTTON",
+            "className": "project-chip ",
+            "label": "Проект: Без названия",
+            "inMenu": false,
+            "inDialog": false
+          }
+        },
+        "project": {
+          "openedFocus": {
+            "tag": "BUTTON",
+            "className": "file-menu-item file-menu-project ",
+            "label": "Night Drive (final cut).lyrx",
+            "inMenu": true,
+            "inDialog": false
+          },
+          "closed": true,
+          "focus": {
+            "tag": "BUTTON",
+            "className": "primary compact",
+            "label": "Экспорт",
+            "inMenu": false,
+            "inDialog": false
+          }
+        },
+        "edit": {
+          "openedFocus": {
+            "tag": "BUTTON",
+            "className": "tl-menu-item",
+            "label": "Показать инспектор клипа",
+            "inMenu": true,
+            "inDialog": false
+          },
+          "closed": true,
+          "focus": {
+            "tag": "BUTTON",
+            "className": "icon-button",
+            "label": "Уменьшить",
+            "inMenu": false,
+            "inDialog": false
+          }
+        },
+        "markerList": {
+          "openedFocus": {
+            "tag": "BUTTON",
+            "className": "icon-button",
+            "label": "Добавить маркер",
+            "inMenu": true,
+            "inDialog": false
+          },
+          "closed": true,
+          "focus": {
+            "tag": "BUTTON",
+            "className": "tl-fx-toggle tl-fx-grain ",
+            "label": "Зерно",
+            "inMenu": false,
+            "inDialog": false
+          }
+        },
+        "clipContext": {
+          "openedFocus": {
+            "tag": "BUTTON",
+            "className": "tl-menu-item",
+            "label": "Копировать",
+            "inMenu": true,
+            "inDialog": false
+          },
+          "closed": true,
+          "focus": {
+            "tag": "SECTION",
+            "className": "timeline tl-timeline tool-select ",
+            "label": "Такт 1/2 1/4 1/8 1/16 1/32 Триоль Кадр Выкл Правка 48 00:00.",
+            "inMenu": false,
+            "inDialog": false
+          }
+        },
+        "laneContext": {
+          "openedFocus": {
+            "tag": "BUTTON",
+            "className": "tl-menu-item",
+            "label": "Добавить маркер сюда",
+            "inMenu": true,
+            "inDialog": false
+          },
+          "closed": true,
+          "focus": {
+            "tag": "SECTION",
+            "className": "timeline tl-timeline tool-select ",
+            "label": "Такт 1/2 1/4 1/8 1/16 1/32 Триоль Кадр Выкл Правка 48 00:00.",
+            "inMenu": false,
+            "inDialog": false
+          }
+        },
+        "markerContext": {
+          "openedFocus": {
+            "tag": "BUTTON",
+            "className": "tl-menu-item",
+            "label": "Перейти к M1",
+            "inMenu": true,
+            "inDialog": false
+          },
+          "closed": true,
+          "focus": {
+            "tag": "BUTTON",
+            "className": "tl-marker",
+            "label": "M2",
+            "inMenu": false,
+            "inDialog": false
+          }
+        },
+        "mediaContext": {
+          "openedFocus": {
+            "tag": "BUTTON",
+            "className": "tl-menu-item",
+            "label": "Добавить на таймлайн",
+            "inMenu": true,
+            "inDialog": false
+          },
+          "closed": true,
+          "focus": {
+            "tag": "BUTTON",
+            "className": "icon-button active",
+            "label": "В избранное chorus_wide_shot.mp4",
+            "inMenu": false,
+            "inDialog": false
+          }
+        }
+      },
+      "timelineLayout": {
+        "1440x900": {
+          "viewport": {
+            "w": 1440,
+            "h": 900
+          },
+          "timelineHeight": 340,
+          "bodyClientH": 298,
+          "bodyScrollH": 298,
+          "bodyScrollable": false,
+          "labelsHeight": 298,
+          "labelsBottom": 889,
+          "bodyBottom": 889,
+          "scrollBottom": 889,
+          "emptyBelowLanes": 0,
+          "pairs": [
+            [
+              "ruler",
+              0
+            ],
+            [
+              "fx",
+              0
+            ],
+            [
+              "track-text",
+              0
+            ],
+            [
+              "track-video",
+              0
+            ],
+            [
+              "track-audio",
+              0
+            ],
+            [
+              "track-sfx",
+              0
+            ]
+          ],
+          "maxAlignDelta": 0,
+          "pulseVisible": false,
+          "fxVisible": true,
+          "htmlOverflow": 0
+        },
+        "1440x900-pulse": {
+          "viewport": {
+            "w": 1440,
+            "h": 900
+          },
+          "timelineHeight": 380,
+          "bodyClientH": 338,
+          "bodyScrollH": 338,
+          "bodyScrollable": false,
+          "labelsHeight": 338,
+          "labelsBottom": 889,
+          "bodyBottom": 889,
+          "scrollBottom": 889,
+          "emptyBelowLanes": 0,
+          "pairs": [
+            [
+              "ruler",
+              0
+            ],
+            [
+              "pulse",
+              0
+            ],
+            [
+              "fx",
+              0
+            ],
+            [
+              "track-text",
+              0
+            ],
+            [
+              "track-video",
+              0
+            ],
+            [
+              "track-audio",
+              0
+            ],
+            [
+              "track-sfx",
+              0
+            ]
+          ],
+          "maxAlignDelta": 0,
+          "pulseVisible": true,
+          "fxVisible": true,
+          "htmlOverflow": 0
+        },
+        "1440x800": {
+          "viewport": {
+            "w": 1440,
+            "h": 800
+          },
+          "timelineHeight": 290,
+          "bodyClientH": 248,
+          "bodyScrollH": 298,
+          "bodyScrollable": true,
+          "labelsHeight": 298,
+          "labelsBottom": 839,
+          "bodyBottom": 789,
+          "scrollBottom": 839,
+          "emptyBelowLanes": 0,
+          "pairs": [
+            [
+              "ruler",
+              0
+            ],
+            [
+              "fx",
+              0
+            ],
+            [
+              "track-text",
+              0
+            ],
+            [
+              "track-video",
+              0
+            ],
+            [
+              "track-audio",
+              0
+            ],
+            [
+              "track-sfx",
+              0
+            ]
+          ],
+          "maxAlignDelta": 0,
+          "pulseVisible": false,
+          "fxVisible": true,
+          "htmlOverflow": 0
+        },
+        "1440x800-pulse": {
+          "viewport": {
+            "w": 1440,
+            "h": 800
+          },
+          "timelineHeight": 290,
+          "bodyClientH": 248,
+          "bodyScrollH": 338,
+          "bodyScrollable": true,
+          "labelsHeight": 338,
+          "labelsBottom": 879,
+          "bodyBottom": 789,
+          "scrollBottom": 879,
+          "emptyBelowLanes": 0,
+          "pairs": [
+            [
+              "ruler",
+              0
+            ],
+            [
+              "pulse",
+              0
+            ],
+            [
+              "fx",
+              0
+            ],
+            [
+              "track-text",
+              0
+            ],
+            [
+              "track-video",
+              0
+            ],
+            [
+              "track-audio",
+              0
+            ],
+            [
+              "track-sfx",
+              0
+            ]
+          ],
+          "maxAlignDelta": 0,
+          "pulseVisible": true,
+          "fxVisible": true,
+          "htmlOverflow": 0
+        },
+        "1280x800": {
+          "viewport": {
+            "w": 1280,
+            "h": 800
+          },
+          "timelineHeight": 290,
+          "bodyClientH": 227,
+          "bodyScrollH": 298,
+          "bodyScrollable": true,
+          "labelsHeight": 298,
+          "labelsBottom": 860,
+          "bodyBottom": 789,
+          "scrollBottom": 860,
+          "emptyBelowLanes": 0,
+          "pairs": [
+            [
+              "ruler",
+              0
+            ],
+            [
+              "fx",
+              0
+            ],
+            [
+              "track-text",
+              0
+            ],
+            [
+              "track-video",
+              0
+            ],
+            [
+              "track-audio",
+              0
+            ],
+            [
+              "track-sfx",
+              0
+            ]
+          ],
+          "maxAlignDelta": 0,
+          "pulseVisible": false,
+          "fxVisible": true,
+          "htmlOverflow": 0
+        },
+        "1280x800-pulse": {
+          "viewport": {
+            "w": 1280,
+            "h": 800
+          },
+          "timelineHeight": 290,
+          "bodyClientH": 227,
+          "bodyScrollH": 338,
+          "bodyScrollable": true,
+          "labelsHeight": 338,
+          "labelsBottom": 900,
+          "bodyBottom": 789,
+          "scrollBottom": 900,
+          "emptyBelowLanes": 0,
+          "pairs": [
+            [
+              "ruler",
+              0
+            ],
+            [
+              "pulse",
+              0
+            ],
+            [
+              "fx",
+              0
+            ],
+            [
+              "track-text",
+              0
+            ],
+            [
+              "track-video",
+              0
+            ],
+            [
+              "track-audio",
+              0
+            ],
+            [
+              "track-sfx",
+              0
+            ]
+          ],
+          "maxAlignDelta": 0,
+          "pulseVisible": true,
+          "fxVisible": true,
+          "htmlOverflow": 0
+        }
+      },
+      "previewTransport": {
+        "initial": {
+          "hudBpm": "127.96 BPM",
+          "hudText": "ПРЕВЬЮ · 16:9 127.96 BPM",
+          "timecode": "00:00.000",
+          "duration": "00:30.000",
+          "timelineTime": "00:00.000",
+          "fillFraction": 0,
+          "thumbCenter": 0,
+          "slider": {
+            "role": "slider",
+            "tabIndex": 0,
+            "min": "0",
+            "max": "30",
+            "now": "0",
+            "text": "00:00.000",
+            "label": "Позиция воспроизведения"
+          },
+          "playLabel": "Играть",
+          "playPressed": "false",
+          "timelinePlayLabel": "Играть"
+        },
+        "afterBpm": {
+          "hudBpm": "140 BPM",
+          "hudText": "ПРЕВЬЮ · 16:9 140 BPM",
+          "timecode": "00:00.000",
+          "duration": "00:30.000",
+          "timelineTime": "00:00.000",
+          "fillFraction": 0,
+          "thumbCenter": 0,
+          "slider": {
+            "role": "slider",
+            "tabIndex": 0,
+            "min": "0",
+            "max": "30",
+            "now": "0",
+            "text": "00:00.000",
+            "label": "Позиция воспроизведения"
+          },
+          "playLabel": "Играть",
+          "playPressed": "false",
+          "timelinePlayLabel": "Играть"
+        },
+        "afterSeek": {
+          "hudBpm": "140 BPM",
+          "hudText": "ПРЕВЬЮ · 16:9 140 BPM",
+          "timecode": "00:08.000",
+          "duration": "00:30.000",
+          "timelineTime": "00:08.000",
+          "fillFraction": 0.267,
+          "thumbCenter": 0.267,
+          "slider": {
+            "role": "slider",
+            "tabIndex": 0,
+            "min": "0",
+            "max": "30",
+            "now": "8",
+            "text": "00:08.000",
+            "label": "Позиция воспроизведения"
+          },
+          "playLabel": "Играть",
+          "playPressed": "false",
+          "timelinePlayLabel": "Играть"
+        },
+        "afterEnd": {
+          "hudBpm": "140 BPM",
+          "hudText": "ПРЕВЬЮ · 16:9 140 BPM",
+          "timecode": "00:30.000",
+          "duration": "00:30.000",
+          "timelineTime": "00:30.000",
+          "fillFraction": 1,
+          "thumbCenter": 1,
+          "slider": {
+            "role": "slider",
+            "tabIndex": 0,
+            "min": "0",
+            "max": "30",
+            "now": "30",
+            "text": "00:30.000",
+            "label": "Позиция воспроизведения"
+          },
+          "playLabel": "Играть",
+          "playPressed": "false",
+          "timelinePlayLabel": "Играть"
+        },
+        "afterHome": {
+          "hudBpm": "140 BPM",
+          "hudText": "ПРЕВЬЮ · 16:9 140 BPM",
+          "timecode": "00:00.000",
+          "duration": "00:30.000",
+          "timelineTime": "00:00.000",
+          "fillFraction": 0,
+          "thumbCenter": 0,
+          "slider": {
+            "role": "slider",
+            "tabIndex": 0,
+            "min": "0",
+            "max": "30",
+            "now": "0",
+            "text": "00:00.000",
+            "label": "Позиция воспроизведения"
+          },
+          "playLabel": "Играть",
+          "playPressed": "false",
+          "timelinePlayLabel": "Играть"
+        },
+        "afterFrame": {
+          "hudBpm": "140 BPM",
+          "hudText": "ПРЕВЬЮ · 16:9 140 BPM",
+          "timecode": "00:00.033",
+          "duration": "00:30.000",
+          "timelineTime": "00:00.033",
+          "fillFraction": 0.001,
+          "thumbCenter": 0.001,
+          "slider": {
+            "role": "slider",
+            "tabIndex": 0,
+            "min": "0",
+            "max": "30",
+            "now": "0.03",
+            "text": "00:00.033",
+            "label": "Позиция воспроизведения"
+          },
+          "playLabel": "Играть",
+          "playPressed": "false",
+          "timelinePlayLabel": "Играть"
+        },
+        "afterScrubClick": {
+          "hudBpm": "140 BPM",
+          "hudText": "ПРЕВЬЮ · 16:9 140 BPM",
+          "timecode": "00:15.000",
+          "duration": "00:30.000",
+          "timelineTime": "00:15.000",
+          "fillFraction": 0.5,
+          "thumbCenter": 0.5,
+          "slider": {
+            "role": "slider",
+            "tabIndex": 0,
+            "min": "0",
+            "max": "30",
+            "now": "15",
+            "text": "00:15.000",
+            "label": "Позиция воспроизведения"
+          },
+          "playLabel": "Играть",
+          "playPressed": "false",
+          "timelinePlayLabel": "Играть"
+        },
+        "playing": {
+          "hudBpm": "140 BPM",
+          "hudText": "ПРЕВЬЮ · 16:9 140 BPM",
+          "timecode": "00:15.256",
+          "duration": "00:30.000",
+          "timelineTime": "00:15.261",
+          "fillFraction": 0.508,
+          "thumbCenter": 0.508,
+          "slider": {
+            "role": "slider",
+            "tabIndex": 0,
+            "min": "0",
+            "max": "30",
+            "now": "15.26",
+            "text": "00:15.256",
+            "label": "Позиция воспроизведения"
+          },
+          "playLabel": "Пауза",
+          "playPressed": "true",
+          "timelinePlayLabel": "Пауза"
+        },
+        "paused": {
+          "hudBpm": "140 BPM",
+          "hudText": "ПРЕВЬЮ · 16:9 140 BPM",
+          "timecode": "00:15.294",
+          "duration": "00:30.000",
+          "timelineTime": "00:15.294",
+          "fillFraction": 0.51,
+          "thumbCenter": 0.51,
+          "slider": {
+            "role": "slider",
+            "tabIndex": 0,
+            "min": "0",
+            "max": "30",
+            "now": "15.29",
+            "text": "00:15.289",
+            "label": "Позиция воспроизведения"
+          },
+          "playLabel": "Играть",
+          "playPressed": "false",
+          "timelinePlayLabel": "Играть"
+        },
+        "afterStart": {
+          "hudBpm": "140 BPM",
+          "hudText": "ПРЕВЬЮ · 16:9 140 BPM",
+          "timecode": "00:00.000",
+          "duration": "00:30.000",
+          "timelineTime": "00:00.000",
+          "fillFraction": 0,
+          "thumbCenter": 0,
+          "slider": {
+            "role": "slider",
+            "tabIndex": 0,
+            "min": "0",
+            "max": "30",
+            "now": "0",
+            "text": "00:00.000",
+            "label": "Позиция воспроизведения"
+          },
+          "playLabel": "Играть",
+          "playPressed": "false",
+          "timelinePlayLabel": "Играть"
+        },
+        "afterEndButton": {
+          "hudBpm": "140 BPM",
+          "hudText": "ПРЕВЬЮ · 16:9 140 BPM",
+          "timecode": "00:30.000",
+          "duration": "00:30.000",
+          "timelineTime": "00:30.000",
+          "fillFraction": 1,
+          "thumbCenter": 1,
+          "slider": {
+            "role": "slider",
+            "tabIndex": 0,
+            "min": "0",
+            "max": "30",
+            "now": "30",
+            "text": "00:30.000",
+            "label": "Позиция воспроизведения"
+          },
+          "playLabel": "Играть",
+          "playPressed": "false",
+          "timelinePlayLabel": "Играть"
+        },
+        "scrubClickSeconds": 15
+      },
+      "zoom": {
+        "before": {
+          "zoomLabel": "48",
+          "start": 2,
+          "duration": 5.4,
+          "left": 263,
+          "width": 259.2,
+          "laneLeft": 167
+        },
+        "after": {
+          "zoomLabel": "58",
+          "start": 2,
+          "duration": 5.4,
+          "left": 282.2,
+          "width": 311,
+          "laneLeft": 167
+        },
+        "afterSelect": {
+          "zoomLabel": "58",
+          "start": 2,
+          "duration": 5.4,
+          "left": 282.2,
+          "width": 311,
+          "laneLeft": 167
+        },
+        "zoomingClassDuring": true,
+        "zoomingClassAfter": false
+      },
+      "pass": {
+        "mediaRowsKeyboard": true,
+        "menusCloseOnTab": true,
+        "timelineLayout": true,
+        "previewTransport": true,
+        "zoomGeometry": true
+      },
+      "layoutChecks": {
+        "1440x900": true,
+        "1440x900-pulse": true,
+        "1440x800": true,
+        "1440x800-pulse": true,
+        "1280x800": true,
+        "1280x800-pulse": true
+      }
+    }
   },
   "consoleProblems": [
     {
@@ -1879,6 +2645,66 @@
     },
     {
       "label": "interaction-states",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "csp": []
+    },
+    {
+      "label": "wave3-media-keys",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "csp": []
+    },
+    {
+      "label": "wave3-menu-tab",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "csp": []
+    },
+    {
+      "label": "wave3-timeline-1440x900",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "csp": []
+    },
+    {
+      "label": "wave3-timeline-1440x900-pulse",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "csp": []
+    },
+    {
+      "label": "wave3-timeline-1440x800",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "csp": []
+    },
+    {
+      "label": "wave3-timeline-1440x800-pulse",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "csp": []
+    },
+    {
+      "label": "wave3-timeline-1280x800",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "csp": []
+    },
+    {
+      "label": "wave3-timeline-1280x800-pulse",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "csp": []
+    },
+    {
+      "label": "wave3-preview-transport",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "csp": []
+    },
+    {
+      "label": "wave3-zoom",
       "consoleErrors": [],
       "pageErrors": [],
       "csp": []

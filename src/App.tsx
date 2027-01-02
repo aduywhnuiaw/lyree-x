@@ -3,19 +3,13 @@ import {
   ChevronDown,
   Download,
   FolderOpen,
-  Maximize2,
   Minus,
   Music2,
-  Pause,
-  Play,
   Settings,
-  SkipBack,
-  SkipForward,
   SlidersHorizontal,
   Sparkles,
   Square,
   Type,
-  Volume2,
   Wand2,
   X,
 } from "lucide-react";
@@ -31,8 +25,9 @@ import {
   PresetsContextPanel,
   TextContextPanel,
 } from "./features/shell/ContextPanels";
+import { PreviewHud, TransportBar } from "./features/preview/PreviewTransport";
 import { TextPreview } from "./features/text/TextPreview";
-import { flushTextStudioSaves, useResolution } from "./features/text/textStore";
+import { flushTextStudioSaves } from "./features/text/textStore";
 import { Timeline } from "./features/timeline/Timeline";
 import { UpdateBanner } from "./features/updates/UpdateBanner";
 import { isUpdateAvailable } from "./features/updates/updaterState";
@@ -40,6 +35,7 @@ import { useUpdater } from "./features/updates/useUpdater";
 import {
   getEnabledMenuItems,
   handleMenuNavigation,
+  menuTabExitTarget,
 } from "./lib/focusNavigation";
 import { DialogLoadingFallback, PanelLoadingFallback } from "./lib/lazyFallback";
 import { flushProjectSaves } from "./lib/projectStore";
@@ -97,12 +93,6 @@ type ProjectSummary = {
 function projectNameFromPath(path: string): string {
   const name = path.split(/[\\/]/).pop() ?? "Без названия";
   return name.replace(/\.lyrx$/i, "");
-}
-
-function aspectLabel(width: number, height: number): string {
-  const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
-  const divisor = gcd(width, height) || 1;
-  return `${Math.round(width / divisor)}:${Math.round(height / divisor)}`;
 }
 
 const navItems = [
@@ -174,8 +164,6 @@ export default function App() {
   const [updateDialogOpen, setUpdateDialogOpen] = useState(false);
   const [updateDialogMounted, setUpdateDialogMounted] = useState(false);
   const updater = useUpdater();
-  const [isPlaying, setIsPlaying] = useState(false);
-  const resolution = useResolution();
   const [fileMenuOpen, setFileMenuOpen] = useState(false);
   const [projectMenuOpen, setProjectMenuOpen] = useState(false);
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
@@ -403,7 +391,21 @@ export default function App() {
     getEnabledMenuItems(menu)[0]?.focus?.();
   }, [fileMenuOpen, projectMenuOpen]);
 
-  function handleMenuKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+  function handleMenuKeyDown(
+    event: React.KeyboardEvent<HTMLDivElement>,
+    anchor: HTMLButtonElement | null,
+    close: () => void,
+  ) {
+    if (event.key === "Tab") {
+      // Menus dismiss on Tab instead of trapping focus; move to the adjacent
+      // tabbable element after the trigger (or keep focus on the trigger).
+      event.preventDefault();
+      event.stopPropagation();
+      const target = menuTabExitTarget(event.currentTarget, anchor, event.shiftKey);
+      close();
+      (target ?? anchor)?.focus({ preventScroll: true });
+      return;
+    }
     if (handleMenuNavigation(event.currentTarget, event.key)) {
       event.preventDefault();
       event.stopPropagation();
@@ -563,7 +565,12 @@ export default function App() {
                 className="file-menu"
                 role="menu"
                 aria-label="Меню файла"
-                onKeyDown={handleMenuKeyDown}
+                onKeyDown={(event) =>
+                  handleMenuKeyDown(event, fileMenuButtonRef.current, () => {
+                    setFileMenuOpen(false);
+                    setProjectMenuOpen(false);
+                  })
+                }
               >
                 <button
                   className="file-menu-item"
@@ -660,7 +667,12 @@ export default function App() {
               className="file-menu project-menu"
               role="menu"
               aria-label="Список проектов"
-              onKeyDown={handleMenuKeyDown}
+              onKeyDown={(event) =>
+                handleMenuKeyDown(event, projectChipRef.current, () => {
+                  setProjectMenuOpen(false);
+                  setFileMenuOpen(false);
+                })
+              }
             >
               {renderProjectNames()}
             </div>
@@ -805,75 +817,12 @@ export default function App() {
             <div className="preview-stage">
               <div className="preview-frame">
                 <div className="preview-glow" />
-                <div className="preview-hud">
-                  <span className="mono">
-                    ПРЕВЬЮ · {aspectLabel(resolution.width, resolution.height)}
-                  </span>
-                  <span className="mono">128 BPM</span>
-                </div>
+                <PreviewHud />
                 <TextPreview />
               </div>
             </div>
 
-            <div className="transport">
-              <div className="transport-left">
-                <button
-                  className="icon-button"
-                  type="button"
-                  aria-label="В начало"
-                  title="Скоро"
-                  disabled
-                >
-                  <SkipBack size={17} />
-                </button>
-                <button
-                  className="play-button"
-                  type="button"
-                  aria-label={isPlaying ? "Пауза" : "Играть"}
-                  aria-pressed={isPlaying}
-                  onClick={() => setIsPlaying((value) => !value)}
-                >
-                  {isPlaying ? <Pause size={18} /> : <Play size={18} />}
-                </button>
-                <button
-                  className="icon-button"
-                  type="button"
-                  aria-label="В конец"
-                  title="Скоро"
-                  disabled
-                >
-                  <SkipForward size={17} />
-                </button>
-                <span className="mono timecode">00:12.480</span>
-              </div>
-              <div className="transport-scrub">
-                <div className="scrub-track">
-                  <span className="scrub-fill" />
-                  <span className="scrub-thumb" />
-                </div>
-                <span className="mono muted">00:36.000</span>
-              </div>
-              <div className="transport-right">
-                <button
-                  className="icon-button"
-                  type="button"
-                  aria-label="Звук"
-                  title="Скоро"
-                  disabled
-                >
-                  <Volume2 size={17} />
-                </button>
-                <button
-                  className="icon-button"
-                  type="button"
-                  aria-label="На весь экран"
-                  title="Скоро"
-                  disabled
-                >
-                  <Maximize2 size={17} />
-                </button>
-              </div>
-            </div>
+            <TransportBar />
           </section>
 
           <LyricsPanel open={timingsOpen} onOpenChange={setTimingsOpen} />

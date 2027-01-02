@@ -14,11 +14,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   getEnabledMenuItems,
   handleMenuNavigation,
+  menuTabExitTarget,
 } from "../../lib/focusNavigation";
 import { saveProjectPatch } from "../../lib/projectStore";
 import { formatTimecode } from "../../lib/time";
 import { isTauri } from "../../lib/tauri";
 import { pluralRu, pluralizeRu } from "../../lib/plural";
+import { mediaRowKeyAction, mediaRowLabel } from "./mediaRowKeys";
 
 type MediaKind = "video" | "audio" | "image";
 
@@ -96,6 +98,7 @@ export function MediaPanel() {
   const [skipped, setSkipped] = useState<{ name: string; error: string }[]>([]);
   const [dragOver, setDragOver] = useState(false);
   const [sceneBusy, setSceneBusy] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mediaMenu, setMediaMenu] = useState<{ x: number; y: number; item: MediaItem } | null>(
     null,
   );
@@ -119,6 +122,17 @@ export function MediaPanel() {
     } else {
       mediaPanelRef.current?.focus({ preventScroll: true });
     }
+  }
+
+  function openMediaMenu(
+    item: MediaItem,
+    x: number,
+    y: number,
+    opener: HTMLElement | null,
+  ) {
+    mediaMenuReturnFocusRef.current =
+      opener && opener !== document.body ? opener : null;
+    setMediaMenu({ x, y, item });
   }
 
   const totalDuration = useMemo(
@@ -581,7 +595,7 @@ export function MediaPanel() {
         </span>
       </div>
 
-      <div className="media-list">
+      <div className="media-list" role={items.length > 0 ? "list" : undefined}>
         {items.length === 0 ? (
           <div className="media-empty">
             <Film size={24} />
@@ -599,8 +613,50 @@ export function MediaPanel() {
             const duration = item.duration ?? 0;
             return (
               <div
-                className={`media-item ${isBanned ? "banned" : ""} ${isMissing ? "missing" : ""}`}
+                role="listitem"
+                tabIndex={0}
+                aria-label={mediaRowLabel(item.name, meta(item), {
+                  banned: isBanned,
+                  missing: isMissing,
+                })}
+                aria-current={selectedId === item.id ? "true" : undefined}
+                title="Enter — добавить на таймлайн · Пробел — выбрать · Shift+F10 — действия"
+                className={`media-item ${isBanned ? "banned" : ""} ${isMissing ? "missing" : ""} ${
+                  selectedId === item.id ? "selected" : ""
+                }`}
                 key={item.id}
+                onClick={(event) => {
+                  if ((event.target as HTMLElement).closest("button")) {
+                    return;
+                  }
+                  setSelectedId(item.id);
+                }}
+                onKeyDown={(event) => {
+                  if (event.target !== event.currentTarget) {
+                    return;
+                  }
+                  const action = mediaRowKeyAction(event.key, event.shiftKey);
+                  if (!action) {
+                    return;
+                  }
+                  // Keep Space/Enter/context keys from reaching the global
+                  // timeline hotkeys (Space toggles playback on window).
+                  event.preventDefault();
+                  event.stopPropagation();
+                  if (action === "menu") {
+                    const rect = event.currentTarget.getBoundingClientRect();
+                    openMediaMenu(
+                      item,
+                      rect.left + 24,
+                      Math.min(rect.bottom, window.innerHeight - 8),
+                      event.currentTarget,
+                    );
+                  } else if (action === "add") {
+                    addToTimeline(item);
+                  } else {
+                    setSelectedId(item.id);
+                  }
+                }}
                 onPointerDown={(event) => {
                   if (!isMissing) {
                     beginMediaDrag(event, item);
@@ -611,11 +667,11 @@ export function MediaPanel() {
                   event.preventDefault();
                   event.stopPropagation();
                   const active = document.activeElement;
-                  mediaMenuReturnFocusRef.current =
+                  const opener =
                     active instanceof HTMLElement && active !== document.body
                       ? active
-                      : null;
-                  setMediaMenu({ x: event.clientX, y: event.clientY, item });
+                      : (event.currentTarget as HTMLElement);
+                  openMediaMenu(item, event.clientX, event.clientY, opener);
                 }}
               >
                 <div className="media-thumb">
@@ -719,6 +775,20 @@ export function MediaPanel() {
                 event.preventDefault();
                 event.stopPropagation();
                 closeMediaMenu(true);
+              } else if (event.key === "Tab") {
+                // Close on Tab and continue to the adjacent tabbable control
+                // instead of trapping focus inside the menu.
+                event.preventDefault();
+                event.stopPropagation();
+                const opener = mediaMenuReturnFocusRef.current;
+                const target = menuTabExitTarget(
+                  event.currentTarget,
+                  opener,
+                  event.shiftKey,
+                  mediaPanelRef.current,
+                );
+                closeMediaMenu(true);
+                (target ?? opener)?.focus({ preventScroll: true });
               } else if (handleMenuNavigation(event.currentTarget, event.key)) {
                 event.preventDefault();
                 event.stopPropagation();
