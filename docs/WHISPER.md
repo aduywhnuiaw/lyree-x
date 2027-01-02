@@ -97,6 +97,20 @@ cached; alignment to (possibly edited) lyrics is recomputed in milliseconds,
 so changing the lyrics text still reuses the expensive transcription. The
 "Игнорировать кэш" checkbox passes `force: true`.
 
+### Loaded model context cache
+
+The native whisper.cpp context is cached in memory between jobs
+(`lyree_whisper::ModelCache`, capacity 2, LRU, keyed by canonical model path +
+size + mtime). Repeated extractions with the same model skip the model reload
+(~0.27 s for `tiny`, seconds for `small`/`large-v3-turbo`); each job still
+creates its own `WhisperState`, so cancellation and progress reporting are
+unchanged. Loading happens while holding the cache mutex so concurrent jobs
+share one load; poisoned locks are recovered via `PoisonError::into_inner`
+and failed loads are never cached. `clear_model_context_cache()` /
+`model_context_cache_stats()` expose diagnostics.
+`extract_and_cache()` is the single pipeline entry that writes the transcript
+cache only on success — cancelled or failed runs never write cache files.
+
 ## Alignment and confidence
 
 `lyree_whisper::align_lyrics` / `build_result`:

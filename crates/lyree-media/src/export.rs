@@ -81,6 +81,14 @@ pub struct NativeAudioClip {
     pub offset: f64,
     #[serde(default = "default_gain")]
     pub gain: f64,
+    #[serde(default = "default_speed")]
+    pub speed: f64,
+    #[serde(default)]
+    pub reverse: bool,
+}
+
+fn default_speed() -> f64 {
+    1.0
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -199,6 +207,9 @@ pub fn validate_native_plan(plan: &NativeExportPlan) -> Result<(), String> {
             || audio.offset < 0.0
         {
             return Err("Некорректное время аудиоклипа.".to_string());
+        }
+        if !audio.speed.is_finite() || !(0.25..=4.0).contains(&audio.speed) {
+            return Err("Некорректная скорость аудиоклипа.".to_string());
         }
     }
     Ok(())
@@ -464,6 +475,28 @@ fn format_number(value: f64) -> String {
     }
 }
 
+/// Builds a chained `atempo` filter for 0.25..4× speed (each stage stays in
+/// the universally supported 0.5..2 range).
+fn atempo_chain(speed: f64) -> Vec<String> {
+    if !speed.is_finite() || (speed - 1.0).abs() < 1e-6 {
+        return Vec::new();
+    }
+    let mut remaining = speed.clamp(0.25, 4.0);
+    let mut stages = Vec::new();
+    while remaining > 2.0 + 1e-9 {
+        stages.push("atempo=2".to_string());
+        remaining /= 2.0;
+    }
+    while remaining < 0.5 - 1e-9 {
+        stages.push("atempo=0.5".to_string());
+        remaining /= 0.5;
+    }
+    if (remaining - 1.0).abs() > 1e-6 {
+        stages.push(format!("atempo={}", format_number(remaining)));
+    }
+    stages
+}
+
 /// Builds the complete FFmpeg argument vector for a native timeline render.
 /// `codec` is the effective encoder chosen by `choose_video_codec`.
 /// The optional ASS file is expected as `subs.ass` inside the process cwd.
@@ -544,12 +577,33 @@ pub fn build_native_args(plan: &NativeExportPlan, codec: &str) -> Result<Vec<Str
     for audio in &plan.audio {
         audio_inputs.push(next_input);
         next_input += 1;
-        args.push("-ss".into());
-        args.push(format_number(audio.offset));
-        args.push("-t".into());
-        args.push(format_number(audio.duration));
-        args.push("-i".into());
-        args.push(audio.path.clone());
+        let speed = audio.speed.clamp(0.25, 4.0);
+        let source_span = audio.duration * speed;
+        if audio.reverse {
+            // `offset` is the high source position at slice start; play the
+            // source segment [offset - span, offset] backwards.
+            let source_start = (audio.offset - source_span).max(0.0);
+            let available = audio.offset - source_start;
+            let input_duration = if available > 0.0 {
+                available
+            } else {
+                source_span
+            };
+            let input_start = if available > 0.0 { source_start } else { 0.0 };
+            args.push("-ss".into());
+            args.push(format_number(input_start));
+            args.push("-t".into());
+            args.push(format_number(input_duration));
+            args.push("-i".into());
+            args.push(audio.path.clone());
+        } else {
+            args.push("-ss".into());
+            args.push(format_number(audio.offset));
+            args.push("-t".into());
+            args.push(format_number(source_span));
+            args.push("-i".into());
+            args.push(audio.path.clone());
+        }
     }
 
     // Build filter_complex.
@@ -622,11 +676,41 @@ pub fn build_native_args(plan: &NativeExportPlan, codec: &str) -> Result<Vec<Str
             let input_index = audio_inputs[index];
             let delay_ms = (audio.start * 1000.0).round().max(0.0) as u64;
             let gain = audio.gain.clamp(0.0, 8.0);
-            graph.push(format!(
-                "[{input_index}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,atrim=start=0:duration={},asetpts=PTS-STARTPTS,volume={},adelay={delay_ms}|{delay_ms}[a{index}]",
-                format_number(audio.duration),
+            let speed = audio.speed.clamp(0.25, 4.0);
+            let source_span = audio.duration * speed;
+            let tempo = atempo_chain(speed);
+            let mut chain = format!(
+                "[{input_index}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo"
+            );
+            if audio.reverse {
+                chain.push_str(",asetpts=PTS-STARTPTS,areverse");
+                for stage in &tempo {
+                    chain.push_str(&format!(",{stage}"));
+                }
+                chain.push_str(&format!(
+                    ",atrim=start=0:duration={},asetpts=PTS-STARTPTS",
+                    format_number(audio.duration)
+                ));
+            } else {
+                chain.push_str(&format!(
+                    ",atrim=start=0:duration={},asetpts=PTS-STARTPTS",
+                    format_number(source_span)
+                ));
+                for stage in &tempo {
+                    chain.push_str(&format!(",{stage}"));
+                }
+                if !tempo.is_empty() {
+                    chain.push_str(&format!(
+                        ",atrim=start=0:duration={},asetpts=PTS-STARTPTS",
+                        format_number(audio.duration)
+                    ));
+                }
+            }
+            chain.push_str(&format!(
+                ",volume={},adelay={delay_ms}|{delay_ms}[a{index}]",
                 format_number(gain)
             ));
+            graph.push(chain);
         }
         let labels: String = (0..plan.audio.len()).map(|i| format!("[a{i}]")).collect();
         if plan.audio.len() == 1 {
@@ -1312,6 +1396,8 @@ mod tests {
                 duration: 2.5,
                 offset: 0.0,
                 gain: 1.0,
+                speed: 1.0,
+                reverse: false,
             }],
             notes: vec![],
         }
@@ -1400,6 +1486,49 @@ mod tests {
         assert!(joined.contains("-c:a aac"));
         assert!(joined.contains("-movflags +faststart"));
         assert!(joined.contains("-progress pipe:1"));
+    }
+
+    #[test]
+    fn applies_audio_speed_and_reverse_filters() {
+        let mut plan = sample_plan();
+        plan.audio[0].start = 0.0;
+        plan.audio[0].offset = 1.5;
+        plan.audio[0].duration = 2.0;
+        plan.audio[0].speed = 2.0;
+        let args = build_native_args(&plan, "h264_nvenc").unwrap().join(" ");
+        assert!(args.contains("-ss 1.5 -t 4 -i C:\\media\\track.wav"));
+        assert!(args.contains("atrim=start=0:duration=4"));
+        assert!(args.contains("atempo=2"));
+        assert!(args.contains("atrim=start=0:duration=2"));
+
+        let mut reversed = plan.clone();
+        reversed.audio[0].offset = 5.0;
+        reversed.audio[0].duration = 1.5;
+        reversed.audio[0].speed = 2.0;
+        reversed.audio[0].reverse = true;
+        let args = build_native_args(&reversed, "h264_nvenc")
+            .unwrap()
+            .join(" ");
+        assert!(args.contains("-ss 2 -t 3 -i C:\\media\\track.wav"));
+        assert!(args.contains("areverse,atempo=2"));
+        assert!(args.contains("atrim=start=0:duration=1.5"));
+
+        // 0.25x and 4x speeds stay in atempo's 0.5..2 range per stage.
+        assert_eq!(atempo_chain(0.25), vec!["atempo=0.5", "atempo=0.5"]);
+        assert_eq!(atempo_chain(4.0), vec!["atempo=2", "atempo=2"]);
+        assert_eq!(atempo_chain(1.5), vec!["atempo=1.5"]);
+        assert!(atempo_chain(1.0).is_empty());
+    }
+
+    #[test]
+    fn rejects_invalid_audio_speed() {
+        let mut plan = sample_plan();
+        plan.audio[0].speed = 0.1;
+        assert!(validate_native_plan(&plan).is_err());
+        plan.audio[0].speed = 4.1;
+        assert!(validate_native_plan(&plan).is_err());
+        plan.audio[0].speed = 2.0;
+        assert!(validate_native_plan(&plan).is_ok());
     }
 
     #[test]

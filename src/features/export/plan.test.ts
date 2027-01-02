@@ -237,8 +237,58 @@ describe("native FFmpeg plan", () => {
         // source offset 1 + (rangeStart 2 - clip.start 0.5) = 2.5
         offset: 2.5,
         gain: 1,
+        speed: 1,
+        reverse: false,
       },
     ]);
+  });
+
+  it("maps audio speed/reverse and notes unsupported native Stage 9 features", () => {
+    const doc = sampleDoc();
+    const audio = doc.clips.find((clip) => clip.id === "a1")!;
+    audio.effects = {
+      opacity: 1,
+      blendMode: "normal",
+      transform: { x: 0, y: 0, scale: 1, rotation: 0 },
+      color: { brightness: 0, contrast: 0, saturation: 0, tint: 0 },
+      speed: 2,
+      reverse: true,
+    };
+    audio.volume = 0.75;
+    const video = doc.clips.find((clip) => clip.id === "v1")!;
+    video.transition = { type: "crossfade", duration: 0.5, overlap: 0.5 };
+    video.effects = {
+      ...audio.effects,
+      speed: 1,
+      reverse: false,
+      color: { brightness: 15, contrast: 0, saturation: 0, tint: 0 },
+    };
+    doc.effects = [
+      { id: "fx1", kind: "grain", start: 0, duration: 2, intensity: 0.4, enabled: true },
+    ];
+    const plan = buildExportPlan(
+      {
+        presetId: "h264-1080p30",
+        range: { start: 0, end: 6 },
+        outputPath: "out.mp4",
+        engine: "ffmpeg",
+        includeAudio: true,
+      },
+      doc,
+    );
+    const native = buildNativePlan(plan, { timeline: doc, media: [] });
+    expect(native.audio[0]).toMatchObject({
+      speed: 2,
+      reverse: true,
+      gain: 0.75,
+      // reverse slice starts at offset 1 + clip duration 6 * speed 2 = 13
+      offset: 13,
+    });
+    const notes = native.notes.join(" ");
+    expect(notes).toContain("FFmpeg-путь их не применяет");
+    expect(notes).toContain("Переходы Stage 9");
+    expect(notes).toContain("FX-дорожки Stage 9");
+    expect(notes).toContain("аудио-громкость/скорость/реверс");
   });
 
   it("computes audio source offset correctly at range start", () => {

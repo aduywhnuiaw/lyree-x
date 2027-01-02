@@ -10,6 +10,7 @@ import {
   TEXT_Y_RATIO,
 } from "./style";
 import {
+  activeTransitionsAt,
   activeVisualClips,
   activeWordAt,
   clipSourceTime,
@@ -19,6 +20,8 @@ import {
   resolveClipWordTimings,
   type ResolvedClipEffects,
 } from "./timeline";
+import { drawOverlay, glitchSlices, resolveActiveOverlays } from "./overlays";
+import { transitionDrawParams, type TransitionPair } from "./transitions";
 import type { MediaLike } from "./types";
 
 export type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
@@ -326,6 +329,17 @@ export function colorBasicsFilter(color: ResolvedClipEffects["color"]): string {
   return parts.join(" ");
 }
 
+type VisualDrawModifiers = {
+  /** Multiplies the clip's own opacity (0..1). */
+  alpha?: number;
+  /** Extra horizontal offset in frame pixels. */
+  offsetX?: number;
+  /** Extra vertical offset in frame pixels. */
+  offsetY?: number;
+  /** Multiplies the clip's own transform scale. */
+  scale?: number;
+};
+
 function drawVisualClip(
   ctx: Ctx2D,
   source: CanvasImageSource,
@@ -334,6 +348,7 @@ function drawVisualClip(
   clip: Clip,
   frameWidth: number,
   frameHeight: number,
+  modifiers: VisualDrawModifiers = {},
 ): void {
   const effects = resolveClipEffects(clip);
   const fit = clip.fit === "contain" ? "contain" : "cover";
@@ -341,14 +356,18 @@ function drawVisualClip(
   if (size.width <= 0 || size.height <= 0) {
     return;
   }
-  const offsetX = effects.transform.x * frameWidth;
-  const offsetY = effects.transform.y * frameHeight;
-  const scale = effects.transform.scale;
+  const alpha = clamp01(effects.opacity * (modifiers.alpha ?? 1));
+  if (alpha <= 0) {
+    return;
+  }
+  const offsetX = effects.transform.x * frameWidth + (modifiers.offsetX ?? 0);
+  const offsetY = effects.transform.y * frameHeight + (modifiers.offsetY ?? 0);
+  const scale = effects.transform.scale * (modifiers.scale ?? 1);
   const rotation = (effects.transform.rotation * Math.PI) / 180;
   const filter = colorBasicsFilter(effects.color);
 
   ctx.save();
-  ctx.globalAlpha = clamp01(effects.opacity);
+  ctx.globalAlpha = alpha;
   ctx.globalCompositeOperation = blendModeToComposite(effects.blendMode);
   if (filter) {
     ctx.filter = filter;
@@ -364,6 +383,86 @@ function drawVisualClip(
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(source, -size.width / 2, -size.height / 2, size.width, size.height);
   ctx.restore();
+}
+
+type LoadedClipFrame = {
+  source: CanvasImageSource;
+  width: number;
+  height: number;
+};
+
+/**
+ * Draws a transition pair once into the shared frame: outgoing clip, incoming
+ * clip then optional glitch bars/dip colour. Progress is frame-accurate and
+ * clamped so the pair never double-draws in the normal clip loop.
+ */
+function drawTransitionPair(
+  ctx: Ctx2D,
+  pair: TransitionPair,
+  fromFrame: LoadedClipFrame,
+  toFrame: LoadedClipFrame,
+  frameWidth: number,
+  frameHeight: number,
+  time: number,
+): void {
+  const params = transitionDrawParams(pair.type, pair.progress);
+  if (params.fromAlpha > 0) {
+    drawVisualClip(
+      ctx,
+      fromFrame.source,
+      fromFrame.width,
+      fromFrame.height,
+      pair.from,
+      frameWidth,
+      frameHeight,
+      {
+        alpha: params.fromAlpha,
+        offsetX: params.fromOffsetX * frameWidth,
+        scale: params.fromScale,
+      },
+    );
+  }
+  if (params.toAlpha > 0) {
+    drawVisualClip(
+      ctx,
+      toFrame.source,
+      toFrame.width,
+      toFrame.height,
+      pair.to,
+      frameWidth,
+      frameHeight,
+      {
+        alpha: params.toAlpha,
+        offsetX: params.toOffsetX * frameWidth,
+        scale: params.toScale,
+      },
+    );
+  }
+  if (params.glitch) {
+    const slices = glitchSlices(
+      (pair.progress * 1_000_003 + Math.floor(Math.max(0, time) * 1000)) >>> 0,
+      0.35 + 0.65 * Math.sin(Math.PI * pair.progress),
+      6,
+    );
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    for (const slice of slices) {
+      const y = slice.y * frameHeight;
+      const sliceHeight = Math.max(1, slice.height * frameHeight);
+      const alpha = clamp01(slice.alpha * Math.sin(Math.PI * pair.progress));
+      ctx.fillStyle = `rgba(${slice.color}, ${alpha})`;
+      ctx.fillRect(0, y, frameWidth, sliceHeight);
+    }
+    ctx.restore();
+  }
+  if (params.dipColor && params.dipAlpha > 0) {
+    ctx.save();
+    ctx.globalAlpha = clamp01(params.dipAlpha);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.fillStyle = params.dipColor;
+    ctx.fillRect(0, 0, frameWidth, frameHeight);
+    ctx.restore();
+  }
 }
 
 function sourceDimensions(source: CanvasImageSource): { width: number; height: number } {
@@ -455,42 +554,101 @@ export class TimelineCompositor {
     const props = textLayoutProps(height);
     props.maxWidth = width * TEXT_MAX_WIDTH_RATIO;
 
-    for (const clip of visualClips) {
-      if (options.signal?.aborted) {
-        throw new DOMException("Aborted", "AbortError");
+    // Stage 9 transitions: pair overlapping neighbours once instead of drawing
+    // both clips independently. After the blend completes inside a longer
+    // overlap the outgoing clip is suppressed and the incoming draws normally.
+    const activePairs = activeTransitionsAt(this.doc, time);
+    const pairByFrom = new Map<string, TransitionPair>();
+    const pairByTo = new Map<string, TransitionPair>();
+    const suppressed = new Set<string>();
+    for (const pair of activePairs) {
+      if (pair.progress >= 1) {
+        suppressed.add(pair.from.id);
+        continue;
       }
+      pairByFrom.set(pair.from.id, pair);
+      pairByTo.set(pair.to.id, pair);
+    }
+    const loadClipFrame = async (target: Clip): Promise<LoadedClipFrame | null> => {
       if (!this.frameProvider) {
         missingFrames += 1;
-        continue;
+        return null;
       }
-      const path = resolveClipPath(clip, mediaMap);
+      const path = resolveClipPath(target, mediaMap);
       if (!path) {
         missingFrames += 1;
-        continue;
+        return null;
       }
-      const sourceTime = clipSourceTime(clip, time);
+      const sourceTime = clipSourceTime(target, time);
       try {
-        const frame = await this.frameProvider.getFrame(clip, path, sourceTime, options.signal);
+        const frame = await this.frameProvider.getFrame(
+          target,
+          path,
+          sourceTime,
+          options.signal,
+        );
         if (options.signal?.aborted) {
           throw new DOMException("Aborted", "AbortError");
         }
         if (!frame) {
           missingFrames += 1;
-          continue;
+          return null;
         }
         const dimensions = sourceDimensions(frame);
         if (dimensions.width <= 0 || dimensions.height <= 0) {
           missingFrames += 1;
-          continue;
+          return null;
         }
-        drawVisualClip(ctx, frame, dimensions.width, dimensions.height, clip, width, height);
+        return {
+          source: frame,
+          width: dimensions.width,
+          height: dimensions.height,
+        };
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") {
           throw error;
         }
         missingFrames += 1;
-        this.onFrameError?.(clip, error);
+        this.onFrameError?.(target, error);
+        return null;
       }
+    };
+
+    for (const clip of visualClips) {
+      if (options.signal?.aborted) {
+        throw new DOMException("Aborted", "AbortError");
+      }
+      if (suppressed.has(clip.id)) {
+        continue;
+      }
+      const pair = pairByFrom.get(clip.id);
+      if (pair) {
+        const fromFrame = await loadClipFrame(pair.from);
+        if (options.signal?.aborted) {
+          throw new DOMException("Aborted", "AbortError");
+        }
+        const toFrame = await loadClipFrame(pair.to);
+        if (options.signal?.aborted) {
+          throw new DOMException("Aborted", "AbortError");
+        }
+        if (fromFrame && toFrame) {
+          drawTransitionPair(ctx, pair, fromFrame, toFrame, width, height, time);
+        } else if (fromFrame) {
+          drawVisualClip(ctx, fromFrame.source, fromFrame.width, fromFrame.height, pair.from, width, height);
+        } else if (toFrame) {
+          drawVisualClip(ctx, toFrame.source, toFrame.width, toFrame.height, pair.to, width, height);
+        }
+        continue;
+      }
+      if (pairByTo.has(clip.id)) {
+        // Drawn together with its outgoing partner above.
+        continue;
+      }
+      const loaded = await loadClipFrame(clip);
+      if (!loaded) {
+        continue;
+      }
+      drawVisualClip(ctx, loaded.source, loaded.width, loaded.height, clip, width, height);
     }
 
     if (options.signal?.aborted) {
@@ -554,6 +712,23 @@ export class TimelineCompositor {
         if (handled !== true) {
           drawTextClipFallback(context);
         }
+      }
+    }
+
+    // FX lane (Stage 9): procedural overlays on top of video and text.
+    if (options.signal?.aborted) {
+      throw new DOMException("Aborted", "AbortError");
+    }
+    const overlays = resolveActiveOverlays(this.doc, time);
+    if (overlays.length > 0) {
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      try {
+        for (const overlay of overlays) {
+          drawOverlay(ctx, overlay, { width, height, time });
+        }
+      } finally {
+        ctx.restore();
       }
     }
     return { missingFrames };

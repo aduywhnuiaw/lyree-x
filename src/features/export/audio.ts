@@ -60,29 +60,120 @@ export function encodeWavPcm16(buffer: AudioBufferLike): Uint8Array {
 /** Schedule position for one audio clip inside an OfflineAudioContext mix. */
 export type AudioPlaybackWindow = {
   startInExport: number;
+  /** Source position at slice start in original media time, seconds. */
   sourceOffset: number;
+  /** Audible output duration on the timeline, seconds. */
   duration: number;
   gain: number;
+  /** Playback rate multiplier (0.25..4). */
+  playbackRate: number;
+  reverse: boolean;
+  /** Offset into the (possibly reversed) decoded AudioBuffer, seconds. */
+  bufferOffset: number;
+  /** Amount of buffer content consumed, in buffer seconds (duration × rate). */
+  bufferDuration: number;
 };
 
-export function playbackWindow(item: AudioScheduleItem, sourceDuration?: number): AudioPlaybackWindow | null {
+/**
+ * Maps an audio schedule item onto a decoded source buffer, applying speed
+ * and reverse:
+ *  - forward: sourceOffset is the start position, bufferOffset = sourceOffset;
+ *  - reverse: sourceOffset is the high source position at the slice start and
+ *    playback descends through a reversed copy of the source buffer;
+ *  - when `sourceDuration` is known, duration is clipped to the available
+ *    source range (with leading silence trimmed for reverse clips that start
+ *    beyond the end of the file).
+ */
+export function playbackWindow(
+  item: AudioScheduleItem,
+  sourceDuration?: number,
+): AudioPlaybackWindow | null {
   if (item.duration <= 0 || item.startInExport < 0) {
     return null;
   }
-  let duration = item.duration;
-  if (sourceDuration !== undefined && Number.isFinite(sourceDuration)) {
-    const available = Math.max(0, sourceDuration - item.sourceOffset);
-    duration = Math.min(duration, available);
+  const rawSpeed = Number.isFinite(item.speed) ? item.speed : 1;
+  const speed = Math.max(0.25, Math.min(4, rawSpeed));
+  const reverse = item.reverse === true;
+  const sourceOffset = Math.max(0, item.sourceOffset);
+  const gain = Math.max(0, item.gain);
+  const finiteDuration =
+    sourceDuration !== undefined && Number.isFinite(sourceDuration)
+      ? Math.max(0, sourceDuration)
+      : undefined;
+
+  if (!reverse) {
+    let bufferDuration = item.duration * speed;
+    if (finiteDuration !== undefined) {
+      bufferDuration = Math.min(bufferDuration, Math.max(0, finiteDuration - sourceOffset));
+    }
+    if (bufferDuration <= 1e-9) {
+      return null;
+    }
+    return {
+      startInExport: item.startInExport,
+      sourceOffset,
+      duration: bufferDuration / speed,
+      gain,
+      playbackRate: speed,
+      reverse: false,
+      bufferOffset: sourceOffset,
+      bufferDuration,
+    };
   }
-  if (duration <= 0) {
+
+  // Reverse playback needs the media length to offset into the reversed copy.
+  if (finiteDuration === undefined) {
     return null;
   }
+  let startInExport = item.startInExport;
+  let outputBudget = item.duration;
+  let sourceStart = sourceOffset;
+  if (sourceStart > finiteDuration) {
+    const lead = (sourceStart - finiteDuration) / speed;
+    if (lead >= outputBudget - 1e-9) {
+      return null;
+    }
+    startInExport += lead;
+    outputBudget -= lead;
+    sourceStart = finiteDuration;
+  }
+  const duration = Math.min(outputBudget, sourceStart / speed);
+  if (duration <= 1e-9) {
+    return null;
+  }
+  const bufferDuration = duration * speed;
+  const bufferOffset = Math.max(0, finiteDuration - sourceStart);
   return {
-    startInExport: item.startInExport,
-    sourceOffset: Math.max(0, item.sourceOffset),
+    startInExport,
+    sourceOffset,
     duration,
-    gain: Math.max(0, item.gain),
+    gain,
+    playbackRate: speed,
+    reverse: true,
+    bufferOffset,
+    bufferDuration,
   };
+}
+
+/** Copies decoded channels in reverse order for reversed audio clips. */
+export function createReversedBuffer<T extends AudioBufferLike>(
+  createBuffer: (
+    channels: number,
+    length: number,
+    sampleRate: number,
+  ) => T,
+  source: AudioBufferLike,
+): T {
+  const reversed = createBuffer(source.numberOfChannels, source.length, source.sampleRate);
+  for (let channel = 0; channel < source.numberOfChannels; channel += 1) {
+    const input = source.getChannelData(channel);
+    const output = reversed.getChannelData(channel);
+    const length = Math.min(input.length, source.length);
+    for (let index = 0; index < length; index += 1) {
+      output[index] = input[source.length - 1 - index] ?? 0;
+    }
+  }
+  return reversed;
 }
 
 export type MixAudioOptions = {
@@ -132,6 +223,7 @@ export async function renderAudioMix(
   const length = Math.max(1, Math.ceil(duration * sampleRate));
   const context = new OfflineAudioContext(channels, length, sampleRate);
   const decoded = new Map<string, Promise<AudioBuffer>>();
+  const reversed = new Map<string, Promise<AudioBuffer>>();
 
   const decodeFile = (path: string): Promise<AudioBuffer> => {
     const existing = decoded.get(path);
@@ -147,6 +239,22 @@ export async function renderAudioMix(
       return await context.decodeAudioData(bytes.slice(0));
     })();
     decoded.set(path, promise);
+    return promise;
+  };
+
+  const reversedFile = (path: string, buffer: AudioBuffer): Promise<AudioBuffer> => {
+    const existing = reversed.get(path);
+    if (existing) {
+      return existing;
+    }
+    const promise = Promise.resolve().then(() =>
+      createReversedBuffer<AudioBuffer>(
+        (channelCount, frameCount, rate) =>
+          context.createBuffer(channelCount, frameCount, rate),
+        buffer,
+      ),
+    );
+    reversed.set(path, promise);
     return promise;
   };
 
@@ -170,13 +278,24 @@ export async function renderAudioMix(
     if (!window) {
       continue;
     }
+    let playbackBuffer = buffer;
+    if (window.reverse) {
+      playbackBuffer = await reversedFile(item.path, buffer);
+      if (options.signal?.aborted) {
+        throw new DOMException("Aborted", "AbortError");
+      }
+    }
     const source = context.createBufferSource();
-    source.buffer = buffer;
+    source.buffer = playbackBuffer;
+    source.playbackRate.value = window.playbackRate;
     const gain = context.createGain();
     gain.gain.value = window.gain;
     source.connect(gain);
     gain.connect(context.destination);
-    source.start(window.startInExport, window.sourceOffset, window.duration);
+    // Start at the buffer offset and stop at the exact output timeline end;
+    // playbackRate scales the consumed buffer span automatically.
+    source.start(window.startInExport, window.bufferOffset);
+    source.stop(window.startInExport + window.duration);
   }
 
   if (options.signal?.aborted) {

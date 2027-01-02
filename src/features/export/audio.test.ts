@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { encodeWavPcm16, playbackWindow, type AudioBufferLike } from "./audio";
+import {
+  createReversedBuffer,
+  encodeWavPcm16,
+  playbackWindow,
+  type AudioBufferLike,
+} from "./audio";
 
 function fakeBuffer(length: number, sampleRate: number, channels: number, fill: number[][]): AudioBufferLike {
   return {
@@ -65,6 +70,8 @@ describe("audio playback windows", () => {
         sourceOffset: 2,
         duration: 4,
         gain: 0.8,
+        speed: 1,
+        reverse: false,
       },
       4.5,
     );
@@ -73,21 +80,197 @@ describe("audio playback windows", () => {
       sourceOffset: 2,
       duration: 2.5,
       gain: 0.8,
+      playbackRate: 1,
+      reverse: false,
+      bufferOffset: 2,
+      bufferDuration: 2.5,
     });
   });
 
   it("drops empty or out-of-source windows", () => {
+    const base = {
+      clipId: "a",
+      path: "a.wav",
+      startInExport: 0,
+      sourceOffset: 0,
+      duration: 1,
+      gain: 1,
+      speed: 1,
+      reverse: false,
+    };
+    expect(playbackWindow({ ...base, sourceOffset: 5 }, 3)).toBeNull();
+    expect(playbackWindow({ ...base, sourceOffset: 0, duration: 0 }, 3)).toBeNull();
+    expect(playbackWindow({ ...base, startInExport: -1 }, 3)).toBeNull();
+  });
+
+  it("maps forward speed into playback rate and buffer span", () => {
+    const window = playbackWindow(
+      {
+        clipId: "fast",
+        path: "a.wav",
+        startInExport: 1,
+        sourceOffset: 1,
+        duration: 2,
+        gain: 0.5,
+        speed: 2,
+        reverse: false,
+      },
+      10,
+    );
+    expect(window).toMatchObject({
+      startInExport: 1,
+      sourceOffset: 1,
+      duration: 2,
+      playbackRate: 2,
+      bufferOffset: 1,
+      bufferDuration: 4,
+      gain: 0.5,
+      reverse: false,
+    });
+
+    // Available source limits the output duration: 5 s file, offset 3,
+    // speed 2, requested 2 s timeline -> only 2 s source = 1 s output.
+    const clipped = playbackWindow(
+      {
+        clipId: "fast",
+        path: "a.wav",
+        startInExport: 0,
+        sourceOffset: 3,
+        duration: 2,
+        gain: 1,
+        speed: 2,
+        reverse: false,
+      },
+      5,
+    );
+    expect(clipped).toMatchObject({
+      duration: 1,
+      bufferDuration: 2,
+      playbackRate: 2,
+      bufferOffset: 3,
+    });
+  });
+
+  it("maps reverse playback into reversed-buffer offsets", () => {
+    // 5 s source, slice starts at original 4 s going backwards for 2 s.
+    const window = playbackWindow(
+      {
+        clipId: "rev",
+        path: "a.wav",
+        startInExport: 0.25,
+        sourceOffset: 4,
+        duration: 2,
+        gain: 1,
+        speed: 1,
+        reverse: true,
+      },
+      5,
+    );
+    expect(window).toMatchObject({
+      startInExport: 0.25,
+      sourceOffset: 4,
+      duration: 2,
+      playbackRate: 1,
+      reverse: true,
+      // reversed buffer index of original 4 s in a 5 s file is 1 s.
+      bufferOffset: 1,
+      bufferDuration: 2,
+    });
+
+    // Speed 2 consumes 2 s of reversed buffer per 1 s of timeline.
+    const fast = playbackWindow(
+      {
+        clipId: "rev",
+        path: "a.wav",
+        startInExport: 0,
+        sourceOffset: 4,
+        duration: 1,
+        gain: 1,
+        speed: 2,
+        reverse: true,
+      },
+      5,
+    );
+    expect(fast).toMatchObject({
+      duration: 1,
+      playbackRate: 2,
+      bufferOffset: 1,
+      bufferDuration: 2,
+    });
+
+    // Reverse slice starts beyond the source end: leading silence trimmed.
+    const beyond = playbackWindow(
+      {
+        clipId: "rev",
+        path: "a.wav",
+        startInExport: 0,
+        sourceOffset: 5,
+        duration: 2,
+        gain: 1,
+        speed: 2,
+        reverse: true,
+      },
+      3,
+    );
+    expect(beyond).toMatchObject({
+      startInExport: 1,
+      duration: 1,
+      bufferOffset: 0,
+      bufferDuration: 2,
+    });
     expect(
       playbackWindow(
-        { clipId: "a", path: "a.wav", startInExport: 0, sourceOffset: 5, duration: 1, gain: 1 },
+        {
+          clipId: "rev",
+          path: "a.wav",
+          startInExport: 0,
+          sourceOffset: 10,
+          duration: 2,
+          gain: 1,
+          speed: 1,
+          reverse: true,
+        },
         3,
       ),
     ).toBeNull();
+    // Reverse needs a finite decoded duration.
     expect(
       playbackWindow(
-        { clipId: "a", path: "a.wav", startInExport: 0, sourceOffset: 0, duration: 0, gain: 1 },
-        3,
+        {
+          clipId: "rev",
+          path: "a.wav",
+          startInExport: 0,
+          sourceOffset: 2,
+          duration: 1,
+          gain: 1,
+          speed: 1,
+          reverse: true,
+        },
+        undefined,
       ),
     ).toBeNull();
+  });
+
+  it("reverses decoded channel samples", () => {
+    const source = fakeBuffer(3, 48000, 2, [
+      [1, 2, 3],
+      [-1, -2, -3],
+    ]);
+    const reversed = createReversedBuffer<AudioBufferLike>(
+      (channels, length, sampleRate) => {
+        const data = Array.from({ length: channels }, () => new Float32Array(length));
+        return {
+          sampleRate,
+          numberOfChannels: channels,
+          length,
+          getChannelData: (channel: number) => data[channel],
+        };
+      },
+      source,
+    );
+    expect(Array.from(reversed.getChannelData(0))).toEqual([3, 2, 1]);
+    expect(Array.from(reversed.getChannelData(1))).toEqual([-3, -2, -1]);
+    expect(reversed.numberOfChannels).toBe(2);
+    expect(reversed.sampleRate).toBe(48000);
   });
 });

@@ -1184,23 +1184,22 @@ async fn whisper_extract(
             lyrics: lyrics.as_deref(),
             duration,
         };
-        let output = match lyree_whisper::extract(
+        let cache_path_for_extract = if use_mock {
+            None
+        } else {
+            Some(cache_path_for_task.as_path())
+        };
+        let output = match lyree_whisper::extract_and_cache(
             &mut *engine,
             &extract_request,
             &cancel_for_task,
             &progress,
+            cache_path_for_extract,
         ) {
             Ok(output) => output,
             Err(error) if error.is_cancelled() => return Ok(WhisperOutcome::Cancelled),
             Err(error) => return Err(whisper_error_message(&error)),
         };
-        if cancel_for_task.is_cancelled() {
-            return Ok(WhisperOutcome::Cancelled);
-        }
-        if !use_mock {
-            // A cache write failure must never fail the extraction itself.
-            let _ = lyree_whisper::write_cached_transcript(&cache_path_for_task, &output.raw);
-        }
         Ok(WhisperOutcome::Completed {
             result: output.result,
             cached: false,

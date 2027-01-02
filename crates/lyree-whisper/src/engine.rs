@@ -210,6 +210,26 @@ pub fn extract(
     })
 }
 
+/// Runs [`extract`] and, on success, writes the raw transcript to
+/// `cache_path` (if provided). Cancelled or failed runs never touch the cache;
+/// cache write errors are ignored so a cache problem cannot fail extraction.
+pub fn extract_and_cache(
+    engine: &mut dyn TranscriptionEngine,
+    request: &ExtractRequest<'_>,
+    cancel: &CancelToken,
+    progress: &ProgressFn,
+    cache_path: Option<&std::path::Path>,
+) -> Result<ExtractionOutput, WhisperError> {
+    let output = extract(engine, request, cancel, progress)?;
+    if cancel.is_cancelled() {
+        return Err(WhisperError::Cancelled);
+    }
+    if let Some(path) = cache_path {
+        let _ = crate::models::write_cached_transcript(path, &output.raw);
+    }
+    Ok(output)
+}
+
 pub fn engine_kind() -> &'static str {
     if cfg!(feature = "native") {
         ENGINE_NATIVE
@@ -521,5 +541,70 @@ mod tests {
         let output = extract(&mut engine, &request, &CancelToken::new(), &progress).unwrap();
         assert!((output.duration - 2.0).abs() < 1e-9);
         assert!((output.raw.duration - 2.0).abs() < 1e-9);
+    }
+
+    fn temp_cache_path(name: &str) -> std::path::PathBuf {
+        static COUNTER: AtomicU32 = AtomicU32::new(0);
+        let sequence = COUNTER.fetch_add(1, Ordering::SeqCst);
+        std::env::temp_dir().join(format!(
+            "lyree-whisper-engine-{name}-{}-{sequence}.json",
+            std::process::id()
+        ))
+    }
+
+    #[test]
+    fn extract_and_cache_writes_only_on_success() {
+        let samples = vec![0.0_f32; 16_000];
+        let cache_path = temp_cache_path("success");
+        let _ = std::fs::remove_file(&cache_path);
+        let mut engine = FakeEngine::new(2, sample_segments());
+        let (progress, _) = recorder();
+        let request = ExtractRequest::new(&samples, 1.0);
+        let output = extract_and_cache(
+            &mut engine,
+            &request,
+            &CancelToken::new(),
+            &progress,
+            Some(&cache_path),
+        )
+        .unwrap();
+        assert_eq!(output.raw.duration, 1.0);
+        let cached = crate::models::read_cached_transcript(&cache_path);
+        assert_eq!(cached, Some(output.raw));
+        let _ = std::fs::remove_file(&cache_path);
+
+        // Backend errors never create a cache entry.
+        engine.fail_with = Some(WhisperError::Backend("boom".to_string()));
+        let error = extract_and_cache(
+            &mut engine,
+            &request,
+            &CancelToken::new(),
+            &progress,
+            Some(&cache_path),
+        )
+        .unwrap_err();
+        assert!(matches!(error, WhisperError::Backend(_)));
+        assert!(!cache_path.exists());
+    }
+
+    #[test]
+    fn extract_and_cache_does_not_write_on_cancel() {
+        let samples = vec![0.0_f32; 16_000];
+        let cache_path = temp_cache_path("cancel");
+        let _ = std::fs::remove_file(&cache_path);
+        let mut engine = FakeEngine::new(10_000, sample_segments());
+        engine.delay = Duration::from_micros(50);
+        let cancel = CancelToken::new();
+        let cancel_in_callback = cancel.clone();
+        let progress: ProgressFn = Arc::new(move |event| {
+            if event.phase == ExtractionPhase::Transcribe && event.progress > 0.1 {
+                cancel_in_callback.cancel();
+            }
+        });
+        let request = ExtractRequest::new(&samples, 1.0);
+        let error = extract_and_cache(&mut engine, &request, &cancel, &progress, Some(&cache_path))
+            .unwrap_err();
+        assert_eq!(error, WhisperError::Cancelled);
+        assert!(!cache_path.exists());
     }
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { emptyDoc, type Clip, type TimelineDoc } from "../timeline/types";
 import {
   activeAudioClips,
+  activeTransitionsAt,
   activeVisualClips,
   activeWordAt,
   audioSchedule,
@@ -254,6 +255,8 @@ describe("clip source mapping and audio schedule", () => {
       sourceOffset: 11, // 10 + (2 - 1)
       duration: 3, // 1..5 clipped to 2..5
       gain: 1,
+      speed: 1,
+      reverse: false,
     });
     expect(schedule.find((item) => item.clipId === "a2")).toMatchObject({
       startInExport: 1,
@@ -264,6 +267,76 @@ describe("clip source mapping and audio schedule", () => {
       startInExport: 0,
       sourceOffset: 2,
       duration: 3, // 0..5 clipped to 2..5
+    });
+  });
+
+  it("maps audio speed, reverse and volume into the schedule", () => {
+    const effects = (speed: number, reverse: boolean) => ({
+      opacity: 1,
+      blendMode: "normal" as const,
+      transform: { x: 0, y: 0, scale: 1, rotation: 0 },
+      color: { brightness: 0, contrast: 0, saturation: 0, tint: 0 },
+      speed,
+      reverse,
+    });
+    const doc = docWith([
+      clip({
+        id: "fast",
+        trackId: "audio",
+        kind: "audio",
+        start: 1,
+        duration: 4,
+        offset: 10,
+        path: "C:\\music\\fast.wav",
+        volume: 1.5,
+        effects: effects(2, false),
+      }),
+      clip({
+        id: "rev",
+        trackId: "audio",
+        kind: "audio",
+        start: 1,
+        duration: 4,
+        offset: 10,
+        path: "C:\\music\\rev.wav",
+        effects: effects(2, true),
+      }),
+    ]);
+    const full = audioSchedule(doc, { start: 0, end: 6 }, []);
+    expect(full.find((item) => item.clipId === "fast")).toMatchObject({
+      startInExport: 1,
+      sourceOffset: 10,
+      duration: 4,
+      gain: 1.5,
+      speed: 2,
+      reverse: false,
+    });
+    // Reverse slice starts at offset 10 at clip start -> high point 10 + 4*2 = 18.
+    expect(full.find((item) => item.clipId === "rev")).toMatchObject({
+      startInExport: 1,
+      sourceOffset: 18,
+      duration: 4,
+      speed: 2,
+      reverse: true,
+    });
+
+    // Range-clipped forward speed consumes source proportionally to the
+    // timeline offset: slice starts 1 s into the clip -> 10 + 1*2 = 12.
+    const clipped = audioSchedule(doc, { start: 2, end: 4 }, []);
+    expect(clipped.find((item) => item.clipId === "fast")).toMatchObject({
+      startInExport: 0,
+      sourceOffset: 12,
+      duration: 2,
+      speed: 2,
+    });
+    // Reverse slice clipped at range start 2 (local 1 s): descending source
+    // position is 10 + (4 - 1)*2 = 16.
+    expect(clipped.find((item) => item.clipId === "rev")).toMatchObject({
+      startInExport: 0,
+      sourceOffset: 16,
+      duration: 2,
+      speed: 2,
+      reverse: true,
     });
   });
 
@@ -498,5 +571,106 @@ describe("subtitle cue extraction", () => {
     expect(activeWordAt(words, 0.2)).toBe(1);
     expect(activeWordAt(words, 0.9)).toBe(-1);
     expect(activeWordAt(undefined, 0.1)).toBe(-1);
+  });
+});
+
+describe("active transitions at a timestamp", () => {
+  function transitionDoc(overrides: Partial<Clip> = {}): TimelineDoc {
+    return docWith([
+      clip({
+        id: "a",
+        trackId: "video",
+        kind: "video",
+        start: 0,
+        duration: 4,
+        transition: { type: "crossfade", duration: 1, overlap: 1 },
+      }),
+      clip({
+        id: "b",
+        trackId: "video",
+        kind: "video",
+        start: 3,
+        duration: 3,
+        ...overrides,
+      }),
+    ]);
+  }
+
+  it("maps the blend window frame-accurately", () => {
+    const doc = transitionDoc();
+    expect(activeTransitionsAt(doc, 2.999)).toEqual([]);
+    const start = activeTransitionsAt(doc, 3);
+    expect(start).toHaveLength(1);
+    expect(start[0]).toMatchObject({
+      type: "crossfade",
+      progress: 0,
+      blendStart: 3,
+      blendEnd: 4,
+    });
+    expect(start[0].from.id).toBe("a");
+    expect(start[0].to.id).toBe("b");
+
+    expect(activeTransitionsAt(doc, 3.25)[0].progress).toBeCloseTo(0.25, 9);
+    expect(activeTransitionsAt(doc, 3.5)[0].progress).toBeCloseTo(0.5, 9);
+    expect(activeTransitionsAt(doc, 3.999)[0].progress).toBeCloseTo(0.999, 6);
+    // At the overlap end the transition is over and the pair is no longer active.
+    expect(activeTransitionsAt(doc, 4)).toEqual([]);
+    expect(activeTransitionsAt(doc, 5)).toEqual([]);
+  });
+
+  it("reaches progress 1 inside an overlap longer than the blend duration", () => {
+    const doc = docWith([
+      clip({
+        id: "a",
+        trackId: "video",
+        kind: "video",
+        start: 0,
+        duration: 5,
+        transition: { type: "dip-black", duration: 1, overlap: 3 },
+      }),
+      clip({ id: "b", trackId: "video", kind: "video", start: 2, duration: 4 }),
+    ]);
+    expect(activeTransitionsAt(doc, 2)[0].progress).toBe(0);
+    expect(activeTransitionsAt(doc, 2.5)[0].progress).toBeCloseTo(0.5, 9);
+    // Blend done at 3 s, but both clips still overlap until 5 s.
+    expect(activeTransitionsAt(doc, 3)[0].progress).toBe(1);
+    expect(activeTransitionsAt(doc, 4.5)[0].progress).toBe(1);
+    expect(activeTransitionsAt(doc, 5)).toEqual([]);
+  });
+
+  it("skips transitions without overlap, without transition data or on hidden tracks", () => {
+    const buttCut = docWith([
+      clip({
+        id: "a",
+        trackId: "video",
+        kind: "video",
+        start: 0,
+        duration: 2,
+        transition: { type: "crossfade", duration: 0.5, overlap: 0.5 },
+      }),
+      clip({ id: "b", trackId: "video", kind: "video", start: 2, duration: 2 }),
+    ]);
+    expect(activeTransitionsAt(buttCut, 2)).toEqual([]);
+
+    const noTransition = docWith([
+      clip({ id: "a", trackId: "video", kind: "video", start: 0, duration: 4 }),
+      clip({ id: "b", trackId: "video", kind: "video", start: 3, duration: 3 }),
+    ]);
+    expect(activeTransitionsAt(noTransition, 3.5)).toEqual([]);
+
+    const hidden = transitionDoc();
+    hidden.tracks = hidden.tracks.map((track) =>
+      track.id === "video" ? { ...track, hidden: true } : track,
+    );
+    expect(activeTransitionsAt(hidden, 3.5)).toEqual([]);
+
+    const visible = transitionDoc();
+    visible.clips[0] = {
+      ...visible.clips[0],
+      transition: { type: "unknown" as never, duration: 99, overlap: 1 },
+    };
+    const pair = activeTransitionsAt(visible, 3.5)[0];
+    expect(pair.type).toBe("crossfade");
+    expect(pair.progress).toBeCloseTo(0.5, 9);
   });
 });

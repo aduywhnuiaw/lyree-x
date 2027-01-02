@@ -1,12 +1,13 @@
 use std::ffi::c_void;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use std::sync::{Arc, Once};
+use std::sync::{Arc, Once, OnceLock};
 
 use whisper_rs::{FullParams, SamplingStrategy, WhisperContext, WhisperContextParameters};
 
 use crate::engine::{CancelToken, EngineProgressFn, TranscribeOptions, TranscriptionEngine};
 use crate::error::WhisperError;
+use crate::model_cache::{ModelCache, ModelCacheKey, ModelCacheStats};
 use crate::types::{
     ByteToken, RawSegment, RawTranscript, RAW_TRANSCRIPT_VERSION, WHISPER_SAMPLE_RATE,
 };
@@ -15,6 +16,44 @@ use crate::words::{
 };
 
 static LOGGING_HOOKS: Once = Once::new();
+
+/// Bounded global cache of loaded Whisper contexts. Two entries keep a common
+/// model warm without retaining several GB of large models indefinitely.
+const CONTEXT_CACHE_CAPACITY: usize = 2;
+static CONTEXT_CACHE: OnceLock<ModelCache<WhisperContext>> = OnceLock::new();
+
+fn context_cache() -> &'static ModelCache<WhisperContext> {
+    CONTEXT_CACHE.get_or_init(|| ModelCache::new(CONTEXT_CACHE_CAPACITY))
+}
+
+fn load_context(model_path: &Path) -> Result<WhisperContext, WhisperError> {
+    LOGGING_HOOKS.call_once(whisper_rs::install_logging_hooks);
+    WhisperContext::new_with_params(model_path, WhisperContextParameters::default())
+        .map_err(|error| WhisperError::ModelLoad(format!("{}: {error}", model_path.display())))
+}
+
+/// Returns a cached whisper.cpp context for `model_path`, keyed by canonical
+/// path + size + mtime. Safe to call from concurrent extraction jobs; the
+/// context is read-only and each job creates its own `WhisperState`.
+fn cached_context(model_path: &Path) -> Result<Arc<WhisperContext>, WhisperError> {
+    if !model_path.is_file() {
+        return Err(WhisperError::ModelNotFound(
+            model_path.to_string_lossy().to_string(),
+        ));
+    }
+    let key = ModelCacheKey::from_path(model_path)?;
+    context_cache().get_or_load(&key, || load_context(model_path))
+}
+
+/// Clears the cached whisper.cpp contexts (frees model memory).
+pub fn clear_model_context_cache() {
+    context_cache().clear();
+}
+
+/// Diagnostics for the loaded model context cache.
+pub fn model_context_cache_stats() -> ModelCacheStats {
+    context_cache().stats()
+}
 
 /// C trampoline for whisper.cpp's abort callback.
 ///
@@ -31,24 +70,16 @@ unsafe extern "C" fn abort_trampoline(user_data: *mut c_void) -> bool {
     flag.load(Ordering::SeqCst)
 }
 
-/// Real local engine backed by whisper.cpp through whisper-rs.
+/// Real local engine backed by whisper.cpp through whisper-rs. The heavy
+/// `WhisperContext` is shared from the global loaded-model cache; each
+/// transcription creates its own `WhisperState`.
 pub struct NativeWhisperEngine {
-    context: WhisperContext,
+    context: Arc<WhisperContext>,
 }
 
 impl NativeWhisperEngine {
     pub fn load(model_path: &Path) -> Result<Self, WhisperError> {
-        if !model_path.is_file() {
-            return Err(WhisperError::ModelNotFound(
-                model_path.to_string_lossy().to_string(),
-            ));
-        }
-        LOGGING_HOOKS.call_once(whisper_rs::install_logging_hooks);
-        let context =
-            WhisperContext::new_with_params(model_path, WhisperContextParameters::default())
-                .map_err(|error| {
-                    WhisperError::ModelLoad(format!("{}: {error}", model_path.display()))
-                })?;
+        let context = cached_context(model_path)?;
         Ok(Self { context })
     }
 }
