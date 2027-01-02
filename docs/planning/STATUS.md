@@ -1,14 +1,14 @@
 # Lyree X — status
 
-Last updated: 2027-01-02 (nightly autonomous run)
+Last updated: 2027-01-02 (nightly run + wave 2–3 polish)
 
 ## Current
 
-- Stage: **13 — Polish, performance and release candidate** (nightly pass complete on `main`)
-- State: **Stages 4–12 merged; accessibility/UX + audio-analysis polish merged.** The user waived the per-stage approval gate and requested fully autonomous parallel development until 07:00. Full details in `docs/reports/stage-13.md`.
+- Stage: **13 — Polish, performance and release candidate** (core complete on `main`)
+- State: **Stages 4–13 merged; wave 2–3 polish merged** (hidden-by-default lyrics panel #34, bundle split #35, integrated QA #36, export/Whisper depth #37, transition ripple fix #38, packaging/OFL/updater views #39, audit backlog #40, woff2-only fonts #41). The user waived the per-stage approval gate for the 2027-01-02 autonomous run. Full details in `docs/reports/stage-13.md`, `docs/reports/wave2-*.md`, `docs/reports/wave3-fonts.md`; README reflects the current state.
 - Branch: `main` (protected; stage work merged via PRs from worktrees)
-- Latest merged PRs: #13 Stage 4, #20 security baseline, #21 Stage 5, #24 Stage 6, #28 Stage 7, #22 Stage 8, #23 Stage 9, #25 Stage 10, #32 Stage 11–12, #27 Stage 5 QA + layout fixes, #26 UI/UX audit, #29 CI speedup (CodeQL on main pushes/schedule), #30 audio precision, #31 accessibility polish.
-- Reports: `docs/reports/stage-04.md` … `stage-12.md`, `stage-13.md`, `audio-analysis-improvements.md`, `docs/qa/audit-main.md`, `docs/qa/polish-a11y.md`, `docs/qa/stage-4-analysis.md`, `docs/qa/stage-5-lyrics.md`.
+- Latest merged PRs: #13 Stage 4, #20 security baseline, #21 Stage 5, #24 Stage 6, #28 Stage 7, #22 Stage 8, #23 Stage 9, #25 Stage 10, #32 Stage 11–12, #27 Stage 5 QA + layout fixes, #26 UI/UX audit, #29 CI speedup (CodeQL on main pushes/schedule), #30 audio precision, #31 accessibility polish, #34 lyrics panel toggle, #35 bundle split, #36 integrated QA, #37 export/Whisper depth, #38 transition ripple fix, #39 packaging/OFL/updater views, #40 wave2 audit backlog, #41 woff2-only fonts.
+- Reports: `docs/reports/stage-04.md` … `stage-13.md`, `wave2-bundle.md`, `wave2-export.md`, `wave2-packaging.md`, `wave2-transition-fix.md`, `wave3-fonts.md`, `audio-analysis-improvements.md`, `docs/qa/audit-main.md`, `docs/qa/polish-a11y.md`, `docs/qa/wave2-audit.md`, `docs/qa/integrated-nightly.md`, `docs/qa/stage-4-analysis.md`, `docs/qa/stage-5-lyrics.md`; index in `docs/QA_INDEX.md`.
 - Checkpoint: recovered cleanly from GitHub after the 2026-12-21 workspace corruption into `D:\.worspase_opencode\Lyree X recovered`; fresh backup archive/bundle on Desktop `LyreeX-final-20270102.*`.
 - Next step: configure release secrets + clean-VM QA (see `docs/UPDATE.md`, `docs/qa/install-clean-vm.md`), then publish with explicit user approval.
 
@@ -26,6 +26,7 @@ Last updated: 2027-01-02 (nightly autonomous run)
 - [x] Design: studio + color in content.
 - [x] Stage-gated execution with reports and demos.
 - [x] Autonomous parallel subagent development with coordinator integration (2027-01-02 nightly run; approval gate waived by user).
+- [x] Project license: AGPL-3.0-or-later (`LICENSE`, `package.json`, `Cargo.toml`); planning docs updated.
 
 ## Stage history
 
@@ -44,7 +45,7 @@ Last updated: 2027-01-02 (nightly autonomous run)
 | 10 | Export | merged | #25 | autonomous |
 | 11 | Production installer | config + release pipeline merged (signing/VM QA pending) | #32 | autonomous |
 | 12 | In-app updates and release gating | updater integration merged (key + VM QA pending) | #32 | autonomous |
-| 13 | Polish, performance and release candidate | nightly pass merged; clean-VM/signing/dist follow-ups open | #26, #29, #30, #31 | autonomous |
+| 13 | Polish, performance and release candidate | nightly pass + wave 2–3 polish merged; clean-VM/signing/dist follow-ups open | #26, #29, #30, #31, #34–#41 | autonomous |
 
 ## Open items / external blockers
 
@@ -53,9 +54,9 @@ Last updated: 2027-01-02 (nightly autonomous run)
 - [ ] Authenticode certificate (optional) + timestamp.
 - [ ] Clean Windows 10/11 VM QA per `docs/qa/install-clean-vm.md`.
 - [ ] Confirm Whisper model license text before bundling (`small` vs `large-v3-turbo-q5`). Installer model dir alignment is done: `resource_dir()/models` (`%LOCALAPPDATA%\Lyree X\models`) + app local data + legacy/env fallbacks in `src-tauri/src/lib.rs`, docs updated (`docs/WHISPER.md`, `docs/RELEASE.md`).
-- [ ] Remaining polish backlog from `docs/qa/audit-main.md` (partial localization, sub-10 px typography, dead CSS/raw hex, some menu roving focus, zoom perf spikes, chunk splitting / lazy-load export+text+pulse+whisper).
-- [ ] Whisper Vulkan feature + larger models unmeasured; WebCodecs/NVENC integrated smoke re-run after final merges recommended.
-- [ ] License choice docs (LICENSE is AGPL-3.0-or-later; planning open item can be closed).
+- [ ] Remaining non-blocking polish backlog: dead CSS/raw-hex/radii consolidation, timeline dead strip / resizable height, zoom transition perf spikes, media rows not keyboard-focusable, full externalized RU dictionary (see `docs/qa/wave2-audit.md`).
+- [ ] Whisper Vulkan feature + larger models (`small`, `large-v3-turbo-q5`) unmeasured; real-WebView2 integrated re-run of the WebCodecs export path after final merges still recommended (integrated #36 smoke used NVENC/FFmpeg path).
+- [ ] `.lyrx` path passed on the command line is not opened yet (installer registers the association only).
 - [ ] GitHub settings: 2FA, secret scanning + push protection, protected tags, branch protection strict check already enabled.
 
 ## How the agent updates this file
