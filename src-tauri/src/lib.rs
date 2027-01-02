@@ -44,7 +44,7 @@ fn app_info() -> serde_json::Value {
         "version": env!("CARGO_PKG_VERSION"),
         "os": std::env::consts::OS,
         "arch": std::env::consts::ARCH,
-        "stage": "2 — media import",
+        "stage": "13 — release candidate",
     })
 }
 
@@ -1306,6 +1306,13 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn app_info_reports_current_stage() {
+        let info = app_info();
+        assert_eq!(info["stage"], "13 — release candidate");
+        assert_eq!(info["name"], "Lyree X");
+    }
 
     #[test]
     fn font_stem_sanitizes_paths_and_keeps_cyrillic() {

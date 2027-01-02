@@ -653,6 +653,204 @@ describe("transitions", () => {
     expect(withTransition[0].start).toBeCloseTo(2.5, 6);
     expect(overlapRegions([])).toEqual([]);
   });
+
+  function chainDoc(): Doc {
+    return docWith([
+      makeClip({ id: "a", trackId: "video", kind: "video", start: 0, duration: 2 }),
+      makeClip({ id: "b", trackId: "video", kind: "video", start: 2, duration: 2.5 }),
+      makeClip({ id: "c", trackId: "video", kind: "video", start: 4.5, duration: 2.5 }),
+      makeClip({ id: "d", trackId: "video", kind: "video", start: 7, duration: 2 }),
+      makeClip({ id: "other", trackId: "text", kind: "text", start: 2, duration: 6 }),
+    ]);
+  }
+
+  it("ripples every contiguous downstream clip when overlap increases", () => {
+    const doc = chainDoc();
+    const originalEnd = Math.max(...doc.clips.filter((clip) => clip.trackId === "video").map((clip) => clip.start + clip.duration));
+    expect(originalEnd).toBeCloseTo(9, 6);
+
+    const next = updateClipTransition(doc, "a", { type: "crossfade", overlap: 0.4 });
+    const video = next.clips.filter((clip) => clip.trackId === "video");
+    expect(video.map((clip) => clip.id)).toEqual(["a", "b", "c", "d"]);
+    expect(video.map((clip) => clip.start)).toHaveLength(4);
+    [0, 1.6, 4.1, 6.6].forEach((start, index) => {
+      expect(video[index].start).toBeCloseTo(start, 6);
+    });
+    expect(video[1].start - 2).toBeCloseTo(-0.4, 6);
+    for (let index = 1; index < video.length - 1; index += 1) {
+      const gap = video[index + 1].start - (video[index].start + video[index].duration);
+      expect(Math.abs(gap)).toBeLessThan(0.000001);
+    }
+    expect(video[3].start + video[3].duration).toBeCloseTo(originalEnd - 0.4, 6);
+    expect(video[0].transition).toEqual({ type: "crossfade", duration: 0.4, overlap: 0.4 });
+    // Other tracks stay untouched.
+    expect(next.clips.find((clip) => clip.id === "other")).toBe(doc.clips.find((clip) => clip.id === "other"));
+
+    // Normalization/JSON round-trip preserves the rippled timing and transition.
+    const restored = normalizeTimelineDoc(JSON.parse(JSON.stringify(next)));
+    expect(restored.clips.map((clip) => [clip.id, clip.start, clip.duration])).toEqual(
+      next.clips.map((clip) => [clip.id, clip.start, clip.duration]),
+    );
+    expect(restored.clips.find((clip) => clip.id === "a")?.transition).toEqual({
+      type: "crossfade",
+      duration: 0.4,
+      overlap: 0.4,
+    });
+  });
+
+  it("ripples downstream clips back when overlap decreases or is removed", () => {
+    const wide = updateClipTransition(chainDoc(), "a", { type: "crossfade", overlap: 0.4 });
+    const narrower = updateClipTransition(wide, "a", { overlap: 0.1 });
+    const narrowVideo = narrower.clips.filter((clip) => clip.trackId === "video");
+    expect(narrowVideo).toHaveLength(4);
+    [0, 1.9, 4.4, 6.9].forEach((start, index) => {
+      expect(narrowVideo[index].start).toBeCloseTo(start, 6);
+    });
+    expect(narrowVideo[3].start + narrowVideo[3].duration).toBeCloseTo(8.9, 6);
+    expect(narrowVideo[0].transition).toEqual({ type: "crossfade", duration: 0.1, overlap: 0.1 });
+    expect(narrowVideo[1].start - 2).toBeCloseTo(-0.1, 6);
+    for (let index = 1; index < narrowVideo.length - 1; index += 1) {
+      const gap = narrowVideo[index + 1].start - (narrowVideo[index].start + narrowVideo[index].duration);
+      expect(Math.abs(gap)).toBeLessThan(0.000001);
+    }
+
+    const buttCut = updateClipTransition(wide, "a", { overlap: 0 });
+    const buttVideo = buttCut.clips.filter((clip) => clip.trackId === "video");
+    expect(buttVideo.map((clip) => clip.start)).toEqual([0, 2, 4.5, 7]);
+    expect(buttVideo[3].start + buttVideo[3].duration).toBeCloseTo(9, 6);
+    expect(buttVideo[0].transition).toBeUndefined();
+  });
+
+  it("stops the ripple chain at a locked downstream clip", () => {
+    const doc = docWith([
+      makeClip({ id: "a", trackId: "video", kind: "video", start: 0, duration: 2 }),
+      makeClip({ id: "b", trackId: "video", kind: "video", start: 2, duration: 2 }),
+      makeClip({ id: "c", trackId: "video", kind: "video", start: 4, duration: 2, locked: true }),
+      makeClip({ id: "d", trackId: "video", kind: "video", start: 6, duration: 2 }),
+    ]);
+    const next = updateClipTransition(doc, "a", { type: "crossfade", overlap: 0.5 });
+    const b = next.clips.find((clip) => clip.id === "b")!;
+    const c = next.clips.find((clip) => clip.id === "c")!;
+    const d = next.clips.find((clip) => clip.id === "d")!;
+    expect(b.start).toBeCloseTo(1.5, 6);
+    expect(b.start + b.duration).toBeCloseTo(3.5, 6);
+    expect(c.start).toBe(4);
+    expect(d.start).toBe(6);
+
+    // Decreasing overlap cannot push b into the locked clip: movement is clamped.
+    const overlapping = docWith([
+      makeClip({ id: "a", trackId: "video", kind: "video", start: 0, duration: 2, transition: { type: "crossfade", duration: 0.5, overlap: 0.5 } }),
+      makeClip({ id: "b", trackId: "video", kind: "video", start: 1.5, duration: 2 }),
+      makeClip({ id: "c", trackId: "video", kind: "video", start: 3.5, duration: 2, locked: true }),
+      makeClip({ id: "d", trackId: "video", kind: "video", start: 5.5, duration: 2 }),
+    ]);
+    expect(updateClipTransition(overlapping, "a", { overlap: 0 })).toBe(overlapping);
+
+    // With a 0.2 s gap to the locked clip, b may use that room but no more.
+    const gapped = docWith([
+      makeClip({ id: "a", trackId: "video", kind: "video", start: 0, duration: 2, transition: { type: "crossfade", duration: 0.5, overlap: 0.5 } }),
+      makeClip({ id: "b", trackId: "video", kind: "video", start: 1.5, duration: 2 }),
+      makeClip({ id: "c", trackId: "video", kind: "video", start: 3.7, duration: 2, locked: true }),
+      makeClip({ id: "d", trackId: "video", kind: "video", start: 5.7, duration: 2 }),
+    ]);
+    const clamped = updateClipTransition(gapped, "a", { overlap: 0 });
+    const clampedB = clamped.clips.find((clip) => clip.id === "b")!;
+    expect(clampedB.start).toBeCloseTo(1.7, 6);
+    expect(clampedB.start + clampedB.duration).toBeCloseTo(3.7, 6);
+    expect(clamped.clips.find((clip) => clip.id === "c")?.start).toBe(3.7);
+    expect(clamped.clips.find((clip) => clip.id === "d")?.start).toBe(5.7);
+    expect(clamped.clips.find((clip) => clip.id === "a")?.transition).toEqual({
+      type: "crossfade",
+      duration: 0.3,
+      overlap: 0.3,
+    });
+  });
+
+  it("preserves intentional downstream gaps and ripples within 1 ms tolerance", () => {
+    const doc = docWith([
+      makeClip({ id: "a", trackId: "video", kind: "video", start: 0, duration: 2 }),
+      makeClip({ id: "b", trackId: "video", kind: "video", start: 2, duration: 2 }),
+      makeClip({ id: "c", trackId: "video", kind: "video", start: 4.5, duration: 2 }),
+      makeClip({ id: "d", trackId: "video", kind: "video", start: 6.5, duration: 2 }),
+    ]);
+    const next = updateClipTransition(doc, "a", { type: "crossfade", overlap: 0.3 });
+    expect(next.clips.find((clip) => clip.id === "b")?.start).toBeCloseTo(1.7, 6);
+    expect(next.clips.find((clip) => clip.id === "c")?.start).toBe(4.5);
+    expect(next.clips.find((clip) => clip.id === "d")?.start).toBe(6.5);
+    expect(next.clips.find((clip) => clip.id === "c")!.start - (next.clips.find((clip) => clip.id === "b")!.start + 2)).toBeCloseTo(0.8, 6);
+
+    const near = docWith([
+      makeClip({ id: "a", trackId: "video", kind: "video", start: 0, duration: 2 }),
+      makeClip({ id: "b", trackId: "video", kind: "video", start: 2, duration: 2 }),
+      makeClip({ id: "c", trackId: "video", kind: "video", start: 4.0005, duration: 2 }),
+    ]);
+    const nearNext = updateClipTransition(near, "a", { type: "crossfade", overlap: 0.3 });
+    expect(nearNext.clips.find((clip) => clip.id === "c")?.start).toBeCloseTo(3.7005, 6);
+
+    const gapped = docWith([
+      makeClip({ id: "a", trackId: "video", kind: "video", start: 0, duration: 2 }),
+      makeClip({ id: "b", trackId: "video", kind: "video", start: 2, duration: 2 }),
+      makeClip({ id: "c", trackId: "video", kind: "video", start: 4.01, duration: 2 }),
+    ]);
+    const gappedNext = updateClipTransition(gapped, "a", { type: "crossfade", overlap: 0.3 });
+    expect(gappedNext.clips.find((clip) => clip.id === "c")?.start).toBeCloseTo(4.01, 6);
+  });
+
+  it("clamps decreasing overlap so a gapped follower is not overlapped", () => {
+    const doc = docWith([
+      makeClip({ id: "a", trackId: "video", kind: "video", start: 0, duration: 2, transition: { type: "crossfade", duration: 0.5, overlap: 0.5 } }),
+      makeClip({ id: "b", trackId: "video", kind: "video", start: 1.5, duration: 2 }),
+      makeClip({ id: "c", trackId: "video", kind: "video", start: 3.7, duration: 2 }),
+    ]);
+    const next = updateClipTransition(doc, "a", { overlap: 0 });
+    const b = next.clips.find((clip) => clip.id === "b")!;
+    expect(b.start).toBeCloseTo(1.7, 6);
+    expect(b.start + b.duration).toBeCloseTo(3.7, 6);
+    expect(next.clips.find((clip) => clip.id === "c")?.start).toBe(3.7);
+    expect(next.clips.find((clip) => clip.id === "a")?.transition).toEqual({
+      type: "crossfade",
+      duration: 0.3,
+      overlap: 0.3,
+    });
+  });
+
+  it("moves only the neighbor for a transition between the last two clips", () => {
+    const doc = docWith([
+      makeClip({ id: "a", trackId: "video", kind: "video", start: 0, duration: 2 }),
+      makeClip({ id: "b", trackId: "video", kind: "video", start: 2, duration: 2 }),
+      makeClip({ id: "audio", trackId: "audio", kind: "audio", start: 0, duration: 4 }),
+    ]);
+    const next = updateClipTransition(doc, "a", { type: "slide", overlap: 0.5 });
+    expect(next.clips.find((clip) => clip.id === "b")?.start).toBeCloseTo(1.5, 6);
+    expect(next.clips.find((clip) => clip.id === "b")!.start + 2).toBeCloseTo(3.5, 6);
+    expect(next.clips.find((clip) => clip.id === "audio")?.start).toBe(0);
+    expect(next.clips.find((clip) => clip.id === "a")?.transition).toEqual({
+      type: "slide",
+      duration: 0.5,
+      overlap: 0.5,
+    });
+  });
+
+  it("clamps huge overlap against clip durations and never produces negative starts", () => {
+    const doc = docWith([
+      makeClip({ id: "a", trackId: "video", kind: "video", start: 0, duration: 1 }),
+      makeClip({ id: "b", trackId: "video", kind: "video", start: 1, duration: 2 }),
+      makeClip({ id: "c", trackId: "video", kind: "video", start: 3, duration: 2 }),
+    ]);
+    const next = updateClipTransition(doc, "a", { type: "zoom", overlap: 10, duration: 10 });
+    const a = next.clips.find((clip) => clip.id === "a")!;
+    const b = next.clips.find((clip) => clip.id === "b")!;
+    const c = next.clips.find((clip) => clip.id === "c")!;
+    expect(a.transition).toEqual({ type: "zoom", duration: 0.9, overlap: 0.9 });
+    expect(b.start).toBeCloseTo(0.1, 6);
+    expect(b.start).toBeGreaterThanOrEqual(0);
+    expect(b.start + b.duration).toBeCloseTo(2.1, 6);
+    expect(c.start).toBeCloseTo(2.1, 6);
+    expect(c.start + c.duration).toBeCloseTo(4.1, 6);
+    for (const clip of next.clips) {
+      expect(clip.start).toBeGreaterThanOrEqual(0);
+    }
+  });
 });
 
 describe("markers, in/out and loop region", () => {
@@ -1144,6 +1342,75 @@ describe("Stage 5 lyrics integration", () => {
     expect(next.clips[1].start).toBeCloseTo(3.5, 6);
     expect(lineBounds(next)[1]).toEqual([3.5, 4.5]);
     expect(next.clips[1].lyricLineId).toBe("line-2");
+  });
+
+  it("shifts linked lyric lines on downstream clips rippled by a transition", () => {
+    const doc = lyricsDoc([
+      makeClip({ id: "a", trackId: "text", kind: "text", start: 0, duration: 2 }),
+      linkedClip("b", "line-1", 2, 2),
+      linkedClip("c", "line-2", 4, 2),
+    ]);
+    doc.lyrics = normalizeLyrics({
+      version: 1,
+      lines: [
+        {
+          id: "line-1",
+          text: "hello world",
+          words: [
+            { text: "hello", start: 2, end: 3 },
+            { text: "world", start: 3, end: 4 },
+          ],
+        },
+        {
+          id: "line-2",
+          text: "second line",
+          words: [
+            { text: "second", start: 4, end: 5 },
+            { text: "line", start: 5, end: 6 },
+          ],
+        },
+      ],
+    });
+    expect(lineBounds(doc)).toEqual([
+      [2, 4],
+      [4, 6],
+    ]);
+
+    const rippled = updateClipTransition(doc, "a", { type: "crossfade", overlap: 0.5 });
+    expect(rippled.clips.map((clip) => [clip.id, clip.start])).toEqual([
+      ["a", 0],
+      ["b", 1.5],
+      ["c", 3.5],
+    ]);
+    expect(lineBounds(rippled)).toEqual([
+      [1.5, 3.5],
+      [3.5, 5.5],
+    ]);
+    expect(rippled.clips[1].lyricLineId).toBe("line-1");
+    expect(rippled.clips[1].words).toEqual(doc.clips[1].words);
+    expect(rippled.clips[2].lyricLineId).toBe("line-2");
+
+    const restored = updateClipTransition(rippled, "a", { overlap: 0 });
+    expect(restored.clips.map((clip) => [clip.id, clip.start])).toEqual([
+      ["a", 0],
+      ["b", 2],
+      ["c", 4],
+    ]);
+    expect(lineBounds(restored)).toEqual([
+      [2, 4],
+      [4, 6],
+    ]);
+
+    const reloaded = normalizeTimelineDoc(JSON.parse(JSON.stringify(rippled)));
+    expect(reloaded.clips.map((clip) => [clip.id, clip.start])).toEqual([
+      ["a", 0],
+      ["b", 1.5],
+      ["c", 3.5],
+    ]);
+    expect(lineBounds(reloaded)).toEqual([
+      [1.5, 3.5],
+      [3.5, 5.5],
+    ]);
   });
 
   it("keeps linked lyric lines in sync with quantize, align and fit to section", () => {
