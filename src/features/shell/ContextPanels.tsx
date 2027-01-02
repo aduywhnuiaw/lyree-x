@@ -35,7 +35,7 @@ export function LyricsContextPanel({
     <div className="cx-panel">
       <div className="panel-heading">
         <div>
-          <p className="eyebrow">Lyrics</p>
+          <p className="eyebrow">Лирика</p>
           <h2>Тайминги</h2>
         </div>
       </div>
@@ -116,7 +116,7 @@ export function TextContextPanel({
     <div className="cx-panel">
       <div className="panel-heading">
         <div>
-          <p className="eyebrow">Text</p>
+          <p className="eyebrow">Текст</p>
           <h2>Текст</h2>
         </div>
       </div>
@@ -230,7 +230,7 @@ export function PresetsContextPanel() {
     <div className="cx-panel">
       <div className="panel-heading">
         <div>
-          <p className="eyebrow">Presets</p>
+          <p className="eyebrow">Пресеты</p>
           <h2>Пресеты</h2>
         </div>
       </div>
@@ -304,7 +304,7 @@ export function EffectsContextPanel() {
     <div className="cx-panel">
       <div className="panel-heading">
         <div>
-          <p className="eyebrow">Effects</p>
+          <p className="eyebrow">Эффекты</p>
           <h2>Эффекты</h2>
         </div>
       </div>

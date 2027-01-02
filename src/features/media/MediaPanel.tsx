@@ -11,6 +11,10 @@ import {
   Star,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  getEnabledMenuItems,
+  handleMenuNavigation,
+} from "../../lib/focusNavigation";
 import { saveProjectPatch } from "../../lib/projectStore";
 import { formatTimecode } from "../../lib/time";
 import { isTauri } from "../../lib/tauri";
@@ -98,6 +102,24 @@ export function MediaPanel() {
   const itemsRef = useRef<MediaItem[]>([]);
   const busyRef = useRef(false);
   const loadTokenRef = useRef(0);
+  const mediaPanelRef = useRef<HTMLDivElement | null>(null);
+  const mediaMenuRef = useRef<HTMLDivElement | null>(null);
+  const mediaMenuReturnFocusRef = useRef<HTMLElement | null>(null);
+
+  function closeMediaMenu(restoreFocus = false) {
+    setMediaMenu(null);
+    if (!restoreFocus) {
+      mediaMenuReturnFocusRef.current = null;
+      return;
+    }
+    const target = mediaMenuReturnFocusRef.current;
+    mediaMenuReturnFocusRef.current = null;
+    if (target && target.isConnected) {
+      target.focus({ preventScroll: true });
+    } else {
+      mediaPanelRef.current?.focus({ preventScroll: true });
+    }
+  }
 
   const totalDuration = useMemo(
     () => items.reduce((sum, item) => sum + (item.duration ?? 0), 0),
@@ -202,9 +224,11 @@ export function MediaPanel() {
     if (!mediaMenu) {
       return;
     }
+    getEnabledMenuItems(mediaMenuRef.current)[0]?.focus?.();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setMediaMenu(null);
+        event.preventDefault();
+        closeMediaMenu(true);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -353,7 +377,7 @@ export function MediaPanel() {
     const selected = await open({
       title: "Перепривязать медиа",
       multiple: false,
-      filters: [{ name: "Media", extensions: mediaExtensions }],
+      filters: [{ name: "Медиа", extensions: mediaExtensions }],
     });
     if (!selected) {
       return;
@@ -487,7 +511,7 @@ export function MediaPanel() {
   }
 
   return (
-    <div className="media-panel">
+    <div ref={mediaPanelRef} tabIndex={-1} className="media-panel">
       <div className="panel-heading">
         <div>
           <p className="eyebrow">Библиотека</p>
@@ -502,7 +526,7 @@ export function MediaPanel() {
       </button>
 
       {busy && (
-        <div className="import-progress">
+        <div className="import-progress" role="status" aria-live="polite">
           <div className="import-progress-head">
             <span>
               {progress?.phase === "scanning"
@@ -586,6 +610,11 @@ export function MediaPanel() {
                 onContextMenu={(event) => {
                   event.preventDefault();
                   event.stopPropagation();
+                  const active = document.activeElement;
+                  mediaMenuReturnFocusRef.current =
+                    active instanceof HTMLElement && active !== document.body
+                      ? active
+                      : null;
                   setMediaMenu({ x: event.clientX, y: event.clientY, item });
                 }}
               >
@@ -672,10 +701,11 @@ export function MediaPanel() {
         <>
           <div
             className="tl-menu-backdrop"
-            onMouseDown={() => setMediaMenu(null)}
+            onMouseDown={() => closeMediaMenu()}
             onContextMenu={(event) => event.preventDefault()}
           />
           <div
+            ref={mediaMenuRef}
             className="tl-context-menu"
             role="menu"
             aria-label="Действия с активом"
@@ -684,6 +714,16 @@ export function MediaPanel() {
               top: Math.min(mediaMenu.y, Math.max(8, window.innerHeight - 260)),
             }}
             onMouseDown={(event) => event.stopPropagation()}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                event.preventDefault();
+                event.stopPropagation();
+                closeMediaMenu(true);
+              } else if (handleMenuNavigation(event.currentTarget, event.key)) {
+                event.preventDefault();
+                event.stopPropagation();
+              }
+            }}
           >
             <button
               className="tl-menu-item"
@@ -692,7 +732,7 @@ export function MediaPanel() {
               disabled={missing.has(mediaMenu.item.path)}
               onClick={() => {
                 addToTimeline(mediaMenu.item);
-                setMediaMenu(null);
+                closeMediaMenu(true);
               }}
             >
               Добавить на таймлайн
@@ -705,7 +745,7 @@ export function MediaPanel() {
                 disabled={missing.has(mediaMenu.item.path) || sceneBusy === mediaMenu.item.id}
                 onClick={() => {
                   void detectItemScenes(mediaMenu.item);
-                  setMediaMenu(null);
+                  closeMediaMenu(true);
                 }}
               >
                 {sceneBusy === mediaMenu.item.id ? "Поиск сцен…" : "Найти сцены"}
@@ -718,7 +758,7 @@ export function MediaPanel() {
               role="menuitem"
               onClick={() => {
                 toggleFavorite(mediaMenu.item.id);
-                setMediaMenu(null);
+                closeMediaMenu(true);
               }}
             >
               {favoriteIds.has(mediaMenu.item.id) ? "Убрать из избранного" : "В избранное"}
@@ -729,7 +769,7 @@ export function MediaPanel() {
               role="menuitem"
               onClick={() => {
                 toggleBanned(mediaMenu.item.id);
-                setMediaMenu(null);
+                closeMediaMenu(true);
               }}
             >
               {banned.has(mediaMenu.item.id) ? "Вернуть в пул" : "Исключить"}
@@ -743,7 +783,7 @@ export function MediaPanel() {
                   role="menuitem"
                   onClick={() => {
                     void relinkItem(mediaMenu.item);
-                    setMediaMenu(null);
+                    closeMediaMenu(true);
                   }}
                 >
                   Перепривязать файл…

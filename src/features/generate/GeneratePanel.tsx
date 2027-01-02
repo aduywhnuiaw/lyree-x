@@ -438,7 +438,7 @@ export function GeneratePanel() {
       await navigator.clipboard.writeText(String(seed));
       setCopied(true);
     } catch {
-      setMessage("Не удалось скопировать seed");
+      setMessage("Не удалось скопировать сид");
     }
   }
 
@@ -525,7 +525,7 @@ export function GeneratePanel() {
     ? `${Math.round(doc.analysis.bpm)} BPM · ${pluralizeRu(sections.length, "секция", "секции", "секций")}`
     : `Без анализа · ${Math.round(doc.settings.bpm)} BPM`;
   const modeLabel =
-    activePlan?.mode === "scenes" ? "сцены" : activePlan?.mode === "beat-slice" ? "beat-slice" : "—";
+    activePlan?.mode === "scenes" ? "сцены" : activePlan?.mode === "beat-slice" ? "бит-слайс" : "—";
 
   return (
     <div className="generate-panel">
@@ -655,7 +655,7 @@ export function GeneratePanel() {
           >
             <option value="auto">Авто</option>
             <option value="scenes">Сцены</option>
-            <option value="beat-slice">Beat-slice</option>
+            <option value="beat-slice">Бит-слайс</option>
           </select>
         </label>
       </div>

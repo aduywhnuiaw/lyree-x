@@ -740,7 +740,7 @@ export function ExportDialog({ open, onOpenChange, projectName, returnFocusRef }
         >
           <header className="timing-head">
             <div>
-              <p className="eyebrow">Stage 10 · Export</p>
+              <p className="eyebrow">Экспорт</p>
               <Dialog.Title asChild>
                 <h2>Экспорт видео</h2>
               </Dialog.Title>
@@ -1019,7 +1019,7 @@ export function ExportDialog({ open, onOpenChange, projectName, returnFocusRef }
                 </button>
               </div>
               {notice && (
-                <div className="export-notice" role="status">
+                <div className="export-notice" role="status" aria-live="polite">
                   <span>{notice}</span>
                   <button
                     className="icon-button"

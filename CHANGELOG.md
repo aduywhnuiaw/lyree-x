@@ -10,6 +10,13 @@ The format follows Keep a Changelog and Semantic Versioning.
 - The Lyrics/timings panel no longer sits open under the preview by default: it starts hidden, the Timeline «Тайминги» pill toggles it (active state, `aria-expanded`, `aria-controls`, tooltip), and the panel chevron collapses it back. When closed the preview grows from ~206 px to ~472 px at 1440×900; clicking the rail «Тайминги» still opens the timing editor explicitly.
 - QA updated: `scripts/polish-a11y-check.mjs` now asserts the hidden-by-default + timeline-toggle + chevron-collapse cycle, and the Stage 5 QA scripts open the panel via the Timeline button after reloads.
 
+### Wave 2 audit polish (2027-01-02)
+
+- Localization completion: Clip inspector labels/aria/options (blend modes, transitions, clip kind), Whisper «Извлечь тайминги» trigger/title/review/model filter, Pulse preset display names «Спокойно/Баланс/Энергия» (ids unchanged), LyricsPanel eyebrow «Лирика» + placeholders «слово/начало/конец», context-panel eyebrows, «Стабильная» channel badge, «Экспорт» dialog eyebrow, FX labels and shortcut copy; polish probe scans default screen, Whisper dialog and clip inspector for leftover English chrome.
+- Roving keyboard focus for Edit/clip/lane/marker/media/File/Project menus and the marker list (ArrowUp/Down/Home/End, disabled entries skipped, Enter/Space activation, Escape closes and returns focus), plus Tab focus trap + focus restore for the `?` shortcuts dialog via shared `src/lib/focusNavigation.ts`.
+- `FadingName` recalculates truncation fade on width changes with `ResizeObserver`; live regions added for LyricsPanel status/whisper note, media import progress, Export and Whisper notices; dead legacy `TimingsDialog` and unused `SettingsContextPanel` removed.
+- Typography floor raised for visible ruler ticks (9 px), track buttons/counts, clips, markers, section/media chips, lyrics/context/inspector/Whisper labels (mostly 10 px) without toolbar/lyrics-header overflow at 1440×900, 1440×800 and 1280×800; probe adds typography floor, FadingName and menu-focus checks alongside the `lyricsToggle` check.
+
 ### Stage 7 — Whisper transcription (2027-01-02)
 
 - `lyree-whisper` crate: real local whisper.cpp backend via `whisper-rs 0.16`/`whisper-rs-sys 0.15` (CPU default, optional `vulkan` feature), deterministic offline `mock` feature, model discovery (`app_local_data_dir()/models`, legacy `%LOCALAPPDATA%\Lyree X\models`, `LYREE_MODELS_DIR`, `LYREE_WHISPER_MODEL`, UI-selected file), language auto/explicit, token-level word timings with byte-safe grouping and confidence, raw-transcript cache keyed by media+model+language, cooperative cancel and monotonic progress.

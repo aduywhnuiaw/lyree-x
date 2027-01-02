@@ -245,29 +245,29 @@ export const FX_LANE_HEIGHT = 40;
 export const RULER_HEIGHT = 34;
 export const MIN_CLIP_DURATION = 0.1;
 export const BLEND_MODES: { value: BlendMode; label: string }[] = [
-  { value: "normal", label: "Normal" },
-  { value: "multiply", label: "Multiply" },
-  { value: "screen", label: "Screen" },
-  { value: "overlay", label: "Overlay" },
-  { value: "soft-light", label: "Soft light" },
-  { value: "lighten", label: "Lighten" },
-  { value: "darken", label: "Darken" },
-  { value: "add", label: "Add" },
+  { value: "normal", label: "Обычный" },
+  { value: "multiply", label: "Умножение" },
+  { value: "screen", label: "Экран" },
+  { value: "overlay", label: "Перекрытие" },
+  { value: "soft-light", label: "Мягкий свет" },
+  { value: "lighten", label: "Осветление" },
+  { value: "darken", label: "Затемнение" },
+  { value: "add", label: "Сложение" },
 ];
 export const TRANSITION_TYPES: { value: TransitionType; label: string }[] = [
-  { value: "crossfade", label: "Crossfade" },
-  { value: "dip-black", label: "Dip to black" },
-  { value: "dip-white", label: "Dip to white" },
-  { value: "glitch", label: "Glitch" },
-  { value: "slide", label: "Slide" },
-  { value: "zoom", label: "Zoom" },
-  { value: "whip", label: "Whip pan" },
+  { value: "crossfade", label: "Кроссфейд" },
+  { value: "dip-black", label: "Затемнение в чёрный" },
+  { value: "dip-white", label: "Затемнение в белый" },
+  { value: "glitch", label: "Глитч" },
+  { value: "slide", label: "Сдвиг" },
+  { value: "zoom", label: "Приближение" },
+  { value: "whip", label: "Резкая панорама" },
 ];
 export const OVERLAY_KINDS: { value: OverlayKind; label: string; title: string }[] = [
-  { value: "grain", label: "Grain", title: "Зерно" },
-  { value: "light-leak", label: "Leak", title: "Световой засвет" },
+  { value: "grain", label: "Зерно", title: "Зерно" },
+  { value: "light-leak", label: "Засвет", title: "Световой засвет" },
   { value: "vhs", label: "VHS", title: "VHS" },
-  { value: "glitch", label: "Glitch", title: "Глитч" },
+  { value: "glitch", label: "Глитч", title: "Глитч" },
 ];
 export const SNAP_MODES: { value: SnapMode; label: string }[] = [
   { value: "bar", label: "Такт" },

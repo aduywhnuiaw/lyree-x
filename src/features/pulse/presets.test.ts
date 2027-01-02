@@ -28,6 +28,15 @@ describe("pulse presets and curve", () => {
     expect(PULSE_PRESETS.calm.maxShot).toBeGreaterThan(PULSE_PRESETS.hype.maxShot);
   });
 
+  it("keeps stable ids with Russian display labels", () => {
+    expect(PULSE_PRESET_LIST.map((preset) => preset.id)).toEqual(["calm", "balanced", "hype"]);
+    expect(PULSE_PRESET_LIST.map((preset) => preset.label)).toEqual([
+      "Спокойно",
+      "Баланс",
+      "Энергия",
+    ]);
+  });
+
   it("builds a curve tied to energy frames", () => {
     const curve = buildPulseCurve(analysis, "balanced", 0.6);
     expect(curve.timeBase).toBe("media");

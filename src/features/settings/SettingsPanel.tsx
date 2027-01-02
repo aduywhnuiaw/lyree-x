@@ -24,7 +24,7 @@ export function SettingsPanel({ updater, onOpenUpdate }: SettingsPanelProps) {
         <span className="field-label">Версия приложения</span>
         <div className="settings-version">
           <strong className="mono">{view.versionLabel}</strong>
-          <span className="badge">Stable</span>
+          <span className="badge">Стабильная</span>
         </div>
         <p className="settings-note">
           Канал обновлений: только опубликованные стабильные релизы. Черновики и

@@ -196,10 +196,11 @@ too.
 
 ### Stage 5 integration (canonical `LyricsDoc` / `LyricsPanel`)
 
-Stage 5 retired the old `TimingsDialog` flow. Lyrics/timings now live in
-`timeline.lyrics` (`LyricsDoc` from `src/features/lyrics/model.ts`) rendered by
-`LyricsPanel`, and Whisper is launched from the **“Extract timings”** button in
-the LyricsPanel header (and its empty state). It opens `WhisperDialog`
+Stage 5 retired the old `TimingsDialog` flow (the unused legacy component was
+removed in the polish pass). Lyrics/timings now live in `timeline.lyrics`
+(`LyricsDoc` from `src/features/lyrics/model.ts`) rendered by `LyricsPanel`,
+and Whisper is launched from the **«Извлечь тайминги»** button in the
+LyricsPanel header (and its empty state). It opens `WhisperDialog`
 (`src/features/whisper/WhisperDialog.tsx`), a Radix modal wrapping the same
 `WhisperPanel` review UI.
 

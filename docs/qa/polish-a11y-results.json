@@ -1,5 +1,5 @@
 {
-  "startedAt": "2027-01-02T10:29:11.239Z",
+  "startedAt": "2027-01-02T11:13:41.048Z",
   "checks": {
     "exportDialog": {
       "role": "dialog",
@@ -64,6 +64,7 @@
           "menuitem",
           "menuitem",
           "menuitem",
+          "menuitem",
           "menuitem"
         ],
         "triggerHaspopup": "menu",
@@ -92,14 +93,14 @@
       },
       "whisperDialog": {
         "role": "dialog",
-        "labelledby": "Extract timings",
+        "labelledby": "Извлечь тайминги",
         "tabTrapAllInside": true,
         "uniqueStops": 8,
         "closedByEscape": true,
         "focusAfterClose": {
           "tag": "BUTTON",
           "className": "ghost lyr-btn whisper-lyr-trigger",
-          "label": "Extract timings",
+          "label": "Извлечь тайминги",
           "inDialog": false,
           "inMenu": false
         }
@@ -357,7 +358,7 @@
           "ariaCurrent": "page",
           "visibleViewCount": 1,
           "heading": "Тайминги",
-          "eyebrow": "Lyrics",
+          "eyebrow": "Лирика",
           "hasPlaceholder": false,
           "hasControls": 1,
           "lyricsPanelOpen": true,
@@ -371,7 +372,7 @@
           "ariaCurrent": "page",
           "visibleViewCount": 1,
           "heading": "Текст",
-          "eyebrow": "Text",
+          "eyebrow": "Текст",
           "hasPlaceholder": false,
           "hasControls": 4,
           "lyricsPanelOpen": true,
@@ -385,7 +386,7 @@
           "ariaCurrent": "page",
           "visibleViewCount": 1,
           "heading": "Эффекты",
-          "eyebrow": "Effects",
+          "eyebrow": "Эффекты",
           "hasPlaceholder": true,
           "hasControls": 0,
           "lyricsPanelOpen": true,
@@ -399,7 +400,7 @@
           "ariaCurrent": "page",
           "visibleViewCount": 1,
           "heading": "Пресеты",
-          "eyebrow": "Presets",
+          "eyebrow": "Пресеты",
           "hasPlaceholder": false,
           "hasControls": 14,
           "lyricsPanelOpen": true,
@@ -955,7 +956,7 @@
           }
         ],
         "markerListButton": {
-          "w": 50,
+          "w": 51,
           "h": 24
         },
         "mediaFavoriteButton": {
@@ -1021,6 +1022,604 @@
       "lyricsPanelAfter": {
         "cxStats": "1 строка 1 слово",
         "badPlural": false
+      }
+    },
+    "wave2": {
+      "menus": {
+        "file": {
+          "first": {
+            "tag": "BUTTON",
+            "className": "file-menu-item",
+            "text": "Новый проект",
+            "label": "Новый проект",
+            "inMenu": true,
+            "menuLabel": "Меню файла",
+            "disabled": false
+          },
+          "end": {
+            "tag": "BUTTON",
+            "className": "file-menu-item file-menu-project ",
+            "text": "Очень длинное название проекта для проверки затухания имени ",
+            "label": "Очень длинное название проекта для проверки затухания имени ",
+            "inMenu": true,
+            "menuLabel": "Меню файла",
+            "disabled": false
+          },
+          "home": {
+            "tag": "BUTTON",
+            "className": "file-menu-item",
+            "text": "Новый проект",
+            "label": "Новый проект",
+            "inMenu": true,
+            "menuLabel": "Меню файла",
+            "disabled": false
+          },
+          "closed": true,
+          "afterEscape": {
+            "tag": "BUTTON",
+            "className": "app-menu-item ",
+            "text": "ФАЙЛ",
+            "label": "ФАЙЛ",
+            "inMenu": false,
+            "menuLabel": null,
+            "disabled": false
+          }
+        },
+        "project": {
+          "first": {
+            "tag": "BUTTON",
+            "className": "file-menu-item file-menu-project ",
+            "text": "Night Drive (final cut).lyrx",
+            "label": "Night Drive (final cut).lyrx",
+            "inMenu": true,
+            "menuLabel": "Список проектов",
+            "disabled": false
+          },
+          "second": {
+            "tag": "BUTTON",
+            "className": "file-menu-item file-menu-project ",
+            "text": "Recovered project.lyrx",
+            "label": "Recovered project.lyrx",
+            "inMenu": true,
+            "menuLabel": "Список проектов",
+            "disabled": false
+          },
+          "closed": true,
+          "afterEscape": {
+            "tag": "BUTTON",
+            "className": "project-chip ",
+            "text": "Без названия ЧЕРНОВИК",
+            "label": "Проект: Без названия",
+            "inMenu": false,
+            "menuLabel": null,
+            "disabled": false
+          }
+        },
+        "edit": {
+          "open": true,
+          "role": "menu",
+          "disabledCount": 11,
+          "first": {
+            "tag": "BUTTON",
+            "className": "tl-menu-item",
+            "text": "Показать инспектор клипа",
+            "label": "Показать инспектор клипа",
+            "inMenu": true,
+            "menuLabel": "Меню правки",
+            "disabled": false
+          },
+          "skipDisabled": {
+            "tag": "BUTTON",
+            "className": "tl-menu-item",
+            "text": "Точка входа на плейхеде I",
+            "label": "Точка входа на плейхеде I",
+            "inMenu": true,
+            "menuLabel": "Меню правки",
+            "disabled": false
+          },
+          "back": {
+            "tag": "BUTTON",
+            "className": "tl-menu-item",
+            "text": "Показать инспектор клипа",
+            "label": "Показать инспектор клипа",
+            "inMenu": true,
+            "menuLabel": "Меню правки",
+            "disabled": false
+          },
+          "end": {
+            "tag": "BUTTON",
+            "className": "tl-menu-item",
+            "text": "Горячие клавиши ?",
+            "label": "Горячие клавиши ?",
+            "inMenu": true,
+            "menuLabel": "Меню правки",
+            "disabled": false
+          },
+          "home": {
+            "tag": "BUTTON",
+            "className": "tl-menu-item",
+            "text": "Показать инспектор клипа",
+            "label": "Показать инспектор клипа",
+            "inMenu": true,
+            "menuLabel": "Меню правки",
+            "disabled": false
+          },
+          "closed": true,
+          "afterEscape": {
+            "tag": "BUTTON",
+            "className": "tool-pill ",
+            "text": "Правка",
+            "label": "Меню правки",
+            "inMenu": false,
+            "menuLabel": null,
+            "disabled": false
+          },
+          "enter": {
+            "menuClosed": true,
+            "inspectorOpen": true,
+            "focus": {
+              "tag": "BUTTON",
+              "className": "tool-pill ",
+              "text": "Правка",
+              "label": "Меню правки",
+              "inMenu": false,
+              "menuLabel": null,
+              "disabled": false
+            }
+          }
+        },
+        "markerList": {
+          "open": {
+            "tag": "BUTTON",
+            "className": "icon-button",
+            "text": "",
+            "label": "Добавить маркер",
+            "inMenu": true,
+            "menuLabel": "Список маркеров",
+            "disabled": false
+          },
+          "end": {
+            "tag": "BUTTON",
+            "className": "tl-marker-remove",
+            "text": "",
+            "label": "Удалить маркер M2",
+            "inMenu": true,
+            "menuLabel": "Список маркеров",
+            "disabled": false
+          },
+          "home": {
+            "tag": "BUTTON",
+            "className": "icon-button",
+            "text": "",
+            "label": "Добавить маркер",
+            "inMenu": true,
+            "menuLabel": "Список маркеров",
+            "disabled": false
+          },
+          "firstRow": {
+            "tag": "BUTTON",
+            "className": "tl-marker-jump",
+            "text": "M1 00:08.000",
+            "label": "M1 00:08.000",
+            "inMenu": true,
+            "menuLabel": "Список маркеров",
+            "disabled": false
+          },
+          "space": {
+            "closed": true,
+            "focus": {
+              "tag": "BUTTON",
+              "className": "tl-marker-list-button",
+              "text": "2",
+              "label": "Список маркеров: 2",
+              "inMenu": false,
+              "menuLabel": null,
+              "disabled": false
+            },
+            "playhead": "00:08.000"
+          },
+          "escape": {
+            "closed": true,
+            "focus": {
+              "tag": "BUTTON",
+              "className": "tl-marker-list-button",
+              "text": "2",
+              "label": "Список маркеров: 2",
+              "inMenu": false,
+              "menuLabel": null,
+              "disabled": false
+            }
+          }
+        },
+        "clipContext": {
+          "open": {
+            "tag": "BUTTON",
+            "className": "tl-menu-item",
+            "text": "Копировать",
+            "label": "Копировать",
+            "inMenu": true,
+            "menuLabel": "Меню клипа",
+            "disabled": false
+          },
+          "walk": [
+            "Вырезать",
+            "Дублировать",
+            "Ripple-удаление",
+            "Удалить",
+            "Заблокировать клип",
+            "Свойства клипа…",
+            "Заблокировать дорожку",
+            "Копировать",
+            "Вырезать",
+            "Дублировать",
+            "Ripple-удаление",
+            "Удалить"
+          ],
+          "disabledFocused": false,
+          "home": {
+            "tag": "BUTTON",
+            "className": "tl-menu-item",
+            "text": "Копировать",
+            "label": "Копировать",
+            "inMenu": true,
+            "menuLabel": "Меню клипа",
+            "disabled": false
+          },
+          "escape": {
+            "closed": true,
+            "focus": {
+              "tag": "SECTION",
+              "className": "timeline tl-timeline tool-select ",
+              "text": "Такт 1/2 1/4 1/8 1/16 1/32 Триоль Кадр Выкл Правка 48 00:08.",
+              "label": "Такт 1/2 1/4 1/8 1/16 1/32 Триоль Кадр Выкл Правка 48 00:08.",
+              "inMenu": false,
+              "menuLabel": null,
+              "disabled": null
+            }
+          }
+        },
+        "laneContext": {
+          "open": {
+            "tag": "BUTTON",
+            "className": "tl-menu-item",
+            "text": "Добавить маркер сюда",
+            "label": "Добавить маркер сюда",
+            "inMenu": true,
+            "menuLabel": "Меню дорожки",
+            "disabled": false
+          },
+          "info": {
+            "label": "Меню дорожки",
+            "items": [
+              {
+                "text": "Вставить сюда",
+                "disabled": true
+              },
+              {
+                "text": "Добавить маркер сюда",
+                "disabled": false
+              },
+              {
+                "text": "Выделить всё",
+                "disabled": false
+              },
+              {
+                "text": "Снять выделение",
+                "disabled": false
+              }
+            ]
+          },
+          "second": {
+            "tag": "BUTTON",
+            "className": "tl-menu-item",
+            "text": "Выделить всё",
+            "label": "Выделить всё",
+            "inMenu": true,
+            "menuLabel": "Меню дорожки",
+            "disabled": false
+          },
+          "escape": {
+            "closed": true,
+            "focus": {
+              "tag": "SECTION",
+              "className": "timeline tl-timeline tool-select ",
+              "text": "Такт 1/2 1/4 1/8 1/16 1/32 Триоль Кадр Выкл Правка 48 00:08.",
+              "label": "Такт 1/2 1/4 1/8 1/16 1/32 Триоль Кадр Выкл Правка 48 00:08.",
+              "inMenu": false,
+              "menuLabel": null,
+              "disabled": null
+            }
+          }
+        },
+        "markerContext": {
+          "open": {
+            "tag": "BUTTON",
+            "className": "tl-menu-item",
+            "text": "Перейти к M1",
+            "label": "Перейти к M1",
+            "inMenu": true,
+            "menuLabel": "Меню маркера",
+            "disabled": false
+          },
+          "escape": {
+            "closed": true,
+            "focus": {
+              "tag": "BUTTON",
+              "className": "tl-marker",
+              "text": "M1",
+              "label": "M1",
+              "inMenu": false,
+              "menuLabel": null,
+              "disabled": false
+            }
+          }
+        },
+        "mediaContext": {
+          "open": {
+            "tag": "BUTTON",
+            "className": "tl-menu-item",
+            "text": "Добавить на таймлайн",
+            "label": "Добавить на таймлайн",
+            "inMenu": true,
+            "menuLabel": "Действия с активом",
+            "disabled": false
+          },
+          "second": {
+            "tag": "BUTTON",
+            "className": "tl-menu-item",
+            "text": "Найти сцены",
+            "label": "Найти сцены",
+            "inMenu": true,
+            "menuLabel": "Действия с активом",
+            "disabled": false
+          },
+          "escape": {
+            "closed": true,
+            "focus": {
+              "tag": "DIV",
+              "className": "media-panel",
+              "text": "БИБЛИОТЕКА Медиа 4 Импорт папки ПУЛ 4 актива · 01:00 chorus_",
+              "label": "БИБЛИОТЕКА Медиа 4 Импорт папки ПУЛ 4 актива · 01:00 chorus_",
+              "inMenu": false,
+              "menuLabel": null,
+              "disabled": null
+            }
+          }
+        }
+      },
+      "shortcuts": {
+        "item": {
+          "tag": "BUTTON",
+          "className": "tl-menu-item",
+          "text": "Горячие клавиши ?",
+          "label": "Горячие клавиши ?",
+          "inMenu": true,
+          "menuLabel": "Меню правки",
+          "disabled": false
+        },
+        "open": {
+          "role": "dialog",
+          "ariaModal": "true",
+          "activeInside": true,
+          "activeLabel": "Закрыть справку"
+        },
+        "tabTrapAllInside": true,
+        "tabStops": 6,
+        "escape": {
+          "closed": true,
+          "focus": {
+            "tag": "BUTTON",
+            "className": "tool-pill ",
+            "text": "Правка",
+            "label": "Меню правки",
+            "inMenu": false,
+            "menuLabel": null,
+            "disabled": false
+          }
+        }
+      },
+      "localization": {
+        "presetLabels": [
+          "Спокойно",
+          "Баланс",
+          "Энергия"
+        ],
+        "generateEyebrow": "Pulse-движок",
+        "defaultEnglish": {
+          "texts": [],
+          "attrs": []
+        },
+        "eyebrows": {
+          "lyrics": "Лирика",
+          "text": "Текст",
+          "effects": "Эффекты",
+          "presets": "Пресеты"
+        },
+        "settingsBadge": "Стабильная",
+        "whisper": {
+          "triggerText": "Извлечь тайминги",
+          "title": "Извлечь тайминги",
+          "reviewEyebrow": "Проверка",
+          "actionText": "Извлечь тайминги",
+          "emptyText": "Выберите аудио, при желании вставьте текст песни и нажмите «Извлечь тайминги». Whisper работает локально, без сети; модель ищется в папке моделей или выбирается вручную.",
+          "english": {
+            "texts": [],
+            "attrs": []
+          },
+          "focusAfterClose": {
+            "tag": "BUTTON",
+            "className": "ghost lyr-btn whisper-lyr-trigger",
+            "label": "Извлечь тайминги",
+            "inDialog": false,
+            "inMenu": false
+          }
+        },
+        "lyrics": {
+          "eyebrow": "Лирика",
+          "placeholders": {
+            "word": "слово",
+            "start": "начало",
+            "end": "конец"
+          },
+          "statusLive": {
+            "text": "Текстовые клипы синхронизированы",
+            "role": "status",
+            "live": "polite"
+          }
+        },
+        "clipInspector": {
+          "eyebrow": "Клип · Видео",
+          "headings": [
+            "Трансформация",
+            "Композитинг",
+            "Время",
+            "Цвет",
+            "Переход → следующий клип"
+          ],
+          "blendOptions": [
+            "Обычный",
+            "Умножение",
+            "Экран",
+            "Перекрытие",
+            "Мягкий свет",
+            "Осветление",
+            "Затемнение",
+            "Сложение"
+          ],
+          "transitionOptions": [
+            "Нет",
+            "Кроссфейд",
+            "Затемнение в чёрный",
+            "Затемнение в белый",
+            "Глитч",
+            "Сдвиг",
+            "Приближение",
+            "Резкая панорама"
+          ],
+          "labels": [
+            "Масштаб",
+            "Поворот",
+            "Непрозрачность",
+            "Скорость",
+            "Яркость",
+            "Контраст",
+            "Насыщенность",
+            "Оттенок",
+            "Перекрытие"
+          ]
+        },
+        "clipEnglish": {
+          "texts": [],
+          "attrs": []
+        },
+        "exportEyebrow": "Экспорт"
+      },
+      "typography": {
+        "fontSizes": {
+          "rulerBar": 10,
+          "rulerTime": 9,
+          "trackButton": 10,
+          "trackCount": 10,
+          "clipLabel": 10,
+          "markerLabel": 10,
+          "sectionChip": 10,
+          "mediaBadge": 10,
+          "mediaMeta": 10
+        },
+        "smallTextGroups": 4,
+        "smallTextElements": 40,
+        "smallTextTop": [
+          {
+            "key": "tl-ruler-time@9px",
+            "count": 32
+          },
+          {
+            "key": "mono@9.5px",
+            "count": 4
+          },
+          {
+            "key": "ghost@0px",
+            "count": 2
+          },
+          {
+            "key": "mono@9px",
+            "count": 2
+          }
+        ],
+        "trackLabels": [
+          {
+            "name": "Текст",
+            "controlsInside": true,
+            "labelHeight": 56
+          },
+          {
+            "name": "Видео",
+            "controlsInside": true,
+            "labelHeight": 56
+          },
+          {
+            "name": "Аудио",
+            "controlsInside": true,
+            "labelHeight": 56
+          },
+          {
+            "name": "SFX",
+            "controlsInside": true,
+            "labelHeight": 56
+          }
+        ],
+        "lyricsHeadOverflow": 0,
+        "rulerTimeWidth": 27,
+        "layout1280": {
+          "htmlOverflow": 0,
+          "toolbarOverflowsX": false,
+          "toolbarHeight": 61,
+          "lyricsHeadOverflow": 0
+        }
+      },
+      "fadingName": {
+        "initial": {
+          "faded": true,
+          "overflow": true
+        },
+        "chip": {
+          "text": "Очень длинное название проекта для проверки затухания имени и ResizeObserver 2027",
+          "title": "Очень длинное название проекта для проверки затухания имени и ResizeObserver 2027",
+          "expected": "Очень длинное название проекта для проверки затухания имени и ResizeObserver 2027",
+          "faded": true,
+          "overflow": true,
+          "ariaLabel": "Проект: Очень длинное название проекта для проверки затухания имени и ResizeObserver 2027"
+        },
+        "afterResize": {
+          "faded": false,
+          "overflow": false,
+          "clientWidth": 787
+        }
+      },
+      "liveRegions": {
+        "lyricsStatus": {
+          "text": "Текстовые клипы синхронизированы",
+          "role": "status",
+          "live": "polite"
+        },
+        "mediaImportProgress": "role=status aria-live=polite (static)",
+        "whisperNote": "role=status aria-live=polite (static)"
+      },
+      "pass": {
+        "fileMenu": true,
+        "projectMenu": true,
+        "editMenu": true,
+        "markerList": true,
+        "clipContext": true,
+        "laneContext": true,
+        "markerContext": true,
+        "mediaContext": true,
+        "shortcutsDialog": true,
+        "englishScan": true,
+        "translatedStrings": true,
+        "typographyFloor": true,
+        "fadingName": true,
+        "liveRegions": true
       }
     },
     "interactionStates": [
@@ -1250,6 +1849,30 @@
     },
     {
       "label": "empty-state",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "csp": []
+    },
+    {
+      "label": "wave2-menus",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "csp": []
+    },
+    {
+      "label": "wave2-localization",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "csp": []
+    },
+    {
+      "label": "wave2-typography",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "csp": []
+    },
+    {
+      "label": "wave2-fading-name",
       "consoleErrors": [],
       "pageErrors": [],
       "csp": []

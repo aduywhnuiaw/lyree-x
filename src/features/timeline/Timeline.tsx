@@ -60,6 +60,12 @@ import {
 import { fromLegacyTimings } from "../lyrics/parse";
 import { saveProjectPatch } from "../../lib/projectStore";
 import { formatTimecode } from "../../lib/time";
+import {
+  getEnabledMenuItems,
+  getFocusableElements,
+  handleMenuNavigation,
+  trapFocusIndex,
+} from "../../lib/focusNavigation";
 import { hasOpenDialog, isTypingTarget } from "../../lib/keyboard";
 import { pluralizeRu } from "../../lib/plural";
 import { isTauri } from "../../lib/tauri";
@@ -297,8 +303,8 @@ const SHORTCUT_GROUPS: { title: string; items: { keys: string; label: string }[]
     title: "Инструменты",
     items: [
       { keys: "V", label: "Выделение" },
-      { keys: "B", label: "Ножницы (blade)" },
-      { keys: "Y", label: "Слип (Slip)" },
+      { keys: "B", label: "Ножницы" },
+      { keys: "Y", label: "Слип" },
       { keys: "U", label: "Ripple-трим" },
       { keys: "Shift + край клипа", label: "Ripple-трим без смены инструмента" },
       { keys: "Alt при перетаскивании", label: "Отключить привязку" },
@@ -322,10 +328,10 @@ const SHORTCUT_GROUPS: { title: string; items: { keys: string; label: string }[]
   {
     title: "Регионы и выравнивание",
     items: [
-      { keys: "I / O", label: "In / Out на плейхеде" },
-      { keys: "Shift + I / Shift + O", label: "Очистить In/Out" },
-      { keys: "R", label: "Регион цикла из In/Out или выделения" },
-      { keys: "Shift + R", label: "Очистить loop region" },
+      { keys: "I / O", label: "Точки входа/выхода на плейхеде" },
+      { keys: "Shift + I / Shift + O", label: "Очистить точки входа/выхода" },
+      { keys: "R", label: "Регион цикла из входа/выхода или выделения" },
+      { keys: "Shift + R", label: "Очистить регион цикла" },
       { keys: "Q", label: "Квантовать выделение по сетке" },
       { keys: "F", label: "Вписать выделение в секцию" },
       { keys: "?", label: "Эта справка" },
@@ -566,6 +572,15 @@ export function Timeline({ timingsOpen = false, onOpenTimings }: TimelineProps) 
   const clickContextRef = useRef<AudioContext | null>(null);
   const clipboardRef = useRef<Clip[]>([]);
   const markerMenuRef = useRef<HTMLDivElement | null>(null);
+  const markerMenuElRef = useRef<HTMLDivElement | null>(null);
+  const markerButtonRef = useRef<HTMLButtonElement | null>(null);
+  const editMenuRef = useRef<HTMLDivElement | null>(null);
+  const editMenuButtonRef = useRef<HTMLButtonElement | null>(null);
+  const contextMenuRef = useRef<HTMLDivElement | null>(null);
+  const timelineSectionRef = useRef<HTMLElement | null>(null);
+  const menuReturnFocusRef = useRef<HTMLElement | null>(null);
+  const shortcutsDialogRef = useRef<HTMLDivElement | null>(null);
+  const shortcutsReturnFocusRef = useRef<HTMLElement | null>(null);
   const pastRef = useRef<TimelineDoc[]>([]);
   const futureRef = useRef<TimelineDoc[]>([]);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -635,10 +650,9 @@ export function Timeline({ timingsOpen = false, onOpenTimings }: TimelineProps) 
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        event.preventDefault();
         setMarkerMenuOpen(false);
-        markerMenuRef.current
-          ?.querySelector<HTMLElement>(".tl-marker-list-button")
-          ?.focus();
+        markerButtonRef.current?.focus({ preventScroll: true });
       }
     };
     window.addEventListener("mousedown", onPointerDown);
@@ -648,6 +662,47 @@ export function Timeline({ timingsOpen = false, onOpenTimings }: TimelineProps) 
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [markerMenuOpen]);
+
+  useEffect(() => {
+    if (!markerMenuOpen) {
+      return;
+    }
+    getEnabledMenuItems(markerMenuElRef.current)[0]?.focus?.();
+  }, [markerMenuOpen]);
+
+  useEffect(() => {
+    if (!contextMenu) {
+      return;
+    }
+    getEnabledMenuItems(contextMenuRef.current)[0]?.focus?.();
+  }, [contextMenu]);
+
+  useEffect(() => {
+    if (!editMenu) {
+      return;
+    }
+    getEnabledMenuItems(editMenuRef.current)[0]?.focus?.();
+  }, [editMenu]);
+
+  useEffect(() => {
+    if (!shortcutsOpen) {
+      return;
+    }
+    const previous = document.activeElement;
+    shortcutsReturnFocusRef.current =
+      previous instanceof HTMLElement && previous !== document.body ? previous : null;
+    const dialog = shortcutsDialogRef.current;
+    getFocusableElements(dialog)[0]?.focus({ preventScroll: true });
+    return () => {
+      const target = shortcutsReturnFocusRef.current;
+      shortcutsReturnFocusRef.current = null;
+      if (target && target.isConnected) {
+        target.focus({ preventScroll: true });
+      } else {
+        timelineSectionRef.current?.focus({ preventScroll: true });
+      }
+    };
+  }, [shortcutsOpen]);
 
   useEffect(() => {
     if (!tempoMenuOpen) {
@@ -1316,9 +1371,28 @@ export function Timeline({ timingsOpen = false, onOpenTimings }: TimelineProps) 
     setInspectorOpen(true);
   }
 
+  function captureMenuOpener(fallback?: HTMLElement | null) {
+    const active = document.activeElement;
+    menuReturnFocusRef.current =
+      active instanceof HTMLElement && active !== document.body
+        ? active
+        : fallback ?? null;
+  }
+
+  function restoreMenuFocus(fallback?: HTMLElement | null) {
+    const target = menuReturnFocusRef.current ?? fallback ?? null;
+    menuReturnFocusRef.current = null;
+    if (target && target.isConnected) {
+      target.focus({ preventScroll: true });
+    } else {
+      timelineSectionRef.current?.focus({ preventScroll: true });
+    }
+  }
+
   function openClipMenu(event: React.MouseEvent<HTMLElement>, clip: Clip) {
     event.preventDefault();
     event.stopPropagation();
+    captureMenuOpener();
     if (!selectedRef.current.has(clip.id)) {
       setSelectionIds([clip.id], true, clip.id);
     } else {
@@ -1335,6 +1409,7 @@ export function Timeline({ timingsOpen = false, onOpenTimings }: TimelineProps) 
   function openMarkerMenu(event: React.MouseEvent<HTMLElement>, markerId: string) {
     event.preventDefault();
     event.stopPropagation();
+    menuReturnFocusRef.current = event.currentTarget;
     setContextMenu({
       kind: "marker",
       x: event.clientX,
@@ -1355,6 +1430,7 @@ export function Timeline({ timingsOpen = false, onOpenTimings }: TimelineProps) 
     if (!lane || !trackId) {
       return;
     }
+    captureMenuOpener();
     const rect = lane.getBoundingClientRect();
     setContextMenu({
       kind: "lane",
@@ -1372,8 +1448,52 @@ export function Timeline({ timingsOpen = false, onOpenTimings }: TimelineProps) 
     return docRef.current.clips.find((clip) => clip.id === contextMenu.clipId);
   }
 
-  function closeContextMenu() {
+  function closeContextMenu(restoreFocus = false) {
     setContextMenu(null);
+    if (restoreFocus) {
+      restoreMenuFocus();
+    } else {
+      menuReturnFocusRef.current = null;
+    }
+  }
+
+  function closeEditMenu(restoreFocus = false) {
+    setEditMenu(null);
+    if (restoreFocus) {
+      editMenuButtonRef.current?.focus({ preventScroll: true });
+    }
+  }
+
+  function closeMarkerMenu(restoreFocus = false) {
+    setMarkerMenuOpen(false);
+    if (restoreFocus) {
+      markerButtonRef.current?.focus({ preventScroll: true });
+    }
+  }
+
+  function openEditMenu(button: HTMLElement) {
+    const rect = button.getBoundingClientRect();
+    menuReturnFocusRef.current = editMenuButtonRef.current ?? null;
+    setEditMenu({
+      x: Math.min(rect.left, Math.max(8, window.innerWidth - 300)),
+      y: rect.bottom + 4,
+    });
+  }
+
+  function handleTimelineMenuKeyDown(
+    event: React.KeyboardEvent<HTMLDivElement>,
+    close: () => void,
+  ) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+      return;
+    }
+    if (handleMenuNavigation(event.currentTarget, event.key)) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
   }
 
   function menuSplitClip() {
@@ -2145,6 +2265,20 @@ export function Timeline({ timingsOpen = false, onOpenTimings }: TimelineProps) 
         } else if (event.key === "?" || (event.shiftKey && event.code === "Slash")) {
           event.preventDefault();
           setShortcutsOpen(false);
+        } else if (event.key === "Tab") {
+          const dialog = shortcutsDialogRef.current;
+          if (!dialog) {
+            return;
+          }
+          const focusables = getFocusableElements(dialog);
+          event.preventDefault();
+          if (focusables.length === 0) {
+            dialog.focus({ preventScroll: true });
+            return;
+          }
+          const current = focusables.indexOf(document.activeElement as HTMLElement);
+          const next = trapFocusIndex(current, focusables.length, event.shiftKey);
+          focusables[next]?.focus({ preventScroll: true });
         }
         return;
       }
@@ -2154,12 +2288,12 @@ export function Timeline({ timingsOpen = false, onOpenTimings }: TimelineProps) 
       }
       if (event.key === "Escape" && contextMenu) {
         event.preventDefault();
-        setContextMenu(null);
+        closeContextMenu(true);
         return;
       }
       if (event.key === "Escape" && editMenu) {
         event.preventDefault();
-        setEditMenu(null);
+        closeEditMenu(true);
         return;
       }
       if (contextMenu || editMenu) {
@@ -3655,10 +3789,15 @@ export function Timeline({ timingsOpen = false, onOpenTimings }: TimelineProps) 
   const editMenuAction = (action: () => void) => {
     setEditMenu(null);
     action();
+    editMenuButtonRef.current?.focus({ preventScroll: true });
   };
 
   return (
-    <section className={`timeline tl-timeline tool-${tool} ${dragActive ? "dragging" : ""}`}>
+    <section
+      ref={timelineSectionRef}
+      tabIndex={-1}
+      className={`timeline tl-timeline tool-${tool} ${dragActive ? "dragging" : ""}`}
+    >
       <div className="timeline-toolbar tl-toolbar">
         <div className="tool-group">
           <button
@@ -3774,6 +3913,7 @@ export function Timeline({ timingsOpen = false, onOpenTimings }: TimelineProps) 
 
         <div className="tool-group tl-edit-group">
           <button
+            ref={editMenuButtonRef}
             className={`tool-pill ${editMenu ? "active" : ""}`}
             type="button"
             aria-label="Меню правки"
@@ -3782,14 +3922,16 @@ export function Timeline({ timingsOpen = false, onOpenTimings }: TimelineProps) 
             title="Правка, регионы, выравнивание"
             onClick={(event) => {
               if (editMenu) {
-                setEditMenu(null);
+                closeEditMenu();
                 return;
               }
-              const rect = event.currentTarget.getBoundingClientRect();
-              setEditMenu({
-                x: Math.min(rect.left, Math.max(8, window.innerWidth - 300)),
-                y: rect.bottom + 4,
-              });
+              openEditMenu(event.currentTarget);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowDown" && !editMenu) {
+                event.preventDefault();
+                openEditMenu(event.currentTarget);
+              }
             }}
           >
             <Layers size={14} /> Правка
@@ -4068,9 +4210,22 @@ export function Timeline({ timingsOpen = false, onOpenTimings }: TimelineProps) 
             ref={markerMenuRef}
           >
             <button
+              ref={markerButtonRef}
               className="tl-marker-list-button"
               type="button"
-              onClick={() => setMarkerMenuOpen((current) => !current)}
+              onClick={() => {
+                if (markerMenuOpen) {
+                  closeMarkerMenu();
+                } else {
+                  setMarkerMenuOpen(true);
+                }
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "ArrowDown" && !markerMenuOpen) {
+                  event.preventDefault();
+                  setMarkerMenuOpen(true);
+                }
+              }}
               aria-label={`Список маркеров: ${doc.markers.length}`}
               aria-haspopup="menu"
               aria-expanded={markerMenuOpen}
@@ -4083,9 +4238,13 @@ export function Timeline({ timingsOpen = false, onOpenTimings }: TimelineProps) 
 
             {markerMenuOpen && (
               <div
+                ref={markerMenuElRef}
                 className="tl-marker-menu"
                 role="menu"
                 aria-label="Список маркеров"
+                onKeyDown={(event) =>
+                  handleTimelineMenuKeyDown(event, () => closeMarkerMenu(true))
+                }
               >
                 <div className="tl-marker-menu-head">
                   <span>Маркеры</span>
@@ -4111,7 +4270,7 @@ export function Timeline({ timingsOpen = false, onOpenTimings }: TimelineProps) 
                         role="menuitem"
                         onClick={() => {
                           setPlayheadSafe(marker.time);
-                          setMarkerMenuOpen(false);
+                          closeMarkerMenu(true);
                         }}
                       >
                         <span>{marker.label}</span>
@@ -4122,7 +4281,10 @@ export function Timeline({ timingsOpen = false, onOpenTimings }: TimelineProps) 
                         type="button"
                         role="menuitem"
                         aria-label={`Удалить маркер ${marker.label}`}
-                        onClick={() => removeMarker(marker.id)}
+                        onClick={() => {
+                          removeMarker(marker.id);
+                          closeMarkerMenu(true);
+                        }}
                       >
                         <Trash2 size={11} />
                       </button>
@@ -4643,6 +4805,7 @@ export function Timeline({ timingsOpen = false, onOpenTimings }: TimelineProps) 
             onContextMenu={(event) => event.preventDefault()}
           />
           <div
+            ref={editMenuRef}
             className="tl-edit-menu"
             role="menu"
             aria-label="Меню правки"
@@ -4651,6 +4814,9 @@ export function Timeline({ timingsOpen = false, onOpenTimings }: TimelineProps) 
               top: Math.min(editMenu.y, Math.max(8, window.innerHeight - 540)),
             }}
             onMouseDown={(event) => event.stopPropagation()}
+            onKeyDown={(event) =>
+              handleTimelineMenuKeyDown(event, () => closeEditMenu(true))
+            }
           >
             <div className="file-menu-caption">Правка</div>
             <button
@@ -4810,10 +4976,12 @@ export function Timeline({ timingsOpen = false, onOpenTimings }: TimelineProps) 
           onMouseDown={() => setShortcutsOpen(false)}
         >
           <div
+            ref={shortcutsDialogRef}
             className="tl-shortcuts"
             role="dialog"
             aria-modal="true"
             aria-label="Горячие клавиши"
+            tabIndex={-1}
             onMouseDown={(event) => event.stopPropagation()}
           >
             <div className="tl-shortcuts-head">
@@ -4848,15 +5016,19 @@ export function Timeline({ timingsOpen = false, onOpenTimings }: TimelineProps) 
         <>
           <div
             className="tl-menu-backdrop"
-            onMouseDown={closeContextMenu}
+            onMouseDown={() => closeContextMenu()}
             onContextMenu={(event) => event.preventDefault()}
           />
           <div
+            ref={contextMenuRef}
             className="tl-context-menu"
             role="menu"
             aria-label={contextMenu.kind === "clip" ? "Меню клипа" : contextMenu.kind === "marker" ? "Меню маркера" : "Меню дорожки"}
             style={menuPosition}
             onMouseDown={(event) => event.stopPropagation()}
+            onKeyDown={(event) =>
+              handleTimelineMenuKeyDown(event, () => closeContextMenu(true))
+            }
           >
             {contextMenu.kind === "clip" ? (
               <>

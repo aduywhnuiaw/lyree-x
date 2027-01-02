@@ -841,7 +841,7 @@ export function LyricsPanel({ open, onOpenChange }: Props) {
     >
       <header className="lyr-head">
         <div className="lyr-title-wrap">
-          <span className="eyebrow">Lyrics</span>
+          <span className="eyebrow">Лирика</span>
           <h3>Тайминги</h3>
         </div>
         <div className="lyr-tabs" role="tablist" aria-label="Режим редактора таймингов">
@@ -878,7 +878,12 @@ export function LyricsPanel({ open, onOpenChange }: Props) {
           <span className="lyr-ok-chip mono">OK</span>
         ) : null}
         {exportStatus && (
-          <span className="lyr-status mono" role="status" title={exportStatus}>
+          <span
+            className="lyr-status mono"
+            role="status"
+            aria-live="polite"
+            title={exportStatus}
+          >
             {exportStatus}
           </span>
         )}
@@ -891,7 +896,7 @@ export function LyricsPanel({ open, onOpenChange }: Props) {
             onClick={openWhisperDialog}
             title="Локальное распознавание речи и выравнивание по тексту"
           >
-            <Mic size={12} /> Extract timings
+            <Mic size={12} /> Извлечь тайминги
           </button>
           <button
             className="ghost lyr-btn"
@@ -939,7 +944,7 @@ export function LyricsPanel({ open, onOpenChange }: Props) {
       </header>
 
       {whisperNote && (
-        <div className="lyr-whisper-note" role="status">
+        <div className="lyr-whisper-note" role="status" aria-live="polite">
           {whisperNote}
         </div>
       )}
@@ -980,8 +985,9 @@ export function LyricsPanel({ open, onOpenChange }: Props) {
               onMouseEnter={prefetchWhisperDialog}
               onFocus={prefetchWhisperDialog}
               onClick={openWhisperDialog}
+              title="Локальное распознавание речи и выравнивание по тексту"
             >
-              <Mic size={13} /> Extract timings
+              <Mic size={13} /> Извлечь тайминги
             </button>
             <button
               className="ghost"
@@ -1146,7 +1152,7 @@ export function LyricsPanel({ open, onOpenChange }: Props) {
                   setQuickWord(event.target.value);
                   setQuickError(null);
                 }}
-                placeholder="word"
+                placeholder="слово"
                 aria-label="Новое слово"
                 spellCheck={false}
               />
@@ -1157,7 +1163,7 @@ export function LyricsPanel({ open, onOpenChange }: Props) {
                   setQuickStart(event.target.value);
                   setQuickError(null);
                 }}
-                placeholder="start"
+                placeholder="начало"
                 aria-label="Начало нового слова"
                 spellCheck={false}
               />
@@ -1168,7 +1174,7 @@ export function LyricsPanel({ open, onOpenChange }: Props) {
                   setQuickEnd(event.target.value);
                   setQuickError(null);
                 }}
-                placeholder="end"
+                placeholder="конец"
                 aria-label="Конец нового слова"
                 spellCheck={false}
               />

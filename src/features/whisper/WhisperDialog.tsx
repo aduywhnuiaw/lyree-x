@@ -28,7 +28,7 @@ export function WhisperDialog({
             <div>
               <p className="eyebrow">Whisper · офлайн</p>
               <Dialog.Title asChild>
-                <h2>Extract timings</h2>
+                <h2>Извлечь тайминги</h2>
               </Dialog.Title>
               <Dialog.Description className="timing-subtitle">
                 Локальное распознавание речи и выравнивание по вашему тексту.

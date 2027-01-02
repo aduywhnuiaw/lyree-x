@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  BLEND_MODES,
+  OVERLAY_KINDS,
+  TRANSITION_TYPES,
   barDuration,
   beatDuration,
   defaultSettings,
@@ -56,5 +59,41 @@ describe("grid math", () => {
   it("returns the raw time when snap is off", () => {
     const doc = docWithOffset(0.25, 120, "off");
     expect(snapTime(doc, 0.913, { pxPerSecond: 100 })).toBe(0.913);
+  });
+});
+
+describe("timeline display labels", () => {
+  it("keeps stable values with Russian labels", () => {
+    expect(BLEND_MODES.map((mode) => mode.value)).toEqual([
+      "normal",
+      "multiply",
+      "screen",
+      "overlay",
+      "soft-light",
+      "lighten",
+      "darken",
+      "add",
+    ]);
+    expect(BLEND_MODES[0].label).toBe("Обычный");
+    expect(TRANSITION_TYPES.map((type) => type.value)).toEqual([
+      "crossfade",
+      "dip-black",
+      "dip-white",
+      "glitch",
+      "slide",
+      "zoom",
+      "whip",
+    ]);
+    expect(TRANSITION_TYPES[0].label).toBe("Кроссфейд");
+    expect(TRANSITION_TYPES.find((type) => type.value === "whip")?.label).toBe(
+      "Резкая панорама",
+    );
+    expect(OVERLAY_KINDS.map((kind) => kind.value)).toEqual([
+      "grain",
+      "light-leak",
+      "vhs",
+      "glitch",
+    ]);
+    expect(OVERLAY_KINDS.find((kind) => kind.value === "grain")?.label).toBe("Зерно");
   });
 });
