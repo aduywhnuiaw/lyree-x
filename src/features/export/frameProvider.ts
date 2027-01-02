@@ -7,6 +7,11 @@ import {
 } from "mediabunny";
 import type { Clip } from "../timeline/types";
 import { DomMediaFrameProvider, type MediaFrameProvider } from "./compositor";
+import {
+  disposeLiveSamples,
+  retainLiveSample,
+  type LiveFrameSample,
+} from "./frameCache";
 
 type OpenVideo = {
   input: Input;
@@ -32,7 +37,7 @@ export class MediabunnyFrameProvider implements MediaFrameProvider {
   private readonly failed = new Set<string>();
   private readonly lastSamples = new Map<
     string,
-    { sample: VideoSample; source: CanvasImageSource }
+    LiveFrameSample<VideoSample>[]
   >();
   private disposed = false;
 
@@ -100,12 +105,11 @@ export class MediabunnyFrameProvider implements MediaFrameProvider {
       if (!sample) {
         return this.dom.getFrame(clip, path, sourceTime, signal);
       }
-      const previous = this.lastSamples.get(path);
-      if (previous && previous.sample !== sample) {
-        previous.sample.close();
-      }
+      // Keep the last two decoded samples per path: a same-source transition
+      // loads both sides before drawing, so closing the previous sample here
+      // would invalidate the "from" frame mid-transition.
       const source = sample.toCanvasImageSource();
-      this.lastSamples.set(path, { sample, source });
+      retainLiveSample(this.lastSamples, path, { sample, source });
       return source;
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") {
@@ -122,10 +126,7 @@ export class MediabunnyFrameProvider implements MediaFrameProvider {
       return;
     }
     this.disposed = true;
-    for (const entry of this.lastSamples.values()) {
-      entry.sample.close();
-    }
-    this.lastSamples.clear();
+    disposeLiveSamples(this.lastSamples);
     for (const promise of this.videos.values()) {
       void promise
         .then((open) => open?.input.dispose())
