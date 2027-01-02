@@ -52,9 +52,28 @@ assets and signed build; see `docs/qa/install-clean-vm.md`):
 - [ ] Cyrillic paths, DPI 125/150, RU locale.
 - [ ] Installer UI offers Russian and English; Russian is the fallback.
 - [ ] `.lyrx` files show the Lyree X icon and open with the app.
-- [ ] `%LOCALAPPDATA%\Lyree X\models\ggml-small.bin` exists after full install.
-- [ ] `notices\THIRD_PARTY_NOTICES.md`, `notices\FFmpeg-LICENSE.txt`,
-      `notices\FFmpeg-SOURCE-OFFER.md` are present in the install directory.
+- [ ] `%LOCALAPPDATA%\Lyree X\models\ggml-small.bin` exists after full install
+      and is discovered by Whisper (`resource_dir()/models` /
+      `%LOCALAPPDATA%\Lyree X\models`; see `docs/WHISPER.md`).
+- [ ] `%LOCALAPPDATA%\Lyree X\notices\` contains `README.md`,
+      `THIRD_PARTY_NOTICES.md`, `LICENSE.txt`, `FFmpeg-SOURCE-OFFER.md`,
+      `FFmpeg-LICENSE.txt`, and `fonts\OFL-1.1-*.txt` for all six bundled
+      font families (Caveat, IBM Plex Mono, IBM Plex Sans, Oswald, Playfair
+      Display, Unbounded).
+
+## Wave 2 packaging polish — automated checks
+
+- [x] `node scripts/release-preflight.mjs` validates OFL-1.1 font license texts,
+      `notices/README.md`, notices/fonts mappings in both installer configs,
+      and that the app-only config bundles no `models/`, `ffmpeg/` or
+      `resources-full/` resources.
+- [x] `node scripts/check-licenses.mjs` checks font license texts/copyright
+      lines and base/full notice mappings (plus existing license/security
+      policy checks).
+- [x] `cargo test --workspace` includes Whisper model-dir priority/dedupe/
+      fallback tests in `src-tauri` using temp dirs and sparse files.
+- [x] Clean-VM installer/update evidence remains pending (see
+      `docs/qa/install-clean-vm.md`).
 
 ## Stage 12 — in-app updates checklist
 
@@ -63,6 +82,13 @@ Automated checks (green on the packaging branch):
 - [x] Unit tests: updater state machine, controller (launch/6h/manual checks,
       export deferral, progress, signature failure, offline failure),
       render-activity guard, service event mapping.
+- [x] Presentation/view-model tests (`updatePresentation.test.ts`): dialog
+      titles/notes/progress/stages/failure labels, banner visibility and
+      dismissal, Settings panel version/status/check/update-button logic with a
+      mocked updater (`checkNow`/`install` spies, `onOpenUpdate` callback).
+      Real download → minisign verification → silent install → restart is not
+      covered by unit tests and still requires signing keys, a published
+      release and a clean VM.
 - [x] Stage 10 export wiring: `ExportQueue.runJob` and
       `ExportDialog.exportTextOverlay` hold `beginRenderActivity("export")`
       and release it in `finally`; `src/features/export/queue.test.ts` asserts

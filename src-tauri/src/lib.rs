@@ -891,47 +891,91 @@ fn whisper_error_message(error: &WhisperError) -> String {
     }
 }
 
-fn same_path(left: &Path, right: &Path) -> bool {
-    let normalize = |path: &Path| {
-        std::fs::canonicalize(path)
-            .unwrap_or_else(|_| path.to_path_buf())
-            .to_string_lossy()
-            .to_ascii_lowercase()
-    };
-    normalize(left) == normalize(right)
+/// Normalized comparison key for model directories: resolves symlinks when
+/// the path exists, strips the Windows verbatim `\\?\` prefix so a
+/// canonicalized existing path still matches an equivalent non-existing path,
+/// unifies separators and lowercases for case-insensitive Windows paths.
+fn normalized_path_key(path: &Path) -> String {
+    let resolved = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    let mut text = resolved.to_string_lossy().to_string();
+    if let Some(rest) = text.strip_prefix(r"\\?\UNC\") {
+        text = format!(r"\\{rest}");
+    } else if let Some(rest) = text.strip_prefix(r"\\?\") {
+        text = rest.to_string();
+    }
+    text.replace('/', "\\")
+        .trim_end_matches(['\\', '/'])
+        .to_ascii_lowercase()
 }
 
-/// Model directories in priority order:
-/// 1. `LYREE_MODELS_DIR` (path list, dev/QA override),
-/// 2. `%LOCALAPPDATA%\<app identifier>\models` via Tauri app local data dir
-///    (`com.lyreex.app\models` on this build),
-/// 3. legacy `%LOCALAPPDATA%\Lyree X\models` / `LyreeX\models`.
-fn whisper_model_dirs(app: &tauri::AppHandle) -> Result<Vec<PathBuf>, String> {
+fn same_path(left: &Path, right: &Path) -> bool {
+    normalized_path_key(left) == normalized_path_key(right)
+}
+
+/// Builds the ordered, de-duplicated Whisper model directory list from
+/// explicit inputs (pure so it can be unit-tested without a Tauri runtime).
+///
+/// Priority:
+/// 1. `LYREE_MODELS_DIR` (optional path list; dev/QA or self-managed override),
+/// 2. Tauri app local data `models` — `%LOCALAPPDATA%\com.lyreex.app\models`
+///    on this build (user-placed models, Stage 7 dev/QA location),
+/// 3. Tauri resource dir `models` — where the full installer puts the bundled
+///    `models/ggml-small.bin` (see `tauri.full.conf.json`). On Windows
+///    `resource_dir()` is the executable folder, i.e. the NSIS per-user
+///    install dir `%LOCALAPPDATA%\Lyree X`, so this resolves to
+///    `%LOCALAPPDATA%\Lyree X\models`,
+/// 4. legacy/installer paths `%LOCALAPPDATA%\Lyree X\models` and
+///    `%LOCALAPPDATA%\LyreeX\models` (fallback when `resource_dir()` differs
+///    or is unavailable, e.g. a moved install or older layout).
+///
+/// Duplicate directories are removed keeping the first occurrence.
+pub fn resolve_whisper_model_dirs(
+    models_dir_env: Option<&std::ffi::OsStr>,
+    app_local_data_dir: Option<&Path>,
+    resource_dir: Option<&Path>,
+    local_app_data: Option<&Path>,
+) -> Vec<PathBuf> {
     let mut dirs: Vec<PathBuf> = Vec::new();
-    if let Some(extra) = std::env::var_os("LYREE_MODELS_DIR") {
-        for path in std::env::split_paths(&extra) {
-            if !path.as_os_str().is_empty() && !dirs.iter().any(|dir| same_path(dir, &path)) {
-                dirs.push(path);
-            }
+    let mut push = |candidate: PathBuf| {
+        if candidate.as_os_str().is_empty() {
+            return;
+        }
+        if !dirs.iter().any(|dir| same_path(dir, &candidate)) {
+            dirs.push(candidate);
+        }
+    };
+    if let Some(extra) = models_dir_env {
+        for path in std::env::split_paths(extra) {
+            push(path);
         }
     }
-    let app_models = app
-        .path()
-        .app_local_data_dir()
-        .map_err(|error| format!("Не удалось определить папку моделей: {error}"))?
-        .join("models");
-    if !dirs.iter().any(|dir| same_path(dir, &app_models)) {
-        dirs.push(app_models);
+    if let Some(app_data) = app_local_data_dir {
+        push(app_data.join("models"));
     }
-    if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+    if let Some(resource) = resource_dir {
+        push(resource.join("models"));
+    }
+    if let Some(local) = local_app_data {
         for legacy in ["Lyree X", "LyreeX"] {
-            let candidate = PathBuf::from(&local).join(legacy).join("models");
-            if !dirs.iter().any(|dir| same_path(dir, &candidate)) {
-                dirs.push(candidate);
-            }
+            push(PathBuf::from(local).join(legacy).join("models"));
         }
     }
-    Ok(dirs)
+    dirs
+}
+
+/// Resolves Whisper model directories for the running app.
+/// See [`resolve_whisper_model_dirs`] for the priority order.
+fn whisper_model_dirs(app: &tauri::AppHandle) -> Vec<PathBuf> {
+    let app_local_data = app.path().app_local_data_dir().ok();
+    let resource_dir = app.path().resource_dir().ok();
+    let local_app_data = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
+    let env_dirs = std::env::var_os("LYREE_MODELS_DIR");
+    resolve_whisper_model_dirs(
+        env_dirs.as_deref(),
+        app_local_data.as_deref(),
+        resource_dir.as_deref(),
+        local_app_data.as_deref(),
+    )
 }
 
 fn whisper_env_model() -> Option<PathBuf> {
@@ -955,7 +999,7 @@ fn whisper_status(
     model_path: Option<String>,
     model_id: Option<String>,
 ) -> Result<lyree_whisper::WhisperStatus, String> {
-    let dirs = whisper_model_dirs(&app)?;
+    let dirs = whisper_model_dirs(&app);
     let env_model = whisper_env_model();
     let custom = model_path
         .as_deref()
@@ -1016,7 +1060,7 @@ async fn whisper_extract(
         return Err("Движок Whisper не собран в этой сборке приложения.".to_string());
     }
 
-    let dirs = whisper_model_dirs(&app)?;
+    let dirs = whisper_model_dirs(&app);
     let env_model = whisper_env_model();
     let custom_model = request
         .model_path
@@ -1307,6 +1351,38 @@ pub fn run() {
 mod tests {
     use super::*;
 
+    struct TempDir(PathBuf);
+
+    impl TempDir {
+        fn new(name: &str) -> Self {
+            static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+            let sequence = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            let path = std::env::temp_dir()
+                .join(format!("lyree-x-{name}-{}-{sequence}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&path);
+            std::fs::create_dir_all(&path).unwrap();
+            Self(path)
+        }
+    }
+
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn write_sparse_model(path: &Path, size: u64) {
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).unwrap();
+        }
+        let file = File::create(path).unwrap();
+        file.set_len(size).unwrap();
+    }
+
+    fn path_key(path: &Path) -> String {
+        normalized_path_key(path)
+    }
+
     #[test]
     fn app_info_reports_current_stage() {
         let info = app_info();
@@ -1331,5 +1407,157 @@ mod tests {
         assert_eq!(sanitize_font_stem(""), None);
         assert_eq!(sanitize_font_stem("___"), None);
         assert_eq!(sanitize_font_stem(".."), None);
+    }
+
+    #[test]
+    fn whisper_model_dirs_follow_priority_dedupe_and_env_lists() {
+        let temp = TempDir::new("model-dirs");
+        let env_a = temp.0.join("env-a");
+        let env_b = temp.0.join("env-b");
+        let app_data = temp.0.join("appdata");
+        let install = temp.0.join("install");
+        let local = temp.0.join("local");
+        for dir in [&env_a, &env_b, &app_data, &install, &local] {
+            std::fs::create_dir_all(dir).unwrap();
+        }
+        let env_list = std::env::join_paths([&env_a, &env_b]).unwrap();
+
+        let dirs = resolve_whisper_model_dirs(
+            Some(env_list.as_os_str()),
+            Some(&app_data),
+            Some(&install),
+            Some(&local),
+        );
+        let keys: Vec<String> = dirs.iter().map(|dir| path_key(dir)).collect();
+        let expected = [
+            // LYREE_MODELS_DIR entries are model directories themselves.
+            env_a.clone(),
+            env_b.clone(),
+            app_data.join("models"),
+            install.join("models"),
+            local.join("Lyree X").join("models"),
+            local.join("LyreeX").join("models"),
+        ];
+        assert_eq!(
+            keys,
+            expected.iter().map(|dir| path_key(dir)).collect::<Vec<_>>()
+        );
+
+        // On an installed Windows build resource_dir() is the executable folder
+        // (%LOCALAPPDATA%\Lyree X), so resource/models and the explicit
+        // %LOCALAPPDATA%\Lyree X\models fallback are the same directory and must
+        // appear only once.
+        let installed_resource = local.join("Lyree X");
+        let installed = resolve_whisper_model_dirs(
+            None,
+            Some(&app_data),
+            Some(&installed_resource),
+            Some(&local),
+        );
+        let legacy_hits = installed
+            .iter()
+            .filter(|dir| path_key(dir) == path_key(&installed_resource.join("models")))
+            .count();
+        assert_eq!(legacy_hits, 1, "{installed:?}");
+        assert_eq!(
+            path_key(&installed[1]),
+            path_key(&installed_resource.join("models"))
+        );
+        assert_eq!(
+            path_key(&installed[2]),
+            path_key(&local.join("LyreeX").join("models"))
+        );
+
+        // Missing inputs and empty path-list entries are ignored.
+        assert!(resolve_whisper_model_dirs(None, None, None, None).is_empty());
+        let empty = std::ffi::OsString::from("");
+        assert!(resolve_whisper_model_dirs(Some(empty.as_os_str()), None, None, None).is_empty());
+    }
+
+    #[test]
+    fn whisper_discovery_finds_bundled_resource_model_with_fallbacks() {
+        let temp = TempDir::new("model-discovery");
+        let app_data = temp.0.join("com.lyreex.app");
+        let install = temp.0.join("Lyree X");
+        let local = temp.0.join("LocalAppData");
+        let env_dir = temp.0.join("env-models");
+        for dir in [&app_data, &install, &local, &env_dir] {
+            std::fs::create_dir_all(dir).unwrap();
+        }
+        // Model lives where the full installer puts it:
+        // <resource_dir>/models/ggml-small.bin
+        // (%LOCALAPPDATA%\Lyree X\models\ggml-small.bin in an NSIS install).
+        let bundled_small = install.join("models").join("ggml-small.bin");
+        write_sparse_model(&bundled_small, 2_000_000);
+
+        let dirs = resolve_whisper_model_dirs(None, Some(&app_data), Some(&install), Some(&local));
+        let models = lyree_whisper::discover_models(&dirs, None, None);
+        let small = models.iter().find(|model| model.id == "small").unwrap();
+        assert!(small.present);
+        assert_eq!(
+            path_key(Path::new(small.path.as_deref().unwrap())),
+            path_key(&bundled_small)
+        );
+        let resolved = lyree_whisper::resolve_model(&models, None, None, None).unwrap();
+        assert_eq!(resolved.id, "small");
+        assert_eq!(path_key(&resolved.path), path_key(&bundled_small));
+
+        // A user-placed model in app local data wins over the installer copy.
+        let user_small = app_data.join("models").join("ggml-small.bin");
+        write_sparse_model(&user_small, 2_000_000);
+        let models = lyree_whisper::discover_models(&dirs, None, None);
+        let small = models.iter().find(|model| model.id == "small").unwrap();
+        assert_eq!(
+            path_key(Path::new(small.path.as_deref().unwrap())),
+            path_key(&user_small)
+        );
+
+        // Without a bundled small model, another catalog/custom model is used.
+        std::fs::remove_file(&bundled_small).unwrap();
+        std::fs::remove_file(&user_small).unwrap();
+        write_sparse_model(
+            &install.join("models").join("ggml-large-v3-turbo-q5_0.bin"),
+            2_000_000,
+        );
+        let dirs = resolve_whisper_model_dirs(None, Some(&app_data), Some(&install), Some(&local));
+        let models = lyree_whisper::discover_models(&dirs, None, None);
+        let resolved = lyree_whisper::resolve_model(&models, None, None, None).unwrap();
+        assert_eq!(resolved.id, "large-v3-turbo-q5");
+
+        // LYREE_MODELS_DIR and LYREE_WHISPER_MODEL take priority over catalog.
+        let env_model = env_dir.join("ggml-tiny.bin");
+        write_sparse_model(&env_model, 2_000_000);
+        let env_dirs = std::env::join_paths([&env_dir]).unwrap();
+        let dirs = resolve_whisper_model_dirs(
+            Some(env_dirs.as_os_str()),
+            Some(&app_data),
+            Some(&install),
+            Some(&local),
+        );
+        let models = lyree_whisper::discover_models(&dirs, Some(&env_model), None);
+        let by_env = lyree_whisper::resolve_model(&models, None, None, Some(&env_model)).unwrap();
+        assert_eq!(path_key(&by_env.path), path_key(&env_model));
+        // Without env override the catalog model in the resource dir still wins.
+        let auto = lyree_whisper::resolve_model(&models, None, None, None).unwrap();
+        assert_eq!(auto.id, "large-v3-turbo-q5");
+
+        // A legacy %LOCALAPPDATA%\Lyree X\models copy is still found when the
+        // resource dir is not the install dir (e.g. moved/dev layout).
+        let legacy_local = temp.0.join("LegacyLocal");
+        let legacy_model = legacy_local
+            .join("Lyree X")
+            .join("models")
+            .join("ggml-small.bin");
+        write_sparse_model(&legacy_model, 2_000_000);
+        let fallback_dirs = resolve_whisper_model_dirs(
+            None,
+            Some(&app_data),
+            Some(&temp.0.join("other-resource-dir")),
+            Some(&legacy_local),
+        );
+        let models = lyree_whisper::discover_models(&fallback_dirs, None, None);
+        let resolved = lyree_whisper::resolve_model(&models, None, None, None).unwrap();
+        assert_eq!(resolved.id, "small");
+        assert_eq!(path_key(&resolved.path), path_key(&legacy_model));
     }
 }

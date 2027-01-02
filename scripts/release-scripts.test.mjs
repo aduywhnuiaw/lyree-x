@@ -7,6 +7,8 @@ import { after, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
+  BASE_NOTICE_TARGETS,
+  FONT_LICENSE_FILES,
   PLACEHOLDER_PUBKEY,
   PUBKEY_PREFIX_B64,
   isRealUpdaterPubkey,
@@ -112,6 +114,43 @@ describe("release preflight", () => {
     });
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /does not match tag v9\.9\.9/);
+  });
+
+  it("bundles OFL font license texts and notices in both installer configs", () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+    const fontPackages = Object.keys(pkg.dependencies).filter((name) => name.startsWith("@fontsource/"));
+    assert.equal(fontPackages.length, 6);
+    for (const pkgName of fontPackages) {
+      assert.ok(FONT_LICENSE_FILES[pkgName], `${pkgName} needs an OFL license mapping`);
+    }
+    const base = JSON.parse(fs.readFileSync(path.join(ROOT, "src-tauri/tauri.conf.json"), "utf8"));
+    const full = JSON.parse(fs.readFileSync(path.join(ROOT, "src-tauri/tauri.full.conf.json"), "utf8"));
+    const baseResources = base.bundle.resources;
+    const fullResources = full.bundle.resources;
+
+    for (const target of BASE_NOTICE_TARGETS) {
+      assert.ok(Object.values(baseResources).includes(target), `base missing ${target}`);
+      assert.ok(Object.values(fullResources).includes(target), `full missing ${target}`);
+    }
+    assert.equal(baseResources["../docs/licenses/README.md"], "notices/README.md");
+    assert.equal(fullResources["../docs/licenses/README.md"], "notices/README.md");
+
+    for (const [pkgName, fileName] of Object.entries(FONT_LICENSE_FILES)) {
+      const relative = `docs/licenses/fonts/${fileName}`;
+      const text = fs.readFileSync(path.join(ROOT, relative), "utf8");
+      assert.match(text, /Copyright/);
+      assert.match(text, /SIL OPEN FONT LICENSE Version 1\.1/i);
+      assert.equal(baseResources[`../${relative}`], `notices/fonts/${fileName}`, `${pkgName} base mapping`);
+      assert.equal(fullResources[`../${relative}`], `notices/fonts/${fileName}`, `${pkgName} full mapping`);
+    }
+
+    // App-only update package never contains the model or FFmpeg binaries.
+    for (const [source, target] of Object.entries(baseResources)) {
+      assert.doesNotMatch(source, /resources-full\//);
+      assert.doesNotMatch(target, /^(models|ffmpeg)\//);
+    }
+    assert.equal(fullResources["resources-full/models/ggml-small.bin"], "models/ggml-small.bin");
+    assert.equal(fullResources["resources-full/ffmpeg/LICENSE.txt"], "notices/FFmpeg-LICENSE.txt");
   });
 
   it("keeps the release workflow draft-only", () => {

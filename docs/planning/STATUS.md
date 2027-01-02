@@ -52,7 +52,7 @@ Last updated: 2027-01-02 (nightly autonomous run)
 - [ ] Bundle assets inputs: `LYREE_FFMPEG_LGPL_URL`/SHA256 (LGPL-only build, no GPL x264/x265), `LYREE_WHISPER_MODEL_URL`/SHA256.
 - [ ] Authenticode certificate (optional) + timestamp.
 - [ ] Clean Windows 10/11 VM QA per `docs/qa/install-clean-vm.md`.
-- [ ] Confirm Whisper model (`small` vs `large-v3-turbo-q5`) and license text; align installer model dir with Stage 7 primary dir (legacy fallback already works).
+- [ ] Confirm Whisper model license text before bundling (`small` vs `large-v3-turbo-q5`). Installer model dir alignment is done: `resource_dir()/models` (`%LOCALAPPDATA%\Lyree X\models`) + app local data + legacy/env fallbacks in `src-tauri/src/lib.rs`, docs updated (`docs/WHISPER.md`, `docs/RELEASE.md`).
 - [ ] Remaining polish backlog from `docs/qa/audit-main.md` (partial localization, sub-10 px typography, dead CSS/raw hex, some menu roving focus, zoom perf spikes, chunk splitting / lazy-load export+text+pulse+whisper).
 - [ ] Whisper Vulkan feature + larger models unmeasured; WebCodecs/NVENC integrated smoke re-run after final merges recommended.
 - [ ] License choice docs (LICENSE is AGPL-3.0-or-later; planning open item can be closed).

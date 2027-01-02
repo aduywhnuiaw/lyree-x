@@ -323,23 +323,3 @@ export function EffectsContextPanel() {
     </div>
   );
 }
-
-export function SettingsContextPanel() {
-  return (
-    <div className="cx-panel">
-      <div className="panel-heading">
-        <div>
-          <p className="eyebrow">Settings</p>
-          <h2>Настройки</h2>
-        </div>
-      </div>
-      <div className="cx-placeholder">
-        <strong>Настройки приложения — скоро</strong>
-        <p>
-          Экран настроек появится в следующих обновлениях. Проекты и
-          автосохранение уже работают локально на этом компьютере.
-        </p>
-      </div>
-    </div>
-  );
-}

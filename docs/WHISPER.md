@@ -20,16 +20,33 @@ Model discovery order (`lyree_whisper::discover_models` / `resolve_model`):
    - any other `ggml-*.bin` placed in the model directory.
 5. Fallback: first present model.
 
-Model directories:
+Model directories (priority order, duplicates removed):
 
-- `LYREE_MODELS_DIR` (optional path list, highest priority),
-- Tauri `app_local_data_dir()/models` → on this build
-  `%LOCALAPPDATA%\com.lyreex.app\models`,
-- legacy `%LOCALAPPDATA%\Lyree X\models` and `%LOCALAPPDATA%\LyreeX\models`.
+1. `LYREE_MODELS_DIR` (optional path list, `;`-separated on Windows,
+   highest priority override),
+2. Tauri `app_local_data_dir()/models` → on this build
+   `%LOCALAPPDATA%\com.lyreex.app\models` (models placed by the user; Stage 7
+   dev/QA location),
+3. Tauri `resource_dir()/models` → on Windows `resource_dir()` is the folder
+   containing the executable, so the full installer's
+   `models/ggml-small.bin` resource lands at
+   `%LOCALAPPDATA%\Lyree X\models\ggml-small.bin` (per-user NSIS install dir)
+   and is found here first after the user models directory,
+4. legacy/installer fallback `%LOCALAPPDATA%\Lyree X\models` and
+   `%LOCALAPPDATA%\LyreeX\models` (used when `resource_dir()` differs from the
+   install dir or is unavailable).
 
-Files smaller than 1 MB are ignored (treated as missing/corrupt). The Stage 11
-installer should bundle the chosen model into `app_local_data_dir()/models`;
-updates keep the models directory in AppData.
+Files smaller than 1 MB are ignored (treated as missing/corrupt).
+
+The Stage 11 full installer (`src-tauri/tauri.full.conf.json`) bundles
+`models/ggml-small.bin` into the install directory's `models\` folder, i.e.
+`%LOCALAPPDATA%\Lyree X\models\ggml-small.bin`; the app finds it through the
+Tauri resource dir and the legacy path fallback above. The app-only update
+package (`src-tauri/tauri.conf.json`) contains no `models/` (or `ffmpeg/`)
+resources, and `scripts/release-preflight.mjs` enforces that, so in-app
+updates never replace or delete the Whisper model. The user models dir
+(`%LOCALAPPDATA%\com.lyreex.app\models`), `LYREE_MODELS_DIR` and
+`LYREE_WHISPER_MODEL` still override the bundled model.
 
 Stage 7 QA on the dev machine used `ggml-tiny.bin` (downloaded outside the
 repo into `%LOCALAPPDATA%\com.lyreex.app\models`) because no ggml model was
@@ -262,7 +279,12 @@ current lyrics into `whisper.previousTimings` (restore/redo toggle).
 - Rust: `scripts\cargo-env.cmd test -p lyree-whisper` (34 tests; 36 with
   `mock`, 34 without backend) including alignment, word grouping, model
   discovery/resolution, cache keys/round-trip, pipeline progress/cancel with a
-  fake engine, mock engine determinism.
+  fake engine, mock engine determinism. `src-tauri` tests cover the
+  Tauri model-directory resolver: env-list priority, app-data > resource dir
+  (`%LOCALAPPDATA%\Lyree X\models`) > legacy fallback order, dedupe when
+  `resource_dir()` is the install dir, and discovery of the bundled
+  `models/ggml-small.bin` in temp dirs with sparse placeholder files (no real
+  model needed).
 - TS: `npm.cmd run test` includes 12 Whisper adapter tests (canonical
   conversion/ms rounding/clamp+monotonic/BOM, replace/merge with id
   preservation, restore snapshot normalization, stats, sanitization, immutable

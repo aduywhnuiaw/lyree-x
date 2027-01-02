@@ -54,24 +54,39 @@ generated dependency notices) are tracked in `docs/LICENSING.md`,
   `cmake` build crate are build-time only and permissively licensed.
 - Whisper model weights are **not** bundled in this repository. At runtime the
   app looks for `ggml-*.bin` under the Tauri app local data directory
-  (`%LOCALAPPDATA%\<app identifier>\models`, with legacy `%LOCALAPPDATA%\Lyree X\models`
-  fallback), `LYREE_MODELS_DIR`, `LYREE_WHISPER_MODEL`, or a file picked in the
-  UI. Bundled model weights (Stage 11 installer): distributed under the upstream
+  (`%LOCALAPPDATA%\<app identifier>\models`), the Tauri resource directory
+  (`resource_dir()/models` — the executable/install folder on Windows),
+  `%LOCALAPPDATA%\Lyree X\models` / `LyreeX\models` legacy fallbacks,
+  `LYREE_MODELS_DIR`, `LYREE_WHISPER_MODEL`, or a file picked in the UI.
+  Bundled model weights (Stage 11 installer): distributed under the upstream
   model license. **Open item:** confirm the exact model license and include its
   notice before bundling. Model files are never committed to git.
-- The full installer targets `%LOCALAPPDATA%\Lyree X\models\ggml-small.bin`
-  (`src-tauri/tauri.full.conf.json`); app-only update packages exclude
-  `models/` so in-app updates never replace or delete the model.
+- The full installer places `models/ggml-small.bin` at
+  `%LOCALAPPDATA%\Lyree X\models\ggml-small.bin`
+  (`src-tauri/tauri.full.conf.json`), discovered via
+  `resource_dir()/models` and the `%LOCALAPPDATA%\Lyree X\models` fallback;
+  app-only update packages exclude `models/` so in-app updates never replace
+  or delete the model.
 
 ## Fonts — SIL Open Font License 1.1
 
-Bundled via `@fontsource` npm packages (packaging MIT):
+Bundled via `@fontsource` npm packages (packaging MIT). Copyright lines below
+are taken verbatim from the installed packages' `LICENSE` files:
 
-- **IBM Plex Sans** and **IBM Plex Mono** — SIL OFL 1.1, © IBM Corp.
-- **Unbounded** — SIL OFL 1.1, © The Unbounded Project Authors.
+- **IBM Plex Sans** — SIL OFL 1.1, Copyright 2019 IBM Corp. All rights
+  reserved. (`@fontsource/ibm-plex-sans` 5.3.1)
+- **IBM Plex Mono** — SIL OFL 1.1, Copyright 2017 IBM Corp. All rights
+  reserved. (`@fontsource/ibm-plex-mono` 5.3.2)
+- **Unbounded** — SIL OFL 1.1, Copyright 2022 The Unbounded Project Authors
+  (<https://github.com/googlefonts/unbounded>). (`@fontsource/unbounded` 5.3.1)
 - **Content starter set (Stage 6 lyric presets)** — SIL OFL 1.1:
-  **Oswald** (© The Oswald Project Authors), **Caveat** (© The Caveat Project
-  Authors), **Playfair Display** (© The Playfair Display Project Authors).
+  - **Oswald** — Copyright 2016 The Oswald Project Authors
+    (<https://github.com/googlefonts/OswaldFont>). (`@fontsource/oswald` 5.3.1)
+  - **Caveat** — Copyright 2014 The Caveat Project Authors
+    (<https://github.com/googlefonts/caveat>). (`@fontsource/caveat` 5.3.1)
+  - **Playfair Display** — Copyright 2017 The Playfair Display Project Authors
+    (<https://github.com/clauseggers/Playfair-Display>), with Reserved Font
+    Name "Playfair Display". (`@fontsource/playfair-display` 5.3.1)
 - **Custom user-imported fonts** are stored locally in the app data folder and
   are not redistributed with Lyree X; they remain under the license supplied by
   the user. The font import dialog reminds the user to import only fonts whose
@@ -81,7 +96,9 @@ OFL-1.1 permits bundling and redistribution; the copyright notice and OFL
 license text must accompany the font files in the installer. Do not sell the
 fonts by themselves. Font files are compiled into the frontend bundle by Vite,
 so they ship inside the app in both the full installer and the app-only update
-package.
+package. The full OFL-1.1 texts (one per family, copied from the package
+`LICENSE` files into `docs/licenses/fonts/`) are bundled in both installers
+under `notices\fonts\OFL-1.1-<Family>.txt`; `notices\README.md` indexes them.
 
 ## JavaScript / UI libraries
 
@@ -128,12 +145,16 @@ package.
 
 - **Full installer** (`LyreeX_Setup_<version>.exe`, built with
   `src-tauri/tauri.full.conf.json`): app, WebView2 offline installer, VC++
-  runtime DLLs, bundled fonts, LGPL FFmpeg/ffprobe (`ffmpeg\`), Whisper model
-  (`models\ggml-small.bin`), `notices\THIRD_PARTY_NOTICES.md`,
+  runtime DLLs, bundled fonts + `notices\fonts\OFL-1.1-*.txt`, LGPL
+  FFmpeg/ffprobe (`ffmpeg\`), Whisper model (`models\ggml-small.bin` →
+  `%LOCALAPPDATA%\Lyree X\models\ggml-small.bin`),
+  `notices\README.md`, `notices\THIRD_PARTY_NOTICES.md`,
   `notices\LICENSE.txt`, `notices\FFmpeg-SOURCE-OFFER.md`,
   `notices\FFmpeg-LICENSE.txt`.
 - **App-only update package** (`LyreeX_Update_<version>.exe`): app, frontend
-  bundle (fonts included), notices; **no** `ffmpeg\` and **no** `models\`.
+  bundle (fonts included), notices (`notices\fonts\OFL-1.1-*.txt`,
+  `notices\README.md`, `THIRD_PARTY_NOTICES.md`, `LICENSE.txt`,
+  `FFmpeg-SOURCE-OFFER.md`); **no** `ffmpeg\` and **no** `models\`.
   In-app updates verify its minisign signature before running the silent NSIS
   installer and never replace the Whisper model.
 - `latest.json`, `latest.json.sig`, `SHA256SUMS.txt` and this file are attached
@@ -141,10 +162,19 @@ package.
   Authenticode certificate are stored only in GitHub Secrets and are never
   committed to the repository.
 
-## License texts to bundle in the installer
+## License texts bundled in the installer
 
-Before the first public release the installer must include `LICENSE` (AGPL-3.0),
-the FFmpeg LGPL license text and source offer (both mapped in
-`src-tauri/tauri.conf.json` / `tauri.full.conf.json`), the OFL-1.1 text for each
-bundled font (**open item** — bundle the `@fontsource` license files), and the
-generated third-party notices file for Rust/npm dependencies.
+Both installer resource maps (`src-tauri/tauri.conf.json` and
+`src-tauri/tauri.full.conf.json`) include `LICENSE` (AGPL-3.0) as
+`notices\LICENSE.txt`, `notices\README.md` (index in
+`docs/licenses/README.md`), the FFmpeg LGPL source offer
+(`notices\FFmpeg-SOURCE-OFFER.md`), the OFL-1.1 license text for each bundled
+font (`notices\fonts\OFL-1.1-*.txt`, copied verbatim from the installed
+`@fontsource/*` package `LICENSE` files into `docs/licenses/fonts/`), and
+`THIRD_PARTY_NOTICES.md` as the dependency notices summary. The full installer
+additionally bundles the FFmpeg LGPL license text as
+`notices\FFmpeg-LICENSE.txt` from the staged archive
+(`scripts/stage-release-resources.mjs`). `scripts/release-preflight.mjs` and
+`scripts/check-licenses.mjs` validate these files and mappings. **Open item:**
+confirm and include the Whisper model weights license notice before bundling
+the model in a public release.

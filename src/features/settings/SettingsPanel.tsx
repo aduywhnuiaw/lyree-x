@@ -1,9 +1,6 @@
 import { Download, RefreshCw } from "lucide-react";
-import {
-  describeUpdaterStatus,
-  formatCheckedAt,
-} from "../updates/updaterState";
 import type { UpdaterControls } from "../updates/useUpdater";
+import { describeSettingsView } from "../updates/updatePresentation";
 
 type SettingsPanelProps = {
   updater: UpdaterControls;
@@ -11,21 +8,7 @@ type SettingsPanelProps = {
 };
 
 export function SettingsPanel({ updater, onOpenUpdate }: SettingsPanelProps) {
-  const { state, checkNow, install } = updater;
-  const phase = state.phase;
-  const version = state.currentVersion;
-  const checked = formatCheckedAt(state.lastCheckedAt);
-  const update =
-    phase.kind === "available"
-      ? phase.update
-      : phase.kind === "failed" && phase.update
-        ? phase.update
-        : null;
-  const checking = phase.kind === "checking";
-  const installing = phase.kind === "downloading";
-  const unconfigured = phase.kind === "unconfigured";
-  const failedInstall = phase.kind === "failed" && phase.stage === "install";
-  const status = describeUpdaterStatus(state);
+  const view = describeSettingsView(updater, onOpenUpdate);
 
   return (
     <>
@@ -40,7 +23,7 @@ export function SettingsPanel({ updater, onOpenUpdate }: SettingsPanelProps) {
       <div className="settings-block">
         <span className="field-label">Версия приложения</span>
         <div className="settings-version">
-          <strong className="mono">{version ? `v${version}` : "—"}</strong>
+          <strong className="mono">{view.versionLabel}</strong>
           <span className="badge">Stable</span>
         </div>
         <p className="settings-note">
@@ -52,17 +35,19 @@ export function SettingsPanel({ updater, onOpenUpdate }: SettingsPanelProps) {
       <div className="settings-block">
         <span className="field-label">Обновления</span>
         <p
-          className={`settings-status${phase.kind === "failed" ? " is-error" : ""}`}
+          className={`settings-status${view.isError ? " is-error" : ""}`}
           role="status"
           aria-live="polite"
         >
-          {status}
+          {view.status}
         </p>
-        {unconfigured && phase.reason && <p className="settings-note">{phase.reason}</p>}
-        {checked && <p className="settings-note mono">Последняя проверка: {checked}</p>}
-        {state.deferredMessage && (
+        {view.unconfiguredReason && <p className="settings-note">{view.unconfiguredReason}</p>}
+        {view.checkedLabel && (
+          <p className="settings-note mono">Последняя проверка: {view.checkedLabel}</p>
+        )}
+        {view.deferredMessage && (
           <p className="settings-warning" role="alert">
-            {state.deferredMessage}
+            {view.deferredMessage}
           </p>
         )}
 
@@ -70,20 +55,16 @@ export function SettingsPanel({ updater, onOpenUpdate }: SettingsPanelProps) {
           <button
             className="ghost wide"
             type="button"
-            onClick={checkNow}
-            disabled={checking || installing || unconfigured}
+            onClick={view.checkAction}
+            disabled={!view.canCheck}
           >
-            <RefreshCw size={15} className={checking ? "spin" : undefined} />
-            {checking ? "Проверка…" : "Проверить обновления"}
+            <RefreshCw size={15} className={view.checking ? "spin" : undefined} />
+            {view.checkLabel}
           </button>
-          {update && !installing && (
-            <button
-              className="primary wide"
-              type="button"
-              onClick={failedInstall ? install : onOpenUpdate}
-            >
+          {view.showUpdateButton && view.updateButtonLabel && view.updateAction && (
+            <button className="primary wide" type="button" onClick={view.updateAction}>
               <Download size={15} />
-              {failedInstall ? "Повторить установку" : `Обновить до ${update.version}`}
+              {view.updateButtonLabel}
             </button>
           )}
         </div>

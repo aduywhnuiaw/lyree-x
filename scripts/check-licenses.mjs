@@ -4,6 +4,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { BASE_NOTICE_TARGETS, FONT_LICENSE_FILES } from "./release-preflight.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const failures = [];
@@ -180,6 +181,50 @@ for (const required of ["FFmpeg", "LGPL", "source offer", "OFL", "AGPL-3.0-or-la
     `THIRD_PARTY_NOTICES mentions ${required}`,
     notices.toLowerCase().includes(required.toLowerCase()),
     `missing "${required}" in THIRD_PARTY_NOTICES.md`,
+  );
+}
+
+// --- Bundled font license texts and installer notice resources ------------
+const fontPackages = Object.keys(rootPackage.dependencies ?? {}).filter((name) =>
+  name.startsWith("@fontsource/"),
+);
+check(
+  "package.json declares bundled @fontsource fonts",
+  fontPackages.length > 0,
+  "no @fontsource dependency found",
+);
+for (const pkgName of fontPackages) {
+  const fileName = FONT_LICENSE_FILES[pkgName];
+  check(`font package ${pkgName} has an OFL license mapping`, Boolean(fileName), "add it to FONT_LICENSE_FILES");
+  if (!fileName) continue;
+  const licensePath = `docs/licenses/fonts/${fileName}`;
+  const exists = existsSync(resolve(root, licensePath));
+  check(`font license text exists: ${licensePath}`, exists, "extract LICENSE from the installed @fontsource package");
+  if (exists) {
+    const text = read(licensePath);
+    check(
+      `${licensePath} contains SIL OFL 1.1 text and copyright`,
+      /SIL OPEN FONT LICENSE Version 1\.1/i.test(text) && /Copyright/i.test(text),
+      "expected the upstream copyright line and full OFL-1.1 text",
+    );
+  }
+}
+
+const tauriBase = JSON.parse(read("src-tauri/tauri.conf.json")).bundle?.resources ?? {};
+const tauriFull = JSON.parse(read("src-tauri/tauri.full.conf.json")).bundle?.resources ?? {};
+const requiredNoticeTargets = [
+  ...BASE_NOTICE_TARGETS,
+  ...fontPackages.filter((name) => FONT_LICENSE_FILES[name]).map((name) => `notices/fonts/${FONT_LICENSE_FILES[name]}`),
+];
+for (const target of requiredNoticeTargets) {
+  check(`tauri.conf.json bundles ${target}`, Object.values(tauriBase).includes(target), "missing from app-only installer resources");
+  check(`tauri.full.conf.json bundles ${target}`, Object.values(tauriFull).includes(target), "missing from full installer resources");
+}
+for (const [source, target] of Object.entries(tauriBase)) {
+  check(
+    `app-only installer excludes full resource ${target}`,
+    !source.includes("resources-full/") && !/^(models|ffmpeg)\//.test(target),
+    "app-only updates must never bundle or replace the FFmpeg binaries or Whisper model",
   );
 }
 
