@@ -31,7 +31,7 @@ the workflow publishes a release.
 | `bundle.targets` | `["nsis"]` | one EXE installer |
 | `bundle.createUpdaterArtifacts` | `true` | Tauri emits `.sig` for the NSIS package used by the updater |
 | `bundle.licenseFile` | `../LICENSE` | installer license page (AGPL-3.0-or-later) |
-| `bundle.resources` | notices, LICENSE, FFmpeg source offer | shipped inside the install directory under `notices\` |
+| `bundle.resources` | notices index, THIRD_PARTY_NOTICES, LICENSE, FFmpeg source offer, OFL font license texts | shipped inside the install directory under `notices\` (app-only and full) |
 | `bundle.fileAssociations` | `.lyrx` → Lyree X | project file association + uninstall cleanup |
 | `bundle.windows.webviewInstallMode` | `offlineInstaller`, silent | clean Windows 10 without WebView2, no internet needed |
 | `bundle.windows.nsis.installMode` | `currentUser` | per-user install to `%LOCALAPPDATA%\Lyree X`, **no admin** |
@@ -47,17 +47,33 @@ the workflow publishes a release.
 
 - **Base config** (`src-tauri/tauri.conf.json`) builds the **app-only**
   package: app, frontend bundle (fonts from `@fontsource` are inside `dist/`),
-  notices. No FFmpeg, no model.
+  notices (including `notices\fonts\OFL-1.1-*.txt` and `notices\README.md`).
+  No FFmpeg, no model; `scripts/release-preflight.mjs` rejects any
+  `models/`/`ffmpeg/` target or `resources-full/` source in the base config.
 - **Full config** (`src-tauri/tauri.full.conf.json`) is merged for the setup
   build (`--config src-tauri/tauri.full.conf.json`) and adds:
-  - `ffmpeg/ffmpeg.exe`, `ffmpeg/ffprobe.exe` → `%LOCALAPPDATA%\Lyree X\ffmpeg\`
-  - `models/ggml-small.bin` → `%LOCALAPPDATA%\Lyree X\models\` (the required model path)
-  - `notices/FFmpeg-LICENSE.txt`
+  - `ffmpeg/ffmpeg.exe`, `ffmpeg/ffprobe.exe` → `<install dir>\ffmpeg\`
+    (`%LOCALAPPDATA%\Lyree X\ffmpeg\` for the per-user NSIS install),
+  - `models/ggml-small.bin` → `<install dir>\models\ggml-small.bin`
+    (`%LOCALAPPDATA%\Lyree X\models\ggml-small.bin`),
+  - `notices/FFmpeg-LICENSE.txt`.
 
   The files come from `src-tauri/resources-full/` which is gitignored and
   produced by `scripts/stage-release-resources.mjs`.
-- The app-only update package does not contain `models/` or `ffmpeg/`, so
-  in-app updates never replace the Whisper model or FFmpeg binaries. The NSIS
+- **Where the model is found at runtime:** on Windows Tauri's
+  `app.path().resource_dir()` is the directory containing the executable, so
+  the bundled resource `models/ggml-small.bin` resolves to
+  `<resource_dir>\models\ggml-small.bin` =
+  `%LOCALAPPDATA%\Lyree X\models\ggml-small.bin`. Whisper discovery checks, in
+  order: `LYREE_MODELS_DIR`, app local data
+  (`%LOCALAPPDATA%\com.lyreex.app\models`), `${resource_dir}\models`, then
+  `%LOCALAPPDATA%\Lyree X\models` / `%LOCALAPPDATA%\LyreeX\models` as
+  installer/legacy fallbacks (plus `LYREE_WHISPER_MODEL` and UI-selected
+  files). See `docs/WHISPER.md`. `src-tauri/src/lib.rs` unit tests cover this
+  priority/dedupe/fallback resolution with temp dirs and sparse files.
+- The app-only update package does not contain `models/` or `ffmpeg/`, not
+  even in its resource map, so in-app updates never replace the Whisper model
+  or FFmpeg binaries. The NSIS
   uninstaller deletes only files it installed; user projects live in
   `%LOCALAPPDATA%\com.lyreex.app\projects` and are removed only when the user
   explicitly checks "Delete app data" during interactive uninstall.
@@ -125,6 +141,27 @@ runs `cargo deny`, `cargo audit`, `npm audit --omit=dev` and
 `scripts/check-licenses.mjs` alongside the new `Release config` job. Local
 license sanity: `npm.cmd run check:licenses` and `node scripts/release-preflight.mjs`.
 
+### Installer notice assets
+
+Both installer configs map the full notices set into `notices\`:
+
+- `notices/README.md` ← `docs/licenses/README.md` (index of notice files and
+  their sources),
+- `notices/THIRD_PARTY_NOTICES.md`, `notices/LICENSE.txt`,
+  `notices/FFmpeg-SOURCE-OFFER.md`,
+- `notices/fonts/OFL-1.1-{Caveat,IBM-Plex-Mono,IBM-Plex-Sans,Oswald,Playfair-Display,Unbounded}.txt`
+  ← verbatim `LICENSE` files from the installed `@fontsource/*` packages in
+  `docs/licenses/fonts/` (each contains the upstream copyright line and the
+  full SIL Open Font License 1.1 text),
+- full installer only: `notices/FFmpeg-LICENSE.txt` from the staged LGPL
+  FFmpeg archive.
+
+`scripts/release-preflight.mjs` validates that every `@fontsource/*`
+production dependency has an OFL mapping, each license file exists and
+contains the OFL-1.1 text/copyright line, and both configs map every notice
+target. `scripts/check-licenses.mjs` runs the same checks plus the app-only
+"no `models/`/`ffmpeg/`/`resources-full/` resources" guard.
+
 When `WINDOWS_CERTIFICATE` is present, the workflow imports it into the
 runner's `CurrentUser\My` store and adds `certificateThumbprint`,
 `digestAlgorithm: "sha256"` and `timestampUrl` to the config override so Tauri
@@ -180,7 +217,7 @@ staging script fails with a clear message; pass the text explicitly with
 
 | Asset | Source | Purpose |
 |---|---|---|
-| `LyreeX_Setup_<version>.exe` | full build (`tauri.full.conf.json`) | installer for new users: app, WebView2 offline, FFmpeg LGPL, Whisper model, fonts, notices |
+| `LyreeX_Setup_<version>.exe` | full build (`tauri.full.conf.json`) | installer for new users: app, WebView2 offline, FFmpeg LGPL, Whisper model, fonts + `notices\fonts\OFL-1.1-*.txt`, notices |
 | `LyreeX_Setup_<version>.exe.sig` | Tauri bundler | updater signature of the full installer (kept for completeness) |
 | `LyreeX_Update_<version>.exe` | base build | app-only package; the URL `latest.json` points to |
 | `LyreeX_Update_<version>.exe.sig` | Tauri bundler | base64 minisign signature embedded into `latest.json` |

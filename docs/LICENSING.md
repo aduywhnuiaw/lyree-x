@@ -70,9 +70,12 @@ helpers (MIT, ISC, 0BSD). `npm audit --omit=dev --audit-level=high` is part
 of CI.
 
 The same script also guards repository policy: LICENSE/package/Cargo license
-consistency, `deny.toml` sections, `THIRD_PARTY_NOTICES.md` keywords, Tauri CSP
-(`csp` and `devCsp` non-empty, `freezePrototype` on, `script-src 'self'`, no
-remote script origins, `object-src`/`frame-src` `none`), no `:default`
+consistency, `deny.toml` sections, `THIRD_PARTY_NOTICES.md` keywords, installer
+notice resources (OFL-1.1 text + copyright line for every bundled
+`@fontsource/*` package, `notices/README.md`, base/full mappings, and no
+`models/`/`ffmpeg/`/`resources-full/` resources in the app-only config), Tauri
+CSP (`csp` and `devCsp` non-empty, `freezePrototype` on, `script-src 'self'`,
+no remote script origins, `object-src`/`frame-src` `none`), no `:default`
 capability sets, and required `.gitignore` entries.
 
 ## GPL / LGPL edges
@@ -82,8 +85,8 @@ capability sets, and required `.gitignore` entries.
 | Lyree X app + crates | AGPL-3.0-or-later | source repository | committed (`LICENSE`) |
 | FFmpeg / ffprobe | LGPL (2.1/3.0, chosen at build) | separate sidecar `.exe`, not linked | evidence of LGPL-only build + license text + source offer required in installer (stage 11) |
 | whisper-rs / whisper.cpp | MIT | Rust crate + native lib (stage 7) | not yet integrated |
-| Whisper model weights | upstream model license | data file in `%LOCALAPPDATA%\Lyree X\models` | **to confirm before bundling** |
-| Fonts (IBM Plex Sans/Mono, Unbounded) | OFL-1.1 | bundled files via @fontsource | license text must ship in installer |
+| Whisper model weights | upstream model license | data file in `%LOCALAPPDATA%\Lyree X\models` (installer `resource_dir()/models`, also app local data/legacy/env lookup) | **confirm license notice before bundling** |
+| Fonts (IBM Plex Sans/Mono, Unbounded, Oswald, Caveat, Playfair Display) | OFL-1.1 | bundled files via @fontsource | OFL-1.1 texts in `docs/licenses/fonts/`, bundled as `notices/fonts/OFL-1.1-*.txt` |
 | Radix UI, React, lucide, Tauri | MIT / ISC / Apache-2.0 | bundled JS/Rust | notices generated from lockfiles |
 | mediabunny (export mux/decode) | MPL-2.0 | bundled JS | allowed (file-level copyleft); notice in `THIRD_PARTY_NOTICES.md` |
 

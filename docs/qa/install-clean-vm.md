@@ -26,9 +26,13 @@ is performed. Do not mark items complete without logs/screenshots.
 - [ ] Install path is `%LOCALAPPDATA%\Lyree X\lyree-x.exe`.
 - [ ] Launch: window opens at 1440×900, no error dialogs.
 - [ ] File association: `.lyrx` shows the Lyree X icon and "Lyree X Project".
-- [ ] `%LOCALAPPDATA%\Lyree X\models\ggml-small.bin` exists.
-- [ ] `%LOCALAPPDATA%\Lyree X\notices\` contains `THIRD_PARTY_NOTICES.md`,
-      `LICENSE.txt`, `FFmpeg-SOURCE-OFFER.md`, `FFmpeg-LICENSE.txt`.
+- [ ] `%LOCALAPPDATA%\Lyree X\models\ggml-small.bin` exists and Whisper status
+      discovers it (resource dir = executable/install folder / legacy
+      `%LOCALAPPDATA%\Lyree X\models` fallback).
+- [ ] `%LOCALAPPDATA%\Lyree X\notices\` contains `README.md`,
+      `THIRD_PARTY_NOTICES.md`, `LICENSE.txt`, `FFmpeg-SOURCE-OFFER.md`,
+      `FFmpeg-LICENSE.txt`, and `fonts\OFL-1.1-*.txt` (Caveat, IBM Plex Mono,
+      IBM Plex Sans, Oswald, Playfair Display, Unbounded).
 - [ ] Create project, import audio + video, analyze, generate, export, save,
       reopen — all offline, no missing-DLL or VC++ runtime errors.
 - [ ] Settings → "Проверить обновления" while offline: graceful Russian message,
@@ -58,7 +62,8 @@ is performed. Do not mark items complete without logs/screenshots.
 - [ ] Accept: progress bar advances; "Проверка подписи и установка"; app exits;
       NSIS installs silently; Lyree X restarts as `v2`; Settings shows new version.
 - [ ] Projects/autosave, settings, `.lyrx` association and
-      `%LOCALAPPDATA%\Lyree X\models\ggml-small.bin` are intact.
+      `%LOCALAPPDATA%\Lyree X\models\ggml-small.bin` are intact; the app-only
+      update package contains no `models\` or `ffmpeg\` folders.
 - [ ] Launch check (3 s after start) and 6-hour heartbeat both find updates.
 
 ## D. Failure cases

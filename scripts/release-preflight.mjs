@@ -20,6 +20,24 @@ export const PLACEHOLDER_PUBKEY = "REPLACE_WITH_TAURI_UPDATER_PUBLIC_KEY";
 export const PUBKEY_PREFIX_B64 = "dW50cnVzdGVkIGNvbW1lbnQ6";
 const SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 
+/** Bundled `@fontsource/*` production packages -> installer OFL license file. */
+export const FONT_LICENSE_FILES = {
+  "@fontsource/caveat": "OFL-1.1-Caveat.txt",
+  "@fontsource/ibm-plex-mono": "OFL-1.1-IBM-Plex-Mono.txt",
+  "@fontsource/ibm-plex-sans": "OFL-1.1-IBM-Plex-Sans.txt",
+  "@fontsource/oswald": "OFL-1.1-Oswald.txt",
+  "@fontsource/playfair-display": "OFL-1.1-Playfair-Display.txt",
+  "@fontsource/unbounded": "OFL-1.1-Unbounded.txt",
+};
+
+/** Notice targets every installer build (full and app-only) must ship. */
+export const BASE_NOTICE_TARGETS = [
+  "notices/THIRD_PARTY_NOTICES.md",
+  "notices/LICENSE.txt",
+  "notices/README.md",
+  "notices/FFmpeg-SOURCE-OFFER.md",
+];
+
 export function isRealUpdaterPubkey(pubkey) {
   return (
     typeof pubkey === "string" &&
@@ -52,6 +70,12 @@ function fail(errors, message) {
   errors.push(message);
 }
 
+function missingFontLicenseTargets() {
+  return Object.keys(FONT_LICENSE_FILES).map(
+    (pkgName) => `notices/fonts/${FONT_LICENSE_FILES[pkgName]}`,
+  );
+}
+
 export function validateRepoConfig() {
   const errors = [];
   const notes = [];
@@ -72,9 +96,52 @@ export function validateRepoConfig() {
     for (const source of Object.keys(resources)) {
       if (!fs.existsSync(path.join(ROOT, "src-tauri", source))) fail(errors, `bundled resource missing: ${source}`);
     }
-    for (const expected of ["notices/THIRD_PARTY_NOTICES.md", "notices/LICENSE.txt", "notices/FFmpeg-SOURCE-OFFER.md"]) {
+    // App-only update package: no FFmpeg binaries and no Whisper model may
+    // ever be bundled, so an in-app update can never replace or delete them.
+    for (const [source, target] of Object.entries(resources)) {
+      if (source.includes("resources-full/")) {
+        fail(errors, `app-only tauri.conf.json must not reference staged full resources: ${source}`);
+      }
+      if (/^(models|ffmpeg)\//.test(target)) {
+        fail(errors, `app-only tauri.conf.json must not bundle ${target} (full installer only)`);
+      }
+    }
+    const baseFontTargets = missingFontLicenseTargets();
+    for (const expected of [...BASE_NOTICE_TARGETS, ...baseFontTargets]) {
       if (!Object.values(resources).includes(expected)) fail(errors, `bundle.resources must map ${expected}`);
     }
+    if (resources["../docs/licenses/README.md"] !== "notices/README.md") {
+      fail(errors, "bundle.resources must map ../docs/licenses/README.md to notices/README.md");
+    }
+    for (const [target, source] of Object.entries(resources)) {
+      if (target.startsWith("notices/fonts/")) {
+        const expectedSource = `../docs/licenses/fonts/${target.slice("notices/fonts/".length)}`;
+        if (source !== expectedSource) fail(errors, `font license ${target} must map from ${expectedSource}`);
+      }
+    }
+  }
+  for (const [pkgName, fileName] of Object.entries(FONT_LICENSE_FILES)) {
+    const licensePath = path.join(ROOT, "docs/licenses/fonts", fileName);
+    if (!fs.existsSync(licensePath)) {
+      fail(errors, `font license text missing: docs/licenses/fonts/${fileName} (${pkgName})`);
+      continue;
+    }
+    const text = fs.readFileSync(licensePath, "utf8");
+    if (!/SIL OPEN FONT LICENSE Version 1\.1/i.test(text)) {
+      fail(errors, `docs/licenses/fonts/${fileName} does not contain the SIL OFL 1.1 text`);
+    }
+    if (!/Copyright/i.test(text)) {
+      fail(errors, `docs/licenses/fonts/${fileName} has no copyright line`);
+    }
+  }
+  const pkg = readJson("package.json");
+  for (const dep of Object.keys(pkg.dependencies ?? {})) {
+    if (dep.startsWith("@fontsource/") && !FONT_LICENSE_FILES[dep]) {
+      fail(errors, `bundled font package ${dep} has no OFL license mapping (add docs/licenses/fonts/ and configs)`);
+    }
+  }
+  if (!fs.existsSync(path.join(ROOT, "docs/licenses/README.md"))) {
+    fail(errors, "docs/licenses/README.md (installer notices index) missing");
   }
   // --- security baseline (CSP + freezePrototype) ---------------------------
   const security = tauri.app?.security ?? {};
@@ -136,8 +203,30 @@ export function validateRepoConfig() {
   for (const target of Object.keys(expectedFull)) {
     if (!Object.values(fullResources).includes(target)) fail(errors, `tauri.full.conf.json must bundle ${target}`);
   }
-  if (!Object.values(fullResources).includes("notices/THIRD_PARTY_NOTICES.md")) {
-    fail(errors, "tauri.full.conf.json must keep THIRD_PARTY_NOTICES.md (merged config must not depend on base)");
+  // The full config is merged onto the base config, but duplicate every notice
+  // mapping so the merged resources stay complete even if merging changes.
+  for (const expected of [
+    ...BASE_NOTICE_TARGETS,
+    ...missingFontLicenseTargets(),
+    "notices/FFmpeg-LICENSE.txt",
+  ]) {
+    if (!Object.values(fullResources).includes(expected)) {
+      fail(errors, `tauri.full.conf.json must bundle ${expected}`);
+    }
+  }
+  for (const [source, target] of Object.entries(fullResources)) {
+    if (!source.includes("resources-full/") && !fs.existsSync(path.join(ROOT, "src-tauri", source))) {
+      fail(errors, `tauri.full.conf.json resource source missing: ${source} (${target})`);
+    }
+  }
+  if (fullResources["../docs/licenses/README.md"] !== "notices/README.md") {
+    fail(errors, "tauri.full.conf.json must map ../docs/licenses/README.md to notices/README.md");
+  }
+  for (const target of Object.keys(fullResources).filter((value) => value.startsWith("notices/fonts/"))) {
+    const expectedSource = `../docs/licenses/fonts/${target.slice("notices/fonts/".length)}`;
+    if (fullResources[target] !== expectedSource) {
+      fail(errors, `tauri.full.conf.json font license ${target} must map from ${expectedSource}`);
+    }
   }
 
   // --- capabilities ---------------------------------------------------------
